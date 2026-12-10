@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="pt-BR" xml:lang="pt-BR"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Como medir uma campanha sem grupo de controle. Construa um contrafactual de séries temporais, valide-o antes de medir e saiba quando desconfiar da estimativa.">
+
+<title>Análise de impacto causal em Python – Marketing Science in Python</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part3/sec3.5-meta-learners.html" rel="next">
+<link href="../part3/sec3.3-quasi-experiments.html" rel="prev">
+<link href="../assets/favicon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-d76a553f09786a26d738496c1ed3fc3c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "Nenhum resultado",
+    "search-matching-documents-text": "documentos correspondentes",
+    "search-copy-link-title": "Copiar link para a busca",
+    "search-hide-matches-text": "Esconder correspondências adicionais",
+    "search-more-match-text": "mais correspondência neste documento",
+    "search-more-matches-text": "mais correspondências neste documento",
+    "search-clear-button-title": "Limpar",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancelar",
+    "search-submit-button-title": "Enviar",
+    "search-label": "Procurar"
+  }
+}</script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-YY0LCGYER5"></script>
+
+<script type="text/javascript">
+
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-YY0LCGYER5', { 'anonymize_ip': true});
+</script>
+
+
+<link rel="stylesheet" href="../custom.css">
+<meta property="og:title" content="Análise de impacto causal em Python">
+<meta property="og:description" content="Como medir uma campanha sem grupo de controle. Construa um contrafactual de séries temporais, valide-o antes de medir e saiba quando desconfiar da estimativa.">
+<meta property="og:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
+<meta property="og:site_name" content="Marketing Science in Python">
+<meta property="og:image:alt" content="Capa com fluxos de dados abstratos convergindo para uma rede geométrica">
+<meta name="twitter:title" content="Análise de impacto causal em Python">
+<meta name="twitter:description" content="Como medir uma campanha sem grupo de controle. Construa um contrafactual de séries temporais, valide-o antes de medir e saiba quando desconfiar da estimativa.">
+<meta name="twitter:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
+<meta name="twitter:image:alt" content="Capa com fluxos de dados abstratos convergindo para uma rede geométrica">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://marketing-science-in-python.com/pt-br/part3/sec3.4-causal-impact.html">
+<!-- msbook-i18n-head:start -->
+<link rel="stylesheet" href="../../assets/language-switch.css">
+<link rel="alternate" hreflang="en" href="https://marketing-science-in-python.com/part3/sec3.4-causal-impact.html">
+<link rel="alternate" hreflang="ja" href="https://marketing-science-in-python.com/ja/part3/sec3.4-causal-impact.html">
+<link rel="alternate" hreflang="fr" href="https://marketing-science-in-python.com/fr/part3/sec3.4-causal-impact.html">
+<link rel="alternate" hreflang="de" href="https://marketing-science-in-python.com/de/part3/sec3.4-causal-impact.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://marketing-science-in-python.com/zh/part3/sec3.4-causal-impact.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://marketing-science-in-python.com/zh-hant/part3/sec3.4-causal-impact.html">
+<link rel="alternate" hreflang="ko" href="https://marketing-science-in-python.com/ko/part3/sec3.4-causal-impact.html">
+<link rel="alternate" hreflang="es" href="https://marketing-science-in-python.com/es/part3/sec3.4-causal-impact.html">
+<link rel="alternate" hreflang="pt-BR" href="https://marketing-science-in-python.com/pt-br/part3/sec3.4-causal-impact.html">
+<link rel="alternate" hreflang="x-default" href="https://marketing-science-in-python.com/part3/sec3.4-causal-impact.html">
+<!-- msbook-i18n-head:end -->
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Pular para o conteúdo principal</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="Barra de ferramentas">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Caminho"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part3/_part3.html">Parte 3. Inferência causal para marketing</a></li><li class="breadcrumb-item"><a href="../part3/sec3.4-causal-impact.html"><span class="chapter-title">3.4 Impacto causal com séries temporais</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <!-- msbook-language-switch-mobile:start -->
+<details class="msbook-language-switch-mobile"><summary aria-label="Alterar idioma" title="Alterar idioma"><i class="bi bi-globe2" aria-hidden="true"></i></summary><ul><li><a lang="en" hreflang="en" href="../../part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><a lang="ko" hreflang="ko" href="../../ko/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">한국어</a></li><li><a lang="es" hreflang="es" href="../../es/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">Español</a></li><li><span lang="pt-BR" aria-current="page">Português (Brasil)</span></li></ul></details>
+<!-- msbook-language-switch-mobile:end -->
+<button type="button" class="btn quarto-search-button" aria-label="Procurar" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Site">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Marketing Science in Python</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <a href="https://github.com/takechanman1228/marketing-science-in-python" title="Código fonte" class="quarto-navigation-tool px-1" aria-label="Código fonte"><i class="bi bi-github"></i></a>
+    <div class="dropdown">
+      <a href="" title="Compartilhar" id="quarto-navigation-tool-dropdown-0" class="quarto-navigation-tool dropdown-toggle px-1" data-bs-toggle="dropdown" aria-expanded="false" role="link" aria-label="Compartilhar"><i class="bi bi-share"></i></a>
+      <ul class="dropdown-menu" aria-labelledby="quarto-navigation-tool-dropdown-0">
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://twitter.com/intent/tweet?url=|url|">
+              <i class="bi bi-twitter pe-1"></i>
+            Twitter
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://www.linkedin.com/sharing/share-offsite/?url=|url|">
+              <i class="bi bi-linkedin pe-1"></i>
+            LinkedIn
+            </a>
+          </li>
+      </ul>
+    </div>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Alternar modo escuro" aria-label="Alternar modo escuro"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Procurar"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Prefácio</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part1/_part1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Parte 1. Introdução</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true" aria-label="Alternar seção: Parte 1. Introdução">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/sec1.1-what-is-marketing-science.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 O que é ciência de marketing?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/sec1.2-data-landscape.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.2 Entendendo os dados de marketing</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part2/_part2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Parte 2. Análises para tomar decisões melhores</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true" aria-label="Alternar seção: Parte 2. Análises para tomar decisões melhores">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.1-right-question.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 Como formular a pergunta certa</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.2-kpi-design.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.2 Como definir KPIs para o diagnóstico</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.3-storytelling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.3 Como contar a história dos dados</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part3/_part3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Parte 3. Inferência causal para marketing</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true" aria-label="Alternar seção: Parte 3. Inferência causal para marketing">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.1-thinking-causally.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 Raciocínio causal</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.2-ab-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.2 Desenho de testes A/B</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.3-quasi-experiments.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3 Quase-experimentos</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.4-causal-impact.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">3.4 Impacto causal com séries temporais</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.5-meta-learners.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.5 Meta-aprendizes para efeitos de tratamento</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.6-uplift-modeling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.6 Modelagem de uplift para direcionamento</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part4/_part4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">Parte 4. Análise de clientes</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true" aria-label="Alternar seção: Parte 4. Análise de clientes">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/sec4.1-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 Segmentação de clientes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/sec4.2-clv-modeling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.2 Modelagem do valor do cliente ao longo do relacionamento</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part5/_part5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">Parte 5. Análise comercial</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true" aria-label="Alternar seção: Parte 5. Análise comercial">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 Elasticidade-preço e decisões de precificação</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.2-assortment-optimization.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.2 Otimização do sortimento de produtos</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.3-sales-forecasting.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.3 Previsão de vendas e planejamento de cenários</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part6/_part6.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">Parte 6. Investimento e otimização de mídia</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true" aria-label="Alternar seção: Parte 6. Investimento e otimização de mídia">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.1-media-measurement-problem.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 O problema da mensuração de mídia</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.2-mmm-fundamentals.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.2 Construção e otimização de um MMM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.3-incrementality-experiments.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.3 Experimentos de incrementalidade</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.4-mmm-calibration.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.4 Calibração do MMM com experimentos</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/further-reading.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Referências e leituras complementares</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/notebooks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Notebooks e código</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../marketing-analytics-in-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Análise de marketing em Python</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<!-- msbook-language-switch:start -->
+<details class="msbook-language-switch"><summary aria-label="Alterar idioma" title="Alterar idioma"><i class="bi bi-globe2" aria-hidden="true"></i></summary><ul><li><a lang="en" hreflang="en" href="../../part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><a lang="ko" hreflang="ko" href="../../ko/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">한국어</a></li><li><a lang="es" hreflang="es" href="../../es/part3/sec3.4-causal-impact.html" onclick="this.hash=window.location.hash">Español</a></li><li><span lang="pt-BR" aria-current="page">Português (Brasil)</span></li></ul></details>
+<!-- msbook-language-switch:end -->
+
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Índice</h2>
+   
+  <ul>
+  <li><a href="#sec-counterfactual-recipe" id="toc-sec-counterfactual-recipe" class="nav-link active" data-scroll-target="#sec-counterfactual-recipe">Construção do contrafactual</a></li>
+  <li><a href="#sec-preperiod-validation" id="toc-sec-preperiod-validation" class="nav-link" data-scroll-target="#sec-preperiod-validation">Validação do contrafactual antes da mensuração</a>
+  <ul class="collapse">
+  <li><a href="#backtesting-the-forecast" id="toc-backtesting-the-forecast" class="nav-link" data-scroll-target="#backtesting-the-forecast">Backtest da previsão</a></li>
+  <li><a href="#placebo-interventions" id="toc-placebo-interventions" class="nav-link" data-scroll-target="#placebo-interventions">Intervenções placebo</a></li>
+  <li><a href="#checking-that-the-controls-help" id="toc-checking-that-the-controls-help" class="nav-link" data-scroll-target="#checking-that-the-controls-help">Verificar se os controles ajudam</a></li>
+  </ul></li>
+  <li><a href="#sec-reading-the-campaign" id="toc-sec-reading-the-campaign" class="nav-link" data-scroll-target="#sec-reading-the-campaign">Estimativa do efeito da campanha</a>
+  <ul class="collapse">
+  <li><a href="#choosing-the-reporting-window" id="toc-choosing-the-reporting-window" class="nav-link" data-scroll-target="#choosing-the-reporting-window">Escolha da janela de divulgação</a></li>
+  <li><a href="#sec-two-uncertainties" id="toc-sec-two-uncertainties" class="nav-link" data-scroll-target="#sec-two-uncertainties">Quanto confiar no intervalo</a></li>
+  </ul></li>
+  <li><a href="#sec-failure-modes" id="toc-sec-failure-modes" class="nav-link" data-scroll-target="#sec-failure-modes">Quando desconfiar da estimativa</a>
+  <ul class="collapse">
+  <li><a href="#the-campaign-touched-a-control" id="toc-the-campaign-touched-a-control" class="nav-link" data-scroll-target="#the-campaign-touched-a-control">A campanha afetou um controle</a></li>
+  <li><a href="#the-pre-period-relationship-broke" id="toc-the-pre-period-relationship-broke" class="nav-link" data-scroll-target="#the-pre-period-relationship-broke">A relação do período anterior deixou de valer</a></li>
+  <li><a href="#sec-real-data-check" id="toc-sec-real-data-check" class="nav-link" data-scroll-target="#sec-real-data-check">A previsão já era insuficiente</a></li>
+  </ul></li>
+  <li><a href="#sec-intervention-checklist" id="toc-sec-intervention-checklist" class="nav-link" data-scroll-target="#sec-intervention-checklist">Fluxo de trabalho na prática</a></li>
+  <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">Principais conclusões</a></li>
+  </ul>
+<div class="quarto-code-links"><h2>Links de código</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part3-causal-inference/sec3.4_causal_impact.ipynb"><i class="bi bi-github"></i>sec3.4_causal_impact.ipynb</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Caminho"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part3/_part3.html">Parte 3. Inferência causal para marketing</a></li><li class="breadcrumb-item"><a href="../part3/sec3.4-causal-impact.html"><span class="chapter-title">3.4 Impacto causal com séries temporais</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-intervention-measurement" class="quarto-section-identifier"><span class="chapter-title">3.4 Impacto causal com séries temporais</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="translation-notice">
+<p><strong>Sobre a edição em português do Brasil</strong><br>
+Esta página é uma tradução por IA da edição em inglês de <em>Marketing Science in Python</em>. Em caso de divergência, vale a edição em inglês. O código, os notebooks e o texto das imagens permanecem em inglês. <a href="../../part3/sec3.4-causal-impact.html" class="translation-source-link">Ler a edição em inglês</a></p>
+</div>
+<p>Uma campanha nacional de TV rodou por oito semanas em todos os mercados, e as vendas subiram. Como todos os mercados foram expostos, não há mercado sem tratamento para servir de comparação, e todos os desenhos quase-experimentais da <a href="sec3.3-quasi-experiments.html">Seção 3.3</a> precisam de um. Como teriam sido as vendas sem a campanha?</p>
+<p>O objetivo deste capítulo é construir a trajetória que falta, a das vendas sem campanha, e decidir se ela é crível o suficiente para servir de medida. São cerca de quinze linhas de código para construí-la. A validação ocupa o restante do capítulo.</p>
+<p><strong>Notebook complementar:</strong> <code>sec3.4_causal_impact.ipynb</code> constrói o contrafactual, valida-o em datas placebo, verifica seu intervalo em duzentas simulações e depois o faz falhar de propósito.<br>
+<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part3-causal-inference/sec3.4_causal_impact.ipynb">Ver no GitHub</a></p>
+<section id="sec-counterfactual-recipe" class="level2">
+<h2 class="anchored" data-anchor-id="sec-counterfactual-recipe">Construção do contrafactual</h2>
+<p><strong>Ideia central.</strong> Faça uma previsão das vendas que você teria visto sem a campanha. O efeito é a diferença entre as vendas observadas e essa previsão.</p>
+<p>Sem grupo de controle, a comparação tem de vir do histórico da própria série. Ajuste um modelo de séries temporais às vendas de <em>antes</em> da campanha, para que ela não contamine o ajuste. Projete o modelo para todo o período da campanha. A projeção é o contrafactual, e a diferença entre ela e o que de fato ocorreu é o efeito estimado.</p>
+<p>A previsão ainda pode usar <strong>séries de controle</strong>. Um grupo de controle seria formado por unidades do mesmo tipo que ficaram sem tratamento, como mercados onde a campanha não rodou. Já uma série de controle é um preditor, qualquer série que a campanha não poderia ter afetado, como um índice de demanda da categoria ou uma linha de produtos relacionada que ficou sem mídia. A comparação é entre a marca e o contrafactual. A série de controle entra no modelo como regressor para captar o que estava acontecendo no mercado enquanto a campanha rodava.</p>
+<p>A implementação mais conhecida é o <strong>CausalImpact</strong>, que o Google lançou como pacote de R e que Brodersen e colegas descreveram em um artigo de 2015. Na literatura de inferência causal, o mesmo desenho se chama série temporal interrompida. Há versões em Python (<code>tfp-causalimpact</code> e <code>InterruptedTimeSeries</code> em <code>CausalPy</code>). Este capítulo implementa a mesma lógica diretamente com <code>statsmodels</code>, deixando todas as premissas explícitas.</p>
+<p>A tabela abaixo compara o que esse desenho, o DiD e o controle sintético exigem:</p>
+<table class="caption-top table">
+<caption>Três formas de estimar as vendas que você não observou.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Característica do desenho</th>
+<th style="text-align: left;">DiD</th>
+<th style="text-align: left;">Controle sintético</th>
+<th style="text-align: left;">CausalImpact</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Unidades sem tratamento necessárias</td>
+<td style="text-align: left;">Um grupo de controle</td>
+<td style="text-align: left;">Um conjunto doador</td>
+<td style="text-align: left;">Nenhuma. As séries de controle são preditores</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Origem da comparação</td>
+<td style="text-align: left;">Variação do grupo de controle ao longo do tempo</td>
+<td style="text-align: left;">Combinação ponderada do conjunto doador</td>
+<td style="text-align: left;">Previsão a partir do histórico da própria série</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Premissa que não dá para testar</td>
+<td style="text-align: left;">Tendências paralelas</td>
+<td style="text-align: left;">O ajuste anterior continua valendo</td>
+<td style="text-align: left;">Os controles permanecem livres do efeito</td>
+</tr>
+</tbody>
+</table>
+<p>O exemplo usa uma marca nacional de bens de consumo embalados: quatro anos de receita semanal, uma campanha de TV e relações públicas de oito semanas e vinte semanas de observação depois dela. Há duas séries de controle, um índice de demanda da subcategoria e uma linha de produtos relacionada que ficou sem mídia. Os dados são sintéticos, então a verdadeira trajetória sem campanha é conhecida. Antes de escrever código, defina o plano da análise:</p>
+<ul>
+<li><strong>Pergunta de negócio.</strong> Quanta receita incremental a campanha gerou?</li>
+<li><strong>Desfecho.</strong> Receita nacional semanal.</li>
+<li><strong>Tratamento.</strong> A campanha de oito semanas de TV e relações públicas, medida como uma única intervenção.</li>
+<li><strong>Estimando.</strong> Receita incremental acumulada nas 28 semanas após o lançamento, incluindo efeitos residuais e qualquer queda posterior por antecipação de compras.</li>
+</ul>
+<p>O estimando é a grandeza exata que a análise se propõe a estimar. É uma decisão tomada aqui, antes de ver os resultados. É por isso que a previsão abaixo cobre 28 semanas e que, mais adiante, a seção sobre a janela de divulgação serve para verificar a decisão já tomada.</p>
+<div id="fig-panel" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="O gráfico mostra quatro anos de receita da marca, com a trajetória verdadeira sem tratamento assinalada, acima de um índice de demanda da subcategoria e de uma linha de produtos relacionada. As oito semanas de veiculação aparecem sombreadas.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-panel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part3/sec3.4/01_panel_overview.png" class="fig-lg img-fluid figure-img" alt="O gráfico mostra quatro anos de receita da marca, com a trajetória verdadeira sem tratamento assinalada, acima de um índice de demanda da subcategoria e de uma linha de produtos relacionada. As oito semanas de veiculação aparecem sombreadas.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-panel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;1: A marca tratada e suas duas séries de controle.
+</figcaption>
+</figure>
+</div>
+<p>Este é o código que constrói o contrafactual:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.tsa.statespace.structural <span class="im">import</span> UnobservedComponents</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> UnobservedComponents(</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    np.log(y_pre),                                    <span class="co"># pre-period revenue</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    level<span class="op">=</span><span class="st">"lltrend"</span>,                                  <span class="co"># level and slope</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    freq_seasonal<span class="op">=</span>[{<span class="st">"period"</span>: <span class="dv">52</span>, <span class="st">"harmonics"</span>: <span class="dv">2</span>}],   <span class="co"># annual shape</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    exog<span class="op">=</span>np.log(x_pre),                               <span class="co"># the two controls</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> model.fit(disp<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co"># 1,000 no-campaign paths across the 28 post-period weeks, in dollars</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>horizon, draws <span class="op">=</span> <span class="bu">len</span>(y_post), <span class="dv">1000</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>sims <span class="op">=</span> res.simulate(</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    horizon, repetitions<span class="op">=</span>draws, anchor<span class="op">=</span><span class="st">"end"</span>, exog<span class="op">=</span>np.log(x_post)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>paths <span class="op">=</span> np.exp(np.asarray(sims).reshape(horizon, draws))</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="co"># One total per path: the estimate and the interval share the same draws</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>effects <span class="op">=</span> (y_post[:, <span class="va">None</span>] <span class="op">-</span> paths).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>cumulative <span class="op">=</span> effects.mean()</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>lo, hi <span class="op">=</span> np.percentile(effects, [<span class="fl">2.5</span>, <span class="fl">97.5</span>])</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Três escolhas nesse código importam. O modelo é ajustado apenas no período anterior, para que a campanha não contamine sua própria referência. As vendas são modeladas em logaritmos, pois o aumento devido à campanha e a sazonalidade são multiplicativos. As trajetórias simuladas voltam para dólares antes de qualquer soma. Por fim, os controles entram como regressores, de modo que a previsão incorpore o que aconteceu no mercado durante a campanha. O backtest da próxima seção decide se o modelo precisa também de um termo de tendência ou mesmo dos controles.</p>
+</section>
+<section id="sec-preperiod-validation" class="level2">
+<h2 class="anchored" data-anchor-id="sec-preperiod-validation">Validação do contrafactual antes da mensuração</h2>
+<p>Como o efeito a relatar é a diferença entre o observado e o previsto, cada unidade de erro na previsão passa diretamente para o efeito estimado. Por isso, esta etapa é obrigatória. Antes de usar a previsão para medir a campanha, você precisa mostrar que ela consegue prever um período em que nada aconteceu. Três verificações fazem isso, todas usando apenas o período anterior.</p>
+<section id="backtesting-the-forecast" class="level3">
+<h3 class="anchored" data-anchor-id="backtesting-the-forecast">Backtest da previsão</h3>
+<p>A primeira verificação é se o modelo consegue prever um período em que nada aconteceu. Finja que a campanha começou em uma data dentro do período anterior. Ajuste o modelo com os dados até essa data, preveja as 28 semanas seguintes e compare com o que de fato ocorreu. Repita a partir de várias datas. O horizonte é de 28 semanas porque é esse o estimando definido no plano. Um modelo que parece bom ao longo de oito semanas pode falhar ao longo de 28. Os resultados abaixo determinam a especificação escolhida.</p>
+<table class="caption-top table">
+<caption>Validação com origem móvel em nove janelas do período anterior em que nada aconteceu.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Especificação</th>
+<th style="text-align: right;">Erro de previsão</th>
+<th style="text-align: right;">Viés</th>
+<th style="text-align: right;">Cobertura do intervalo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Ingênuo sazonal</td>
+<td style="text-align: right;">7,96%</td>
+<td style="text-align: right;">-5,83%</td>
+<td style="text-align: right;">Não se aplica</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Nível, sem controles</td>
+<td style="text-align: right;">5,54%</td>
+<td style="text-align: right;">-1,32%</td>
+<td style="text-align: right;">99,6%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Nível + controles</td>
+<td style="text-align: right;">2,62%</td>
+<td style="text-align: right;">-0,60%</td>
+<td style="text-align: right;">96,8%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Tendência + controles</td>
+<td style="text-align: right;">2,43%</td>
+<td style="text-align: right;">+0,48%</td>
+<td style="text-align: right;">87,7%</td>
+</tr>
+</tbody>
+</table>
+<p>A tendência com controles tem o menor erro e o menor viés. Por isso usamos essa especificação. Vale observar dois detalhes. Os controles reduzem o erro pela metade, o que justifica incluí-los nestes dados. E o termo de tendência importa nesse horizonte. A marca cresce mais rápido que a subcategoria, e um modelo sem inclinação atribuiria essa diferença à campanha.</p>
+</section>
+<section id="placebo-interventions" class="level3">
+<h3 class="anchored" data-anchor-id="placebo-interventions">Intervenções placebo</h3>
+<p>A segunda verificação é o que o desenho retorna quando nada aconteceu. Escolha uma data no período anterior, digamos a semana 120, quando não houve campanha. Finja que uma começou nessa semana e rode toda a análise. A resposta correta é zero. Qualquer resultado diferente de zero mede o que o desenho extrai só do ruído. Essa é uma <strong>intervenção placebo</strong>, e as nove janelas do backtest acima também servem como nove placebos. O maior efeito placebo aqui foi de $636 mil, e um dos nove deu um intervalo que excluía zero. Registre os dois números e exija que a estimativa da campanha supere esse padrão.</p>
+<div id="fig-validation" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="À esquerda, o erro de previsão por especificação nas janelas do período anterior. À direita, a dispersão dos efeitos acumulados que o desenho retorna em datas em que nada aconteceu.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-validation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part3/sec3.4/02_validation_and_placebo.png" class="fig-lg img-fluid figure-img" alt="À esquerda, o erro de previsão por especificação nas janelas do período anterior. À direita, a dispersão dos efeitos acumulados que o desenho retorna em datas em que nada aconteceu.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-validation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2: Validação e verificações placebo anteriores à campanha.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="checking-that-the-controls-help" class="level3">
+<h3 class="anchored" data-anchor-id="checking-that-the-controls-help">Verificar se os controles ajudam</h3>
+<p>Os controles realmente melhoram a previsão? O backtest já mostrou que sim para estes dados, e vale ver o que se ganha com isso. Em um cenário tranquilo, os controles deixam o intervalo doze vezes mais estreito. Quando uma queda em toda a categoria atinge três semanas da campanha, a estimativa com controles fica a até 1,3% do valor verdadeiro, pois o contrafactual cai junto com o mercado. Sem controles, a mesma queda é atribuída à campanha, e a estimativa fica 21% abaixo do valor verdadeiro. Uma série de controle útil capta os choques que atingem todo o mercado. Assim, o contrafactual acompanha esses choques sem deixá-los no efeito estimado.</p>
+<p>Isso só funciona se a campanha não tiver afetado o controle. Essa premissa não pode ser testada com os dados e tem sua própria seção, <a href="#sec-failure-modes">Quando desconfiar da estimativa</a>.</p>
+</section>
+</section>
+<section id="sec-reading-the-campaign" class="level2">
+<h2 class="anchored" data-anchor-id="sec-reading-the-campaign">Estimativa do efeito da campanha</h2>
+<p>A janela da campanha só entra agora. Ajustamos a especificação escolhida a todo o período anterior e projetamos o resultado. Obtemos o gráfico de três painéis que virou a forma padrão de apresentar uma campanha pontual: a série observada e a contrafactual, a diferença semanal e o total acumulado.</p>
+<div id="fig-impact-panels" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Três painéis empilhados mostram a série observada diante do contrafactual, o efeito semanal e a curva acumulada, que sobe e depois devolve parte do ganho.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-impact-panels-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part3/sec3.4/03_impact_three_panel.png" class="fig-lg img-fluid figure-img" alt="Três painéis empilhados mostram a série observada diante do contrafactual, o efeito semanal e a curva acumulada, que sobe e depois devolve parte do ganho.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-impact-panels-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3: Série observada, efeito semanal e efeito acumulado.
+</figcaption>
+</figure>
+</div>
+<section id="choosing-the-reporting-window" class="level3">
+<h3 class="anchored" data-anchor-id="choosing-the-reporting-window">Escolha da janela de divulgação</h3>
+<p>O plano fixou o estimando em 28 semanas. Observe o painel acumulado. A curva sobe durante as oito semanas de veiculação, continua a subir por algumas semanas por conta do efeito residual e então cai, quando a antecipação de compras reduz a demanda posterior. Três janelas que parecem razoáveis dão três números diferentes.</p>
+<table class="caption-top table">
+<caption>O mesmo modelo e a mesma campanha, avaliados em três janelas.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Janela de divulgação</th>
+<th style="text-align: right;">Estimativa</th>
+<th style="text-align: right;">Intervalo de 95%</th>
+<th style="text-align: right;">Valor verdadeiro</th>
+<th style="text-align: right;">Erro</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Só a veiculação, 8 semanas</td>
+<td style="text-align: right;">$1.157 mil</td>
+<td style="text-align: right;">$844 mil a $1.446 mil</td>
+<td style="text-align: right;">$1.291 mil</td>
+<td style="text-align: right;">-10,4%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Veiculação e efeito residual, 12 semanas</td>
+<td style="text-align: right;">$1.603 mil</td>
+<td style="text-align: right;">$1.174 mil a $1.996 mil</td>
+<td style="text-align: right;">$1.574 mil</td>
+<td style="text-align: right;">+1,8%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Janela posterior completa, 28 semanas</td>
+<td style="text-align: right;">$1.164 mil</td>
+<td style="text-align: right;">$411 mil a $1.890 mil</td>
+<td style="text-align: right;">$1.124 mil</td>
+<td style="text-align: right;">+3,6%</td>
+</tr>
+</tbody>
+</table>
+<p>As três estimativas são precisas nas respectivas janelas. Só a última responde à pergunta do plano porque só ela inclui a queda posterior. Parar na semana 12, no pico da curva, superestima a resposta para a janela inteira em 38%. Os três números vêm do mesmo modelo e diferem apenas na janela de divulgação. É por isso que a janela é definida no plano, antes de ver o gráfico.</p>
+</section>
+<section id="sec-two-uncertainties" class="level3">
+<h3 class="anchored" data-anchor-id="sec-two-uncertainties">Quanto confiar no intervalo</h3>
+<p>A faixa do gráfico mantém fixo o modelo ajustado e propaga seu ruído adiante. Ela dá, portanto, um limite inferior para a incerteza real. Duas coisas ajudam a interpretá-la: os resultados placebo e a verificação abaixo. A estimativa de $1.164 mil é maior do que todos os efeitos placebo produzidos pelo desenho, e o maior deles foi de $636 mil. Como o efeito está em dólares, dá para compará-lo diretamente com a decisão a tomar, algo que um valor-p não permite.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Nota</span>Em detalhes: qual é a qualidade desse desenho?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>O notebook repete a especificação escolhida em duzentos novos conjuntos de dados sintéticos e compara o resultado com o valor verdadeiro em cada um. O intervalo nominal de 95% cobre o valor verdadeiro em 90% das vezes. Quando o efeito existe, ele é sinalizado como significativo em 60% das vezes. Quando o efeito verdadeiro é zero, ele é chamado de significativo em 9% das vezes. Esses números refletem a situação de mensuração: uma série tratada, sem sorteio, e um efeito pequeno em relação ao ruído. Se a decisão exigir mais do que isso, faça um experimento geográfico da próxima vez (<a href="../part6/sec6.3-incrementality-experiments.html">Seção 6.3</a>).</p>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-failure-modes" class="level2">
+<h2 class="anchored" data-anchor-id="sec-failure-modes">Quando desconfiar da estimativa</h2>
+<p>Três coisas fazem esta análise falhar, e duas delas não deixam vestígios nos dados.</p>
+<div id="fig-scenarios" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="O gráfico compara estimativas e intervalos com o valor verdadeiro em seis cenários, de controles intactos a um choque de mercado, um controle contaminado e uma relação que deixou de valer.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-scenarios-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part3/sec3.4/04_scenarios.png" class="fig-lg img-fluid figure-img" alt="O gráfico compara estimativas e intervalos com o valor verdadeiro em seis cenários, de controles intactos a um choque de mercado, um controle contaminado e uma relação que deixou de valer.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-scenarios-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;4: Estimativas em seis cenários para as séries de controle.
+</figcaption>
+</figure>
+</div>
+<section id="the-campaign-touched-a-control" class="level3">
+<h3 class="anchored" data-anchor-id="the-campaign-touched-a-control">A campanha afetou um controle</h3>
+<p>Uma série de controle tem poder preditivo porque acompanha a mesma demanda que a marca atende. É também por isso que há chance de a campanha atingi-la. O índice da subcategoria concentra a maior parte do poder explicativo do modelo, e uma campanha nacional de uma marca grande nessa subcategoria pode afetá-lo. Se 35% do aumento da marca passar para o índice, a estimativa conserva apenas 65% do efeito verdadeiro, e o intervalo passa a incluir zero. Uma campanha que funcionou acaba sendo classificada como inconclusiva, sem que os diagnósticos detectem o problema. O ajuste no período anterior, a largura do intervalo e o backtest continuam iguais. A premissa é violada fora dos dados, então nenhuma verificação baseada neles pode detectar isso. A única forma de verificar é perguntar a quem executou a campanha o que ela pode ter afetado.</p>
+</section>
+<section id="the-pre-period-relationship-broke" class="level3">
+<h3 class="anchored" data-anchor-id="the-pre-period-relationship-broke">A relação do período anterior deixou de valer</h3>
+<p>Uma relação que valeu durante os quatro anos anteriores pode mudar no período posterior. Suponha que um concorrente entre no mercado e faça a subcategoria crescer 5% no período posterior, sem que a marca acompanhe esse crescimento. Os controles passam a indicar que o mercado melhorou, o contrafactual sobe e a estimativa dá um efeito negativo de $460 mil, diante de um efeito verdadeiro positivo de $1.124 mil. É o único cenário no capítulo em que o valor verdadeiro fica fora do intervalo. Pela construção do cenário, isso não pode ser testado com os dados anteriores. É a mesma disciplina que o DiD exige. A estimativa depende inteiramente da afirmação de que os controles mantiveram a relação que tinham com a marca.</p>
+</section>
+<section id="sec-real-data-check" class="level3">
+<h3 class="anchored" data-anchor-id="sec-real-data-check">A previsão já era insuficiente</h3>
+<p>A terceira falha deixa vestígios nos dados. Aplique o mesmo processo aos dados reais de lojas da Dunnhumby. Pegue as vendas semanais de uma loja, multiplique as últimas doze semanas por 1,15 e tente recuperar o aumento inserido usando quatro outras lojas como controles.</p>
+<p>A análise recupera o aumento. As 1.775 unidades inseridas aparecem como 1.833, com um intervalo que exclui zero. Seria possível apresentar isso como uma análise controlada bem-sucedida, mas os controles não trouxeram informação.</p>
+<div id="fig-reality-check" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="A correlação cai quando se retira a fase de entrada no painel. O backtest quase não muda com os controles, apesar de um intervalo mais estreito que o backtest não justifica.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-reality-check-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part3/sec3.4/05_dunnhumby_reality_check.png" class="fig-lg img-fluid figure-img" alt="A correlação cai quando se retira a fase de entrada no painel. O backtest quase não muda com os controles, apesar de um intervalo mais estreito que o backtest não justifica.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-reality-check-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;5: Verificações das séries de controle com dados reais de lojas.
+</figcaption>
+</figure>
+</div>
+<p>A correlação entre lojas que justificava os controles era de 0,45. Mas o painel da Dunnhumby começa pequeno e cresce, então todas as lojas sobem juntas por razões que nada têm a ver com a demanda. Ao cortar a fase de entrada no painel, a correlação cai para 0,01. O backtest resolve a questão. Acrescentar as quatro lojas de controle muda o erro de previsão de 13,7% para 13,8%, ou seja, quase nada. Regressores a mais absorvem variação na amostra e estreitam a faixa mesmo quando a previsão não melhora. É o backtest que mostra se os controles ajudaram. O número veio de uma projeção do nível recente da própria loja. Uma previsão com erro de 13,7% é fraca demais para sustentar uma afirmação causal, e esse é o resultado a relatar.</p>
+</section>
+</section>
+<section id="sec-intervention-checklist" class="level2">
+<h2 class="anchored" data-anchor-id="sec-intervention-checklist">Fluxo de trabalho na prática</h2>
+<p>O fluxo tem oito etapas, executadas em ordem.</p>
+<ol type="1">
+<li><strong>Escreva o plano.</strong> Pergunta de negócio, desfecho, tratamento e estimando com a janela de divulgação. Defina tudo antes de ver os números.</li>
+<li><strong>Escolha as séries de controle.</strong> Elas precisam estar fora do alcance da campanha. Pergunte a quem a executou.</li>
+<li><strong>Ajuste o modelo apenas no período anterior.</strong></li>
+<li><strong>Faça o backtest do contrafactual</strong> no horizonte que você vai divulgar. Escolha a especificação pelo resultado do backtest.</li>
+<li><strong>Faça intervenções placebo.</strong> Saiba o que o desenho extrai do ruído antes de ler o número real.</li>
+<li><strong>Estime o efeito no período posterior</strong>, na janela definida na primeira etapa.</li>
+<li><strong>Teste a robustez dos controles.</strong> A campanha poderia tê-los atingido? A relação do período anterior pode ter deixado de valer?</li>
+<li><strong>Se o contrafactual for frágil, deixe de relatar um número causal.</strong> Com erro de 13,7% no backtest, o resultado é uma previsão incapaz de sustentar uma afirmação causal.</li>
+</ol>
+<p>O CausalImpact oferece uma forma estruturada de perguntar se uma série temporal sustenta um contrafactual crível. Os dados continuam sendo observacionais. Se a série não sustenta esse contrafactual, um modelo melhor não resolve o problema. Planeje um experimento geográfico (<a href="../part6/sec6.3-incrementality-experiments.html">Seção 6.3</a>).</p>
+</section>
+<section id="key-takeaways" class="level2">
+<h2 class="anchored" data-anchor-id="key-takeaways">Principais conclusões</h2>
+<ul>
+<li>Sem grupo de controle, preveja a trajetória sem campanha a partir do período anterior e de séries que a campanha não poderia ter afetado. Depois, valide essa previsão com backtests no horizonte que você vai divulgar.</li>
+<li>Duas falhas não deixam vestígios nos dados: um controle atingido pela campanha e uma relação anterior que deixou de valer. Para saber se os controles ajudaram, avalie o erro de previsão no backtest. Um intervalo mais estreito é insuficiente.</li>
+<li>Defina a janela de divulgação antes de ver os números. Parar no pico da curva acumulada superestimou em 38% a resposta para a janela completa.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+(() => {
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const container = target.closest(".book-table-scroll");
+      if (container.scrollWidth > container.clientWidth) {
+        container.tabIndex = 0;
+      } else {
+        container.removeAttribute("tabindex");
+      }
+    }
+  });
+
+  for (const table of document.querySelectorAll("main table")) {
+    const container = document.createElement("div");
+    container.className = "book-table-scroll";
+    table.before(container);
+    container.append(table);
+    observer.observe(container);
+    observer.observe(table);
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Alternar modo escuro");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Alternar modo escuro");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiada");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiada");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/marketing-science-in-python\.com\/pt-br\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Código deslocável","output":"Saída deslocável"};
+  </script>
+<nav class="page-navigation" aria-label="Página">
+  <div class="nav-page nav-page-previous">
+      <a href="../part3/sec3.3-quasi-experiments.html" class="pagination-link" aria-label="3.3 Quase-experimentos">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">3.3 Quase-experimentos</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part3/sec3.5-meta-learners.html" class="pagination-link" aria-label="3.5 Meta-aprendizes para efeitos de tratamento">
+        <span class="nav-page-text"><span class="chapter-title">3.5 Meta-aprendizes para efeitos de tratamento</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

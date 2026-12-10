@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Usa un experimento geográfico para calibrar un MMM: ROAS promedio, incremental y marginal, conversión del resultado en una distribución previa de Meridian y aplicación del plan calibrado.">
+
+<title>6.4 Calibración del MMM con experimentos – Marketing Science in Python</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../appendix/further-reading.html" rel="next">
+<link href="../part6/sec6.3-incrementality-experiments.html" rel="prev">
+<link href="../assets/favicon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-d76a553f09786a26d738496c1ed3fc3c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No se han encontrado resultados",
+    "search-matching-documents-text": "documentos encontrados",
+    "search-copy-link-title": "Copiar el enlace en la búsqueda",
+    "search-hide-matches-text": "Ocultar resultados adicionales",
+    "search-more-match-text": "resultado adicional en este documento",
+    "search-more-matches-text": "resultados adicionales en este documento",
+    "search-clear-button-title": "Borrar",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancelar",
+    "search-submit-button-title": "Enviar",
+    "search-label": "Buscar"
+  }
+}</script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-YY0LCGYER5"></script>
+
+<script type="text/javascript">
+
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-YY0LCGYER5', { 'anonymize_ip': true});
+</script>
+
+
+<link rel="stylesheet" href="../custom.css">
+<meta property="og:title" content="6.4 Calibración del MMM con experimentos – Marketing Science in Python">
+<meta property="og:description" content="Usa un experimento geográfico para calibrar un MMM: ROAS promedio, incremental y marginal, conversión del resultado en una distribución previa de Meridian y aplicación del plan calibrado.">
+<meta property="og:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
+<meta property="og:site_name" content="Marketing Science in Python">
+<meta property="og:image:alt" content="Portada con flujos de datos abstractos que convergen en una red geométrica">
+<meta name="twitter:title" content="6.4 Calibración del MMM con experimentos – Marketing Science in Python">
+<meta name="twitter:description" content="Usa un experimento geográfico para calibrar un MMM: ROAS promedio, incremental y marginal, conversión del resultado en una distribución previa de Meridian y aplicación del plan calibrado.">
+<meta name="twitter:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
+<meta name="twitter:image:alt" content="Portada con flujos de datos abstractos que convergen en una red geométrica">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://marketing-science-in-python.com/es/part6/sec6.4-mmm-calibration.html">
+<!-- msbook-i18n-head:start -->
+<link rel="stylesheet" href="../../assets/language-switch.css">
+<link rel="alternate" hreflang="en" href="https://marketing-science-in-python.com/part6/sec6.4-mmm-calibration.html">
+<link rel="alternate" hreflang="ja" href="https://marketing-science-in-python.com/ja/part6/sec6.4-mmm-calibration.html">
+<link rel="alternate" hreflang="fr" href="https://marketing-science-in-python.com/fr/part6/sec6.4-mmm-calibration.html">
+<link rel="alternate" hreflang="de" href="https://marketing-science-in-python.com/de/part6/sec6.4-mmm-calibration.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://marketing-science-in-python.com/zh/part6/sec6.4-mmm-calibration.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://marketing-science-in-python.com/zh-hant/part6/sec6.4-mmm-calibration.html">
+<link rel="alternate" hreflang="ko" href="https://marketing-science-in-python.com/ko/part6/sec6.4-mmm-calibration.html">
+<link rel="alternate" hreflang="es" href="https://marketing-science-in-python.com/es/part6/sec6.4-mmm-calibration.html">
+<link rel="alternate" hreflang="pt-BR" href="https://marketing-science-in-python.com/pt-br/part6/sec6.4-mmm-calibration.html">
+<link rel="alternate" hreflang="x-default" href="https://marketing-science-in-python.com/part6/sec6.4-mmm-calibration.html">
+<!-- msbook-i18n-head:end -->
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Saltar al contenido principal</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="Barra de herramientas">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Hilo de Ariadna"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part6/_part6.html">Parte 6. Inversión y optimización de medios</a></li><li class="breadcrumb-item"><a href="../part6/sec6.4-mmm-calibration.html"><span class="chapter-title">6.4 Calibración del MMM con experimentos</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <!-- msbook-language-switch-mobile:start -->
+<details class="msbook-language-switch-mobile"><summary aria-label="Cambiar de idioma" title="Cambiar de idioma"><i class="bi bi-globe2" aria-hidden="true"></i></summary><ul><li><a lang="en" hreflang="en" href="../../part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><a lang="ko" hreflang="ko" href="../../ko/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">한국어</a></li><li><span lang="es" aria-current="page">Español</span></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
+<!-- msbook-language-switch-mobile:end -->
+<button type="button" class="btn quarto-search-button" aria-label="Buscar" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Sitio web">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Marketing Science in Python</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <a href="https://github.com/takechanman1228/marketing-science-in-python" title="Ejecutar el código" class="quarto-navigation-tool px-1" aria-label="Ejecutar el código"><i class="bi bi-github"></i></a>
+    <div class="dropdown">
+      <a href="" title="Compartir" id="quarto-navigation-tool-dropdown-0" class="quarto-navigation-tool dropdown-toggle px-1" data-bs-toggle="dropdown" aria-expanded="false" role="link" aria-label="Compartir"><i class="bi bi-share"></i></a>
+      <ul class="dropdown-menu" aria-labelledby="quarto-navigation-tool-dropdown-0">
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://twitter.com/intent/tweet?url=|url|">
+              <i class="bi bi-twitter pe-1"></i>
+            Twitter
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://www.linkedin.com/sharing/share-offsite/?url=|url|">
+              <i class="bi bi-linkedin pe-1"></i>
+            LinkedIn
+            </a>
+          </li>
+      </ul>
+    </div>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Alternar modo oscuro" aria-label="Alternar modo oscuro"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Buscar"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Prefacio</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part1/_part1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Parte 1. Introducción</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true" aria-label="Alternar sección: Parte 1. Introducción">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/sec1.1-what-is-marketing-science.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 ¿Qué es la ciencia del marketing?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/sec1.2-data-landscape.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.2 Entender los datos de marketing</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part2/_part2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Parte 2. Análisis para tomar mejores decisiones</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true" aria-label="Alternar sección: Parte 2. Análisis para tomar mejores decisiones">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.1-right-question.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 Formular la pregunta adecuada</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.2-kpi-design.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.2 Diseñar KPI para el diagnóstico</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.3-storytelling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.3 Convertir los datos en una historia</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part3/_part3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Parte 3. Inferencia causal para marketing</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true" aria-label="Alternar sección: Parte 3. Inferencia causal para marketing">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.1-thinking-causally.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 Pensamiento causal</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.2-ab-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.2 Diseño de pruebas A/B</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.3-quasi-experiments.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3 Cuasiexperimentos</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.4-causal-impact.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4 Impacto causal con series temporales</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.5-meta-learners.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.5 Metaaprendices para estimar efectos del tratamiento</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.6-uplift-modeling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.6 Modelado uplift para seleccionar destinatarios</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part4/_part4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">Parte 4. Analítica de clientes</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true" aria-label="Alternar sección: Parte 4. Analítica de clientes">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/sec4.1-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 Segmentación de clientes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/sec4.2-clv-modeling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.2 Modelado del valor del cliente a lo largo del tiempo</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part5/_part5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">Parte 5. Analítica comercial</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true" aria-label="Alternar sección: Parte 5. Analítica comercial">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 Elasticidad precio y decisiones de precios</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.2-assortment-optimization.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.2 Optimización del surtido de productos</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.3-sales-forecasting.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.3 Pronóstico de ventas y planificación de escenarios</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part6/_part6.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">Parte 6. Inversión y optimización de medios</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true" aria-label="Alternar sección: Parte 6. Inversión y optimización de medios">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.1-media-measurement-problem.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 El problema de la medición de medios</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.2-mmm-fundamentals.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.2 Construcción y optimización de un MMM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.3-incrementality-experiments.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.3 Experimentos de incrementalidad</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.4-mmm-calibration.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">6.4 Calibración del MMM con experimentos</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/further-reading.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Referencias y lecturas adicionales</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/notebooks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cuadernos y código</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../marketing-analytics-in-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Analítica de marketing en Python</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<!-- msbook-language-switch:start -->
+<details class="msbook-language-switch"><summary aria-label="Cambiar de idioma" title="Cambiar de idioma"><i class="bi bi-globe2" aria-hidden="true"></i></summary><ul><li><a lang="en" hreflang="en" href="../../part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><a lang="ko" hreflang="ko" href="../../ko/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">한국어</a></li><li><span lang="es" aria-current="page">Español</span></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part6/sec6.4-mmm-calibration.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
+<!-- msbook-language-switch:end -->
+
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Tabla de contenidos</h2>
+   
+  <ul>
+  <li><a href="#what-is-calibration" id="toc-what-is-calibration" class="nav-link active" data-scroll-target="#what-is-calibration">¿Qué es la calibración?</a></li>
+  <li><a href="#step-1-average-incremental-and-marginal-roas" id="toc-step-1-average-incremental-and-marginal-roas" class="nav-link" data-scroll-target="#step-1-average-incremental-and-marginal-roas">Paso 1: ROAS promedio, incremental y marginal</a></li>
+  <li><a href="#step-2-converting-the-experiment-into-a-prior" id="toc-step-2-converting-the-experiment-into-a-prior" class="nav-link" data-scroll-target="#step-2-converting-the-experiment-into-a-prior">Paso 2: conversión del experimento en una distribución previa</a></li>
+  <li><a href="#sec-calibration-what-changed" id="toc-sec-calibration-what-changed" class="nav-link" data-scroll-target="#sec-calibration-what-changed">Paso 3: el modelo antes y después de calibrar</a></li>
+  <li><a href="#using-the-calibrated-plan" id="toc-using-the-calibrated-plan" class="nav-link" data-scroll-target="#using-the-calibrated-plan">Aplicación del plan calibrado</a></li>
+  <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">Conclusiones clave</a></li>
+  </ul>
+<div class="quarto-code-links"><h2>Enlaces de código</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part6-media-optimization/sec6.2_6.4_mmm_meridian.ipynb"><i class="bi bi-github"></i>sec6.2_6.4_mmm_meridian.ipynb</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Hilo de Ariadna"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part6/_part6.html">Parte 6. Inversión y optimización de medios</a></li><li class="breadcrumb-item"><a href="../part6/sec6.4-mmm-calibration.html"><span class="chapter-title">6.4 Calibración del MMM con experimentos</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-mmm-calibration" class="quarto-section-identifier"><span class="chapter-title">6.4 Calibración del MMM con experimentos</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="translation-notice">
+<p><strong>Acerca de la edición en español</strong><br>
+Esta página es una traducción con IA de la edición en inglés de <em>Marketing Science in Python</em>. La edición en inglés prevalece si hay diferencias. El código, los notebooks y el texto de las imágenes siguen en inglés. <a href="../../part6/sec6.4-mmm-calibration.html" class="translation-source-link">Leer la edición en inglés</a></p>
+</div>
+<p>Ahora tenemos dos resultados para Google Search. El MMM de la <a href="sec6.2-mmm-fundamentals.html">sección 6.2</a> abarca los cinco canales, pero su estimación para búsqueda es muy incierta. El experimento de la <a href="sec6.3-incrementality-experiments.html">sección 6.3</a> midió la búsqueda con precisión, con un iROAS de 1,50 para un recorte del 30%, pero solo midió ese canal.</p>
+<p>La siguiente decisión necesita ambos resultados. Recortar el gasto en búsqueda libera presupuesto. Para decidir adónde moverlo hay que comparar los cinco canales, cosa que solo el MMM puede hacer. Por eso queremos que el MMM use lo que el experimento enseñó sobre la búsqueda. Este capítulo incorpora ese resultado al modelo.</p>
+<section id="what-is-calibration" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-calibration">¿Qué es la calibración?</h2>
+<p>La <strong>calibración</strong> es el proceso de usar los resultados de experimentos para mejorar un MMM. En un MMM bayesiano se hace a través de la distribución previa. La estimación experimental de un canal pasa a ser la distribución previa de ese canal y se vuelve a ajustar el modelo (<a href="#fig-calibration-workflow" class="quarto-xref">Figura&nbsp;<span>1</span></a>). El nuevo ajuste combina las dos fuentes. Para el canal probado se basa principalmente en el experimento y, para el resto, en los datos históricos.</p>
+<div id="fig-calibration-workflow" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Cinco pasos: experimento geográfico, estimación por DiD, conversión en una distribución previa, nuevo ajuste del MMM y decisión presupuestaria con el criterio de resguardo, antes de volver a la siguiente prueba.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-calibration-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.4/calibration_workflow.png" class="fig-lg img-fluid figure-img" alt="Cinco pasos: experimento geográfico, estimación por DiD, conversión en una distribución previa, nuevo ajuste del MMM y decisión presupuestaria con el criterio de resguardo, antes de volver a la siguiente prueba.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-calibration-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;1: Flujo de calibración del MMM.
+</figcaption>
+</figure>
+</div>
+<p>Nuestro caso muestra por qué hace falta. Antes de la prueba, el cuaderno pidió al modelo de la sección 6.2 que predijera el resultado del experimento: el iROAS de un recorte del 30% en búsqueda durante ocho semanas. El modelo predijo 2,95, con un intervalo del 90% de 0,34 a 8,48. El experimento midió 1,50.</p>
+<p>La estimación del modelo era aproximadamente el doble del valor medido y su intervalo era demasiado amplio para respaldar una decisión. El gasto en búsqueda apenas se había movido en tres años, así que el modelo tenía poca información sobre ese canal más allá de su distribución previa. La calibración le aporta esa información.</p>
+<p>La calibración se hace en tres pasos, que seguiremos en lo que resta de esta sección:</p>
+<ol type="1">
+<li>Identifica qué cantidad del modelo midió el experimento.</li>
+<li>Convierte el resultado del experimento en una distribución previa para esa cantidad.</li>
+<li>Vuelve a ajustar el modelo y compáralo con el ajuste sin calibrar.</li>
+</ol>
+<p><strong>Cuaderno complementario:</strong> <code>sec6.2_6.4_mmm_meridian.ipynb</code> se comparte con la <a href="sec6.2-mmm-fundamentals.html">sección 6.2</a>. Los pasos del 14 al 18 cubren la calibración.<br>
+<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part6-media-optimization/sec6.2_6.4_mmm_meridian.ipynb">Ver en GitHub</a></p>
+</section>
+<section id="step-1-average-incremental-and-marginal-roas" class="level2">
+<h2 class="anchored" data-anchor-id="step-1-average-incremental-and-marginal-roas">Paso 1: ROAS promedio, incremental y marginal</h2>
+<p>En Meridian, una distribución previa se aplica a una cantidad específica: al ROAS promedio o al marginal de un canal. El resultado del experimento debe aplicarse a la cantidad que realmente midió. El primer paso es distinguir tres tipos de ROAS.</p>
+<p>Supongamos que un mercado gasta $100 semanales en búsqueda. Los tres tipos se calculan dividiendo un cambio de ingresos por un cambio de gasto. Difieren en el intervalo de gasto que abarcan (<a href="#fig-marginal-vs-average" class="quarto-xref">Figura&nbsp;<span>2</span></a>).</p>
+<ul>
+<li>El <strong>ROAS promedio</strong> abarca de $0 a $100, todo el gasto actual. El MMM lo reporta.</li>
+<li>El <strong>ROAS incremental del recorte del 30%</strong> abarca de $70 a $100, el gasto que retiró la prueba. Lo midió el experimento.</li>
+<li>El <strong>ROAS marginal</strong> abarca de $100 a $101, el siguiente dólar. El MMM lo reporta y el optimizador asigna el presupuesto en función de él.</li>
+</ul>
+<div id="fig-marginal-vs-average" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Una misma curva de respuesta aparece tres veces, con la pendiente desde cero hasta el gasto actual, la pendiente del 70% al 100% y la tangente en el gasto actual.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-marginal-vs-average-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.4/roas_three_views.png" class="fig-lg img-fluid figure-img" alt="Una misma curva de respuesta aparece tres veces, con la pendiente desde cero hasta el gasto actual, la pendiente del 70% al 100% y la tangente en el gasto actual.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-marginal-vs-average-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2: Tres tipos de ROAS en una curva de respuesta.
+</figcaption>
+</figure>
+</div>
+<p>En una curva de respuesta con saturación, los primeros dólares rinden más que los últimos. Por ello, el ROAS promedio es el mayor de los tres.</p>
+<p>¿Por qué un recorte del 30% nos dice algo sobre el ROAS marginal? Mira qué dólares quitó la prueba: los de $70 a $100. Son los últimos dólares de la curva, donde cada dólar rinde menos. El siguiente dólar, de $100 a $101, está justo al lado. Los primeros dólares, de $0 a $70, están en la parte pronunciada de la curva y quedaron fuera de la prueba. Tanto el iROAS del recorte como el ROAS marginal describen la parte alta de la curva, así que son cercanos entre sí e inferiores al promedio. En nuestros datos, el experimento midió 1,50, el ROAS marginal real es 1,57 y el ROAS promedio real es 3,30.</p>
+<p>El experimento midió el iROAS de un recorte del 30%. El valor más próximo es el ROAS marginal, así que el resultado debe informar su distribución previa.</p>
+<p><strong>Qué ocurre si eliges mal.</strong> La distribución previa predeterminada de Meridian, <code>roi_m</code>, se aplica al ROAS promedio. Si le aplicas el resultado experimental, el modelo trata una cifra medida sobre el último 30% del gasto como el retorno de todo el gasto. El cuaderno ajusta esa versión para comparar. Su estimación del ROAS promedio de búsqueda queda alrededor de un 40% por debajo del valor real. Una distribución previa del ROAS promedio solo es adecuada para un experimento que apaga un canal por completo.</p>
+</section>
+<section id="step-2-converting-the-experiment-into-a-prior" class="level2">
+<h2 class="anchored" data-anchor-id="step-2-converting-the-experiment-into-a-prior">Paso 2: conversión del experimento en una distribución previa</h2>
+<p>Meridian aplica la distribución previa al ROAS marginal al establecer <code>media_prior_type="mroi"</code>. El iROAS del experimento está cerca del ROAS marginal, pero los dos difieren. El experimento cubrió un recorte del 30% en ocho mercados durante ocho semanas. El ROAS marginal describe el siguiente dólar en todo el país e incluye las ventas que llegan más tarde. Cada diferencia requiere un ajuste (<a href="#tbl-translation-terms" class="quarto-xref">Tabla&nbsp;<span>1</span></a>).</p>
+<div id="tbl-translation-terms" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-translation-terms-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;1: Los tres ajustes, a partir del cuaderno complementario.
+</figcaption>
+<div aria-describedby="tbl-translation-terms-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Ajuste</th>
+<th style="text-align: left;">Qué corrige</th>
+<th style="text-align: left;">Efecto en la distribución previa de búsqueda</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Duración</td>
+<td style="text-align: left;">Ingresos perdidos después de la ventana de 8 semanas</td>
+<td style="text-align: left;">Centro de 1,50 a 1,71, error estándar de 0,257 a 0,29</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Escala del gasto</td>
+<td style="text-align: left;">Los mercados de prueba representan cerca de un quinto del gasto nacional en búsqueda</td>
+<td style="text-align: left;">Error estándar de 0,29 a 0,64</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Incertidumbre de la aproximación</td>
+<td style="text-align: left;">Un recorte del 30% representa al siguiente dólar</td>
+<td style="text-align: left;">Error estándar de 0,64 a 0,69</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>La <strong>duración</strong> eleva el centro de la distribución previa. Un recorte en la semana ocho aún reduce ingresos en las semanas nueve y diez, después de que termina la medición. Con una vida media de una semana para búsqueda, cerca del 12% del efecto queda fuera de la ventana. Para un canal lento como TV/CTV, una ventana de ocho semanas perdería alrededor de la mitad.</p>
+<p>La <strong>escala del gasto</strong> y la <strong>incertidumbre de la aproximación</strong> ensanchan la distribución previa. La prueba cubrió alrededor de un quinto del gasto nacional en búsqueda, así que su resultado es más incierto al aplicarlo a todo el canal. La incertidumbre de la aproximación añade un ancho mínimo del 15% del valor central, porque un recorte del 30% solo aproxima el efecto del siguiente dólar.</p>
+<p>Tras los tres ajustes, el 1,50 del experimento (error estándar de 0,257) se convierte en una distribución previa del ROAS marginal de búsqueda con media de 1,71 y desviación estándar de 0,69. La distribución previa es deliberadamente más amplia que la experimental. El experimento es preciso para los ocho mercados de la prueba y menos preciso para el ROAS marginal nacional, y la distribución previa describe este último.</p>
+<p>La duración y la escala del gasto siguen los ajustes que <a href="https://developers.google.com/meridian/docs/advanced-modeling/set-custom-priors-past-experiments">documenta Meridian</a> para convertir un experimento en una distribución previa. Este libro añade la incertidumbre de la aproximación porque el procedimiento de Meridian supone un experimento frente a gasto cero y el nuestro fue un recorte parcial.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tensorflow <span class="im">as</span> tf</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># LogNormal parameters for a mean of 1.71 and a standard deviation of 0.69</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>sigma <span class="op">=</span> np.sqrt(np.log(<span class="dv">1</span> <span class="op">+</span> (<span class="fl">0.69</span> <span class="op">/</span> <span class="fl">1.71</span>) <span class="op">**</span> <span class="dv">2</span>))</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>mu <span class="op">=</span> np.log(<span class="fl">1.71</span>) <span class="op">-</span> sigma<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> <span class="dv">2</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>weak_mu <span class="op">=</span> <span class="fl">0.2</span> <span class="op">+</span> np.log(<span class="fl">0.5</span>)   <span class="co"># center of the weak prior</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Channel order: TV/CTV, OOH, Google Search, Meta, TikTok</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>loc <span class="op">=</span> tf.constant([weak_mu, weak_mu, mu, weak_mu, weak_mu], dtype<span class="op">=</span>tf.float32)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>scale <span class="op">=</span> tf.constant([<span class="fl">0.9</span>, <span class="fl">0.9</span>, sigma, <span class="fl">0.9</span>, <span class="fl">0.9</span>], dtype<span class="op">=</span>tf.float32)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>calibrated_prior <span class="op">=</span> prior_distribution.PriorDistribution(</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    mroi_m<span class="op">=</span>tfd.LogNormal(loc, scale, name<span class="op">=</span>constants.MROI_M),</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># prior, tfd, holdout_id: unchanged from Section 6.2</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    alpha_m<span class="op">=</span>prior.alpha_m, ec_m<span class="op">=</span>prior.ec_m,</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>calibrated_spec <span class="op">=</span> spec.ModelSpec(</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    prior<span class="op">=</span>calibrated_prior, media_prior_type<span class="op">=</span><span class="st">"mroi"</span>, max_lag<span class="op">=</span><span class="dv">12</span>,</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    holdout_id<span class="op">=</span>holdout_id,</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Los otros cuatro canales conservan sus distribuciones previas débiles. Después se vuelve a ajustar el modelo sobre los mismos datos con la misma configuración.</p>
+</section>
+<section id="sec-calibration-what-changed" class="level2">
+<h2 class="anchored" data-anchor-id="sec-calibration-what-changed">Paso 3: el modelo antes y después de calibrar</h2>
+<p>Para ver qué cambió con el experimento, comparamos dos ajustes que solo difieren en la distribución previa de búsqueda. Ambos usan distribuciones previas para el ROAS marginal. El primero tiene distribuciones previas débiles para todos los canales. El segundo tiene la distribución previa basada en el experimento para búsqueda (<a href="#tbl-calibration-comparison" class="quarto-xref">Tabla&nbsp;<span>2</span></a>).</p>
+<div id="tbl-calibration-comparison" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-calibration-comparison-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2: Google Search con y sin el experimento, frente al valor real incorporado en los datos. Los corchetes indican intervalos de credibilidad del 90%.
+</figcaption>
+<div aria-describedby="tbl-calibration-comparison-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Google Search</th>
+<th style="text-align: left;">Sin el experimento</th>
+<th style="text-align: left;">Con el experimento</th>
+<th style="text-align: center;">Valor real</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ROAS marginal</td>
+<td style="text-align: left;">1.95 [0.18, 7.03]</td>
+<td style="text-align: left;">2.00 [0.93, 3.63]</td>
+<td style="text-align: center;">1.57</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ROAS promedio</td>
+<td style="text-align: left;">2.63 [0.22, 9.58]</td>
+<td style="text-align: left;">2.82 [1.14, 5.26]</td>
+<td style="text-align: center;">3.30</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>La estimación apenas cambió. El ROAS marginal es 1,95 sin el experimento y 2,00 con él. La incertidumbre cambió mucho. El intervalo del 90% iba de 0,18 a 7,03 y ahora va de 0,93 a 3,63, menos de la mitad de ancho.</p>
+<p>Eso permite usar el modelo para búsqueda. En la sección 6.2, la recomendación para búsqueda quedó en espera porque su intervalo era demasiado amplio. El intervalo calibrado cumple la regla.</p>
+<p>La recomendación de presupuesto para búsqueda es la misma en ambos ajustes: un recorte del 30%, el máximo que el optimizador podía hacer (<a href="#fig-allocation-before-after" class="quarto-xref">Figura&nbsp;<span>3</span></a>). La calibración conservó la dirección y dejó al modelo con precisión suficiente para respaldarla.</p>
+<div id="fig-allocation-before-after" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Cambio de gasto por canal propuesto por el optimizador para el modelo de la sección 6.2 y para los ajustes sin y con el experimento, con Google Search en el límite del 30% de recorte en los tres casos.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-allocation-before-after-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.4/allocation_before_after.png" class="fig-lg img-fluid figure-img" alt="Cambio de gasto por canal propuesto por el optimizador para el modelo de la sección 6.2 y para los ajustes sin y con el experimento, con Google Search en el límite del 30% de recorte en los tres casos.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-allocation-before-after-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3: Asignación del optimizador con tres ajustes.
+</figcaption>
+</figure>
+</div>
+<p>Para los otros canales, el modelo calibrado recomienda un aumento del 30% en OOH y Meta, un recorte del 16,4% en TV/CTV y un recorte del 11,4% en TikTok.</p>
+<p>La figura tiene un tercer conjunto de barras, para el modelo de la sección 6.2. Ese modelo usó distribuciones previas del ROAS promedio. Los dos ajustes de la tabla usan distribuciones previas del ROAS marginal. Dejamos el modelo fuera de la tabla para que la única diferencia que muestre sea el experimento. El cambio de distribuciones previas también explica por qué las recomendaciones de TV/CTV y TikTok difieren de las de la sección 6.2.</p>
+</section>
+<section id="using-the-calibrated-plan" class="level2">
+<h2 class="anchored" data-anchor-id="using-the-calibrated-plan">Aplicación del plan calibrado</h2>
+<p><span id="sec-measurement-disagreement"></span>El plan calibrado contiene dos tipos de recomendaciones, que se tratan de forma distinta.</p>
+<p><strong>El recorte de búsqueda se ha probado, así que puede aplicarse.</strong> Despliégalo por etapas. Extiende el recorte a más mercados, conserva como control un grupo elegido al azar con el presupuesto anterior y confirma que el iROAS siga por debajo de 2,50.</p>
+<p><strong>Los aumentos de OOH y Meta aún no se han probado, así que prueba uno primero.</strong> El modelo recomienda dedicar el presupuesto liberado por el recorte de búsqueda a aumentos del 30% para OOH y Meta. Aumenta uno de ellos un 30% en pares emparejados y aleatorizados, registra el iROAS predicho por el modelo antes del lanzamiento y vuelve a calibrar con el resultado. En general, prueba un canal cuando su gasto sea grande, el intervalo del modelo sea amplio y el resultado pueda cambiar el plan.</p>
+<p><strong>El panel de la plataforma responde una pregunta más acotada.</strong> El panel de búsqueda reporta un ROAS basado en <strong>atribución</strong>. Cuenta cada pedido que sigue a un clic en un anuncio de búsqueda, incluidos los pedidos que se habrían hecho sin el anuncio. Por eso su cifra suele ser superior al iROAS experimental. Usa el panel para comparar palabras clave y creatividades dentro de búsqueda, y usa el experimento y el MMM para fijar su presupuesto.</p>
+<p>Este es el flujo de trabajo de toda la Parte 6. El MMM propone un presupuesto para todos los canales. Un experimento prueba la recomendación que es a la vez incierta y costosa. La calibración devuelve el resultado experimental al modelo y el ciclo se repite con la siguiente prueba.</p>
+</section>
+<section id="key-takeaways" class="level2">
+<h2 class="anchored" data-anchor-id="key-takeaways">Conclusiones clave</h2>
+<ul>
+<li>La calibración usa el resultado de un experimento como distribución previa en el MMM. Así, el modelo se apoya en el experimento para el canal probado y en los datos históricos para los demás.</li>
+<li>Aplica el resultado a la cantidad que midió el experimento. Un recorte parcial se acerca más al ROAS marginal. Aquí, aplicarlo al ROAS promedio dejó la estimación aproximadamente un 40% por debajo del valor real.</li>
+<li>Usa una distribución previa más amplia que la del experimento, para cubrir las semanas posteriores, los mercados no probados y la brecha entre un recorte parcial y el siguiente dólar. La calibración estrechó el intervalo de búsqueda mucho más de lo que desplazó la estimación.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+(() => {
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const container = target.closest(".book-table-scroll");
+      if (container.scrollWidth > container.clientWidth) {
+        container.tabIndex = 0;
+      } else {
+        container.removeAttribute("tabindex");
+      }
+    }
+  });
+
+  for (const table of document.querySelectorAll("main table")) {
+    const container = document.createElement("div");
+    container.className = "book-table-scroll";
+    table.before(container);
+    container.append(table);
+    observer.observe(container);
+    observer.observe(table);
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Alternar modo oscuro");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Alternar modo oscuro");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiado");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiado");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/marketing-science-in-python\.com\/es\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Código desplazable","output":"Salida desplazable"};
+  </script>
+<nav class="page-navigation" aria-label="Página">
+  <div class="nav-page nav-page-previous">
+      <a href="../part6/sec6.3-incrementality-experiments.html" class="pagination-link" aria-label="6.3 Experimentos de incrementalidad">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">6.3 Experimentos de incrementalidad</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../appendix/further-reading.html" class="pagination-link" aria-label="Referencias y lecturas adicionales">
+        <span class="nav-page-text">Referencias y lecturas adicionales</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

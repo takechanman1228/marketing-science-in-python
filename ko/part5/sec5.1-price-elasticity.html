@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ko" xml:lang="ko"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="거래 데이터로 수요 곡선을 추정하고 공헌이익을 최대화하는 가격을 찾으며 탄력성 추정치를 왜곡하는 함정을 피하는 방법을 다룹니다.">
+
+<title>파이썬으로 추정하는 가격 탄력성 – Marketing Science in Python</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part5/sec5.2-assortment-optimization.html" rel="next">
+<link href="../part5/_part5.html" rel="prev">
+<link href="../assets/favicon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-d76a553f09786a26d738496c1ed3fc3c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "일치 없음",
+    "search-matching-documents-text": "일치된 문서",
+    "search-copy-link-title": "검색 링크 복사",
+    "search-hide-matches-text": "추가 검색 결과 숨기기",
+    "search-more-match-text": "추가 검색결과",
+    "search-more-matches-text": "추가 검색결과",
+    "search-clear-button-title": "제거",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "취소",
+    "search-submit-button-title": "검색",
+    "search-label": "검색"
+  }
+}</script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-YY0LCGYER5"></script>
+
+<script type="text/javascript">
+
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-YY0LCGYER5', { 'anonymize_ip': true});
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../custom.css">
+<meta property="og:title" content="파이썬으로 추정하는 가격 탄력성">
+<meta property="og:description" content="거래 데이터로 수요 곡선을 추정하고 공헌이익을 최대화하는 가격을 찾으며 탄력성 추정치를 왜곡하는 함정을 피하는 방법을 다룹니다.">
+<meta property="og:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
+<meta property="og:site_name" content="Marketing Science in Python">
+<meta property="og:image:alt" content="추상적인 데이터 흐름이 기하학적 네트워크로 모이는 표지">
+<meta name="twitter:title" content="파이썬으로 추정하는 가격 탄력성">
+<meta name="twitter:description" content="거래 데이터로 수요 곡선을 추정하고 공헌이익을 최대화하는 가격을 찾으며 탄력성 추정치를 왜곡하는 함정을 피하는 방법을 다룹니다.">
+<meta name="twitter:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
+<meta name="twitter:image:alt" content="추상적인 데이터 흐름이 기하학적 네트워크로 모이는 표지">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://marketing-science-in-python.com/ko/part5/sec5.1-price-elasticity.html">
+<!-- msbook-i18n-head:start -->
+<link rel="stylesheet" href="../../assets/language-switch.css">
+<link rel="alternate" hreflang="en" href="https://marketing-science-in-python.com/part5/sec5.1-price-elasticity.html">
+<link rel="alternate" hreflang="ja" href="https://marketing-science-in-python.com/ja/part5/sec5.1-price-elasticity.html">
+<link rel="alternate" hreflang="fr" href="https://marketing-science-in-python.com/fr/part5/sec5.1-price-elasticity.html">
+<link rel="alternate" hreflang="de" href="https://marketing-science-in-python.com/de/part5/sec5.1-price-elasticity.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://marketing-science-in-python.com/zh/part5/sec5.1-price-elasticity.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://marketing-science-in-python.com/zh-hant/part5/sec5.1-price-elasticity.html">
+<link rel="alternate" hreflang="ko" href="https://marketing-science-in-python.com/ko/part5/sec5.1-price-elasticity.html">
+<link rel="alternate" hreflang="es" href="https://marketing-science-in-python.com/es/part5/sec5.1-price-elasticity.html">
+<link rel="alternate" hreflang="pt-BR" href="https://marketing-science-in-python.com/pt-br/part5/sec5.1-price-elasticity.html">
+<link rel="alternate" hreflang="x-default" href="https://marketing-science-in-python.com/part5/sec5.1-price-elasticity.html">
+<!-- msbook-i18n-head:end -->
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="도구 모음">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="사이드바 전환" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="사이트 이동 경로"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/_part5.html">5부. 커머스 분석</a></li><li class="breadcrumb-item"><a href="../part5/sec5.1-price-elasticity.html"><span class="chapter-title">5.1 가격 탄력성과 가격 결정</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <!-- msbook-language-switch-mobile:start -->
+<details class="msbook-language-switch-mobile"><summary aria-label="언어 변경" title="언어 변경"><i class="bi bi-globe2" aria-hidden="true"></i></summary><ul><li><a lang="en" hreflang="en" href="../../part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><span lang="ko" aria-current="page">한국어</span></li><li><a lang="es" hreflang="es" href="../../es/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">Español</a></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
+<!-- msbook-language-switch-mobile:end -->
+<button type="button" class="btn quarto-search-button" aria-label="검색" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="웹사이트">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Marketing Science in Python</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <a href="https://github.com/takechanman1228/marketing-science-in-python" title="소스 코드" class="quarto-navigation-tool px-1" aria-label="소스 코드"><i class="bi bi-github"></i></a>
+    <div class="dropdown">
+      <a href="" title="Share" id="quarto-navigation-tool-dropdown-0" class="quarto-navigation-tool dropdown-toggle px-1" data-bs-toggle="dropdown" aria-expanded="false" role="link" aria-label="Share"><i class="bi bi-share"></i></a>
+      <ul class="dropdown-menu" aria-labelledby="quarto-navigation-tool-dropdown-0">
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://twitter.com/intent/tweet?url=|url|">
+              <i class="bi bi-twitter pe-1"></i>
+            Twitter
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://www.linkedin.com/sharing/share-offsite/?url=|url|">
+              <i class="bi bi-linkedin pe-1"></i>
+            LinkedIn
+            </a>
+          </li>
+      </ul>
+    </div>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="다크 모드 전환" aria-label="다크 모드 전환"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="검색"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">머리말</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part1/_part1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">1부. 소개</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true" aria-label="토글 섹션: 1부. 소개">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/sec1.1-what-is-marketing-science.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 마케팅 과학이란?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/sec1.2-data-landscape.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.2 마케팅 데이터 이해하기</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part2/_part2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">2부. 더 나은 결정을 위한 분석</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true" aria-label="토글 섹션: 2부. 더 나은 결정을 위한 분석">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.1-right-question.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 올바른 질문 설정하기</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.2-kpi-design.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.2 진단을 위한 KPI 설계</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.3-storytelling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.3 데이터로 이야기 만들기</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part3/_part3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">3부. 마케팅을 위한 인과추론</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true" aria-label="토글 섹션: 3부. 마케팅을 위한 인과추론">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.1-thinking-causally.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 인과적으로 생각하기</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.2-ab-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.2 A/B 테스트 설계</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.3-quasi-experiments.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3 준실험</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.4-causal-impact.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4 시계열로 추정하는 인과 효과</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.5-meta-learners.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.5 처치 효과를 추정하는 메타 학습기</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.6-uplift-modeling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.6 타기팅을 위한 업리프트 모델링</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part4/_part4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">4부. 고객 분석</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true" aria-label="토글 섹션: 4부. 고객 분석">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/sec4.1-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 고객 세분화</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/sec4.2-clv-modeling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.2 고객 생애 가치 모델링</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part5/_part5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">5부. 커머스 분석</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true" aria-label="토글 섹션: 5부. 커머스 분석">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">5.1 가격 탄력성과 가격 결정</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.2-assortment-optimization.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.2 상품 구색 최적화</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.3-sales-forecasting.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.3 매출 예측과 시나리오 계획</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part6/_part6.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">6부. 미디어 투자와 최적화</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true" aria-label="토글 섹션: 6부. 미디어 투자와 최적화">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.1-media-measurement-problem.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 미디어 측정 문제</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.2-mmm-fundamentals.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.2 MMM 구축과 최적화</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.3-incrementality-experiments.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.3 증분 효과 실험</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.4-mmm-calibration.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.4 실험으로 MMM 보정하기</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/further-reading.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">참고 문헌과 더 읽을거리</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/notebooks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">노트북과 코드</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../marketing-analytics-in-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">파이썬으로 하는 마케팅 분석</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<!-- msbook-language-switch:start -->
+<details class="msbook-language-switch"><summary aria-label="언어 변경" title="언어 변경"><i class="bi bi-globe2" aria-hidden="true"></i></summary><ul><li><a lang="en" hreflang="en" href="../../part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><span lang="ko" aria-current="page">한국어</span></li><li><a lang="es" hreflang="es" href="../../es/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">Español</a></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part5/sec5.1-price-elasticity.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
+<!-- msbook-language-switch:end -->
+
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">목차</h2>
+   
+  <ul>
+  <li><a href="#sec-price-elasticity-definition" id="toc-sec-price-elasticity-definition" class="nav-link active" data-scroll-target="#sec-price-elasticity-definition">가격 탄력성이란?</a></li>
+  <li><a href="#business-context" id="toc-business-context" class="nav-link" data-scroll-target="#business-context">비즈니스 배경</a></li>
+  <li><a href="#sec-elasticity-data-requirements" id="toc-sec-elasticity-data-requirements" class="nav-link" data-scroll-target="#sec-elasticity-data-requirements">필요한 데이터</a></li>
+  <li><a href="#sec-demand-curve-estimation" id="toc-sec-demand-curve-estimation" class="nav-link" data-scroll-target="#sec-demand-curve-estimation">수요 곡선 추정하기</a></li>
+  <li><a href="#sec-margin-maximizing-price" id="toc-sec-margin-maximizing-price" class="nav-link" data-scroll-target="#sec-margin-maximizing-price">공헌이익이 최대가 되는 가격 찾기</a>
+  <ul class="collapse">
+  <li><a href="#worked-example-a-private-label-cereal" id="toc-worked-example-a-private-label-cereal" class="nav-link" data-scroll-target="#worked-example-a-private-label-cereal">실습 예제, 자체 브랜드 시리얼</a></li>
+  </ul></li>
+  <li><a href="#sec-segment-elasticity" id="toc-sec-segment-elasticity" class="nav-link" data-scroll-target="#sec-segment-elasticity">상품 역할에 따른 탄력성</a></li>
+  <li><a href="#sec-elasticity-pitfalls" id="toc-sec-elasticity-pitfalls" class="nav-link" data-scroll-target="#sec-elasticity-pitfalls">가격 탄력성에서 흔한 함정</a></li>
+  <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">핵심 정리</a></li>
+  </ul>
+<div class="quarto-code-links"><h2>코드 링크</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part5-commercial-analytics/sec5.1_price_elasticity.ipynb"><i class="bi bi-github"></i>sec5.1_price_elasticity.ipynb</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="사이트 이동 경로"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/_part5.html">5부. 커머스 분석</a></li><li class="breadcrumb-item"><a href="../part5/sec5.1-price-elasticity.html"><span class="chapter-title">5.1 가격 탄력성과 가격 결정</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-price-elasticity" class="quarto-section-identifier"><span class="chapter-title">5.1 가격 탄력성과 가격 결정</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="translation-notice">
+<p><strong>한국어판 안내</strong><br>
+이 페이지는 <em>Marketing Science in Python</em> 영어판의 AI 번역입니다. 내용에 차이가 있으면 영어 원문을 기준으로 삼으세요. 코드, 노트북, 그림 속 텍스트는 영어로 제공됩니다. <a href="../../part5/sec5.1-price-elasticity.html" class="translation-source-link">영어판 읽기</a></p>
+</div>
+<p>가격을 낮추면 더 많이 팔리지만 제품 하나를 팔 때 얻는 이익은 줄어듭니다. 가격을 올리면 반대입니다. 어느 효과가 더 큰지는 가격이 움직일 때 판매량이 얼마나 달라지는가에 달려 있습니다. 이 반응을 측정하는 수치가 가격 탄력성입니다.</p>
+<p>이 장에서는 판매 데이터에서 가격 탄력성을 추정하고 판매량, 매출, 공헌이익을 기준으로 가격 후보를 비교하는 방법을 보여 줍니다.</p>
+<p><strong>함께 볼 노트북.</strong> <code>sec5.1_price_elasticity.ipynb</code>에서는 데이터 불러오기, 품질 점검, 두 차례의 탄력성 추정, 민감도 표를 다룹니다.<br>
+<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part5-commercial-analytics/sec5.1_price_elasticity.ipynb">GitHub에서 보기</a></p>
+<section id="sec-price-elasticity-definition" class="level2">
+<h2 class="anchored" data-anchor-id="sec-price-elasticity-definition">가격 탄력성이란?</h2>
+<p>인기 시리얼의 가격을 10% 올렸을 때 판매량이 5% 줄 수도, 20% 줄 수도 있습니다. 두 경우에서 결정은 정반대입니다. 판매량이 얼마나 떨어지느냐에 따라 가격 변경이 판매량, 매출, 이익을 개선할지, 그저 쇼핑객을 떠나게 할지가 달라집니다.</p>
+<p>수요의 가격 탄력성은 판매량이 가격 변화에 얼마나 민감한지 측정합니다.</p>
+<p><span class="math display">\[
+\varepsilon = \frac{\% \Delta \text{Quantity}}{\% \Delta \text{Price}}
+\]</span></p>
+<p>정상재는 가격을 올리면 판매량이 줄어 탄력성이 음수입니다. 보통 설명을 간단히 하기 위해 절댓값을 말합니다.</p>
+<ul>
+<li><span class="math inline">\(|\varepsilon| = 1.6\)</span>이면 가격을 10% 올릴 때 판매량이 약 16% 줄어듭니다. 수요가 <strong>탄력적</strong>입니다. 가격이 오르는 비율보다 판매량이 줄어드는 비율이 더 크므로 가격 인상은 위험합니다.</li>
+<li><span class="math inline">\(|\varepsilon| = 0.5\)</span>이면 가격을 10% 올려도 판매량이 약 5%만 줄어듭니다. 수요가 <strong>비탄력적</strong>입니다. 가격을 올릴 여력이 있고, 가격 인상으로 매출이 늘 수 있습니다. 단위당 원가가 안정적이고 그 값을 알고 있다면 공헌이익도 개선할 수 있습니다.</li>
+</ul>
+<p>같은 탄력성 추정치로 서로 다른 가격 결정 질문에 답할 수 있습니다.</p>
+<ul>
+<li><strong>가격을 바꿀까요?</strong> 수요가 탄력적이면 가격을 올리는 데 위험이 따릅니다. 비탄력적이면 인상을 검토하기가 더 쉽습니다.</li>
+<li><strong>어떤 결과를 최적화할까요?</strong> 탄력성, 가격, 판매량을 알면 판매량과 매출을 비교할 수 있습니다. 변동비까지 알면 같은 곡선으로 공헌이익을 비교할 수 있습니다.</li>
+</ul>
+</section>
+<section id="business-context" class="level2">
+<h2 class="anchored" data-anchor-id="business-context">비즈니스 배경</h2>
+<p>소매업체나 소비재 브랜드에서는 가격 담당팀, 상품군 담당팀, 또는 마케팅팀이 상품별 정가와 프로모션을 정합니다. 탄력성 추정치가 없다면 대개 다음 세 가지 간단한 규칙 중 하나를 따릅니다.</p>
+<ul>
+<li><strong>원가 가산.</strong> 원가에 일정한 이윤을 더합니다.</li>
+<li><strong>경쟁사 가격 맞추기.</strong> 경쟁사 가격을 따라갑니다.</li>
+<li><strong>작년 가격.</strong> 가격을 유지하고 작년 프로모션을 반복합니다.</li>
+</ul>
+<p>이런 규칙은 적용하기 쉽지만 고객이 가격에 어떻게 반응하는지는 고려하지 않습니다. 그래서 가격을 바꾸면 무슨 일이 일어날지 미리 알 수 없습니다.</p>
+<p>예를 들어 $4.00에 주당 1,000개를 판매하는 제품이 있다고 합시다. 단위당 변동비는 $2.40입니다. 주간 매출은 $4,000이고 주간 공헌이익은 $1,600입니다. 가격에서 변동비를 빼고 판매량을 곱한 값입니다. 팀이 10% 할인을 계획하면 가격은 $3.60가 됩니다.</p>
+<ul>
+<li>판매량이 5% 늘어 1,050개가 되면 매출은 $3,780로 5.5% 줄어듭니다. 수요가 비탄력적입니다.</li>
+<li>판매량이 20% 늘어 1,200개가 되면 매출은 $4,320로 8% 늘어납니다. 수요가 탄력적입니다.</li>
+</ul>
+<p>같은 할인으로 첫 번째 경우에는 매출이 줄고 두 번째 경우에는 늘어납니다. 달라진 것은 고객의 반응 크기뿐입니다.</p>
+<p>이번에는 두 번째 경우의 이익을 봅시다. 할인하면 단위당 이익은 $1.60에서 $1.20으로 줄어듭니다. 주간 이익은 1,200 × $1.20 = $1,440로 이전보다 10% 적습니다. 보고서에는 매출이 8% 늘었다고 나오지만 사업에서 남는 돈은 줄었습니다.</p>
+<p>그래서 팀은 가격을 정하기 전에 목표부터 정해야 합니다. 목표가 언제나 이익인 것은 아닙니다. 방문객이나 시장점유율을 늘리고 싶거나, 재고를 소진하거나, 가격 포지션을 지키고 싶을 수 있습니다. 어떤 경우든 먼저 알아야 할 수치는 같습니다. 가격이 달라질 때 판매량이 얼마나 움직이는가입니다. 가격 탄력성이 이 수치를 제공합니다.</p>
+</section>
+<section id="sec-elasticity-data-requirements" class="level2">
+<h2 class="anchored" data-anchor-id="sec-elasticity-data-requirements">필요한 데이터</h2>
+<p>가격 탄력성을 추정하려면 실제로 가격이 달라지는 판매 데이터가 필요합니다. 일반적으로 POS 스캐너 데이터, 패널 데이터, 내부 온라인 판매 기록을 사용합니다. 표시 가격보다 실효 가격(매출을 판매량으로 나눈 값)을 사용하세요.</p>
+<p><span class="math display">\[
+\text{Price}_{\text{effective}} = \frac{\text{Revenue}}{\text{Units}}
+\]</span></p>
+<p>실효 가격은 할인, 묶음 구매 혜택, 주중 가격 변경을 표시 가격보다 더 잘 반영합니다.</p>
+<p>다음으로 시간 단위와 상품 단위를 정합니다. 일별 데이터에는 흔히 잡음이 많고 월별 데이터에서는 월중 가격 변경이 가려질 수 있어 보통 주 단위가 가장 좋습니다. 상품은 SKU 단위에서 시작합니다. SKU 하나는 포장 크기, 기준 가격, 수요 반응이 각각 하나이므로 가격 신호를 읽기 쉽습니다.</p>
+<p>모델을 적합하기 전에 세 가지를 확인하세요.</p>
+<ol type="1">
+<li><strong>분석 단위.</strong> 기본은 SKU × 주입니다. 이 단위의 관측치가 너무 적다면 두 가지 타당한 집계 방법이 있습니다. 가격이 너무 자주 바뀌지 않고 월별 차이가 여전히 보인다면 SKU × 월로 바꿉니다. 또는 색상이나 맛만 다른 제품, 가격이 같고 쇼핑객에게 같은 역할을 하는 제품처럼 실제로 비교할 수 있는 SKU를 묶어 SKU 집단 × 주로 바꿉니다. 브랜드가 같다는 이유만으로 상품을 묶지 마세요.</li>
+<li><strong>가격 변동.</strong> 서로 다른 가격대가 여러 개 있어야 하고, 특정 가격 하나가 이력을 지배해서는 안 되며, 가격 반응을 잡음과 구분할 만큼 기간이 길어야 합니다. 대략 가격점 3개 이상, 가격 폭 10%, 26주 이상을 목표로 삼으세요.</li>
+<li><strong>왜곡된 수요 신호.</strong> 품절, 평소와 다른 프로모션, 휴일, 일회성 행사로 판매량이 가격과 무관하게 움직일 수 있습니다. 정상적인 가격 반응으로 해석하기 전에 이런 관측치를 표시하거나 제외하세요.</li>
+</ol>
+</section>
+<section id="sec-demand-curve-estimation" class="level2">
+<h2 class="anchored" data-anchor-id="sec-demand-curve-estimation">수요 곡선 추정하기</h2>
+<p>표준 모델은 멱법칙 모델이라고도 부르는 일정 탄력성 모델입니다.</p>
+<p><span class="math display">\[
+Q = b_0 \times P^{b_1}
+\]</span></p>
+<p>여기서 <span class="math inline">\(Q\)</span>는 수량, <span class="math inline">\(P\)</span>는 가격, <span class="math inline">\(b_0\)</span>는 척도 모수, <span class="math inline">\(b_1\)</span>는 탄력성입니다. 정상재에서 <span class="math inline">\(b_1\)</span>는 음수입니다. 로그를 취하면 선형 관계 <span class="math inline">\(\log Q = \log b_0 + b_1 \log P\)</span>가 되므로 <span class="math inline">\(b_1\)</span>는 로그-로그 공간의 기울기입니다. 모델은 가격 범위 전체에서 탄력성이 일정하다고 가정합니다. 강한 가정이지만 여러 소비재에서 합리적인 출발점입니다.</p>
+<p><code>scipy.optimize.curve_fit</code>로 로그를 취하지 않은 원래 공간에서 곡선을 적합합니다. 로그 공간에서 적합한 뒤 원래 척도로 되돌리면 역변환 편향이 생기지만 원래 공간에서 적합하면 이를 피할 수 있습니다. 모델에는 가격과 판매량만 들어갑니다. 계절성, 프로모션, 경쟁사, 기준 가격에 해당하는 항은 없으므로 탄력성은 일차 추정치로 보세요.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.optimize <span class="im">import</span> curve_fit</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># prices, units: one product's weekly average price and units sold</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> power_model(price, b0, b1):</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> b0 <span class="op">*</span> np.power(price, b1)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>p0 <span class="op">=</span> [units.mean(), <span class="op">-</span><span class="fl">1.5</span>]</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>popt, pcov <span class="op">=</span> curve_fit(power_model, prices, units, p0<span class="op">=</span>p0, maxfev<span class="op">=</span><span class="dv">10_000</span>)</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+<p>첫 적합에서는 한 상품의 모든 주를 사용합니다. 그런 다음 실제 판매량을 예측 판매량으로 나눈 값이 0.3~3.0 범위를 벗어난 주를 골라 제외하고 다시 적합합니다. 그 과정은 다음과 같습니다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>ratio <span class="op">=</span> units <span class="op">/</span> power_model(prices, <span class="op">*</span>popt)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>mask <span class="op">=</span> (ratio <span class="op">&gt;</span> <span class="fl">0.3</span>) <span class="op">&amp;</span> (ratio <span class="op">&lt;</span> <span class="fl">3.0</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>popt, pcov <span class="op">=</span> curve_fit(</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    power_model, prices[mask], units[mask], p0<span class="op">=</span>popt, maxfev<span class="op">=</span><span class="dv">10_000</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>b0, b1 <span class="op">=</span> popt   <span class="co"># chocolate milk: b1 = -3.92</span></span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+<p>표시된 주는 대개 프로모션으로 판매량이 급증했거나 품절 등으로 판매량이 평소보다 크게 줄어든 때입니다. 이 주를 포함하면 모델이 이를 정상적인 가격 반응으로 해석해 탄력성 추정치가 실제 값에서 벗어납니다.</p>
+<p><a href="#fig-elasticity-deep-dive" class="quarto-xref">그림&nbsp;<span>1</span></a> 은 잘 팔리는 액상 우유 상품 하나의 적합 결과를 보여 줍니다. 파란 점 하나가 한 주이고 회색 십자 표시는 두 번째 적합에서 제외한 주입니다. 이 그림에서 회색 표시는 모두 곡선보다 훨씬 아래에 있습니다. 선은 적합한 멱함수 곡선이고 곡선 주위의 음영은 95% 신뢰대입니다. 가격이 오르면 곡선이 가파르게 내려가므로 수요가 탄력적입니다.</p>
+<div id="fig-elasticity-deep-dive" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="판매량 상위 액상 우유 상품의 가격과 수량 산점도에 멱함수 곡선과 95% 신뢰대를 표시했습니다. 가파른 기울기는 수요가 탄력적임을 보여 줍니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-elasticity-deep-dive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part5/sec5.1/elasticity_deep_dive.png" class="fig-lg img-fluid figure-img" alt="판매량 상위 액상 우유 상품의 가격과 수량 산점도에 멱함수 곡선과 95% 신뢰대를 표시했습니다. 가파른 기울기는 수요가 탄력적임을 보여 줍니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-elasticity-deep-dive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;1: 가격과 수량의 산점도에 적합한 멱함수 곡선.
+</figcaption>
+</figure>
+</div>
+<p><a href="#tbl-elasticity-results" class="quarto-xref">표&nbsp;<span>1</span></a> 에서는 판매량 상위 액상 우유 상품 8개의 적합 결과를 보여 줍니다. 기본 규격인 갤런 용기는 탄력성이 가장 낮고 더 작은 규격은 가장 높지만, 노트북의 적합도 기준을 통과한 것은 작은 규격 5개의 결과뿐입니다.</p>
+<div id="tbl-elasticity-results" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-elasticity-results-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+표&nbsp;1: 함께 볼 노트북에서 판매량 상위 액상 우유 상품 8개에 대해 두 차례 적합한 결과.
+</figcaption>
+<div aria-describedby="tbl-elasticity-results-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">상품</th>
+<th style="text-align: right;">주 수</th>
+<th style="text-align: right;">가격점 수</th>
+<th style="text-align: right;">탄력성</th>
+<th style="text-align: right;"><span class="math inline">\(R^2\)</span></th>
+<th style="text-align: left;">판정</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">초콜릿 우유, 자체 브랜드</td>
+<td style="text-align: right;">102</td>
+<td style="text-align: right;">52</td>
+<td style="text-align: right;">−3.92</td>
+<td style="text-align: right;">0.87</td>
+<td style="text-align: left;">사용 가능</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">흰 우유, 자체 브랜드 #12</td>
+<td style="text-align: right;">101</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">−2.98</td>
+<td style="text-align: right;">0.80</td>
+<td style="text-align: left;">사용 가능</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">흰 우유, 자체 브랜드 #13</td>
+<td style="text-align: right;">102</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">−3.57</td>
+<td style="text-align: right;">0.90</td>
+<td style="text-align: left;">사용 가능</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">흰 우유, 자체 브랜드 #15</td>
+<td style="text-align: right;">101</td>
+<td style="text-align: right;">51</td>
+<td style="text-align: right;">−2.63</td>
+<td style="text-align: right;">0.79</td>
+<td style="text-align: left;">사용 가능</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">흰 우유, 자체 브랜드 #16</td>
+<td style="text-align: right;">101</td>
+<td style="text-align: right;">59</td>
+<td style="text-align: right;">−3.73</td>
+<td style="text-align: right;">0.92</td>
+<td style="text-align: left;">사용 가능</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">흰 우유, 자체 브랜드, 갤런 #11</td>
+<td style="text-align: right;">102</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">−1.33</td>
+<td style="text-align: right;">0.23</td>
+<td style="text-align: left;">방향만 참고</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">흰 우유, 자체 브랜드, 갤런 #12</td>
+<td style="text-align: right;">102</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">−1.19</td>
+<td style="text-align: right;">0.15</td>
+<td style="text-align: left;">방향만 참고</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">흰 우유, 자체 브랜드, 갤런 #9</td>
+<td style="text-align: right;">102</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">−1.80</td>
+<td style="text-align: right;">0.31</td>
+<td style="text-align: left;">방향만 참고</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#fig-elasticity-grid" class="quarto-xref">그림&nbsp;<span>2</span></a> 에서 두 유형을 두 개씩 보여 줍니다.</p>
+<div id="fig-elasticity-grid" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="가격과 수량을 보여 주는 네 패널입니다. 자체 브랜드 우유 두 상품은 멱함수에 잘 맞고, 갤런 용기 두 상품은 거의 평평한 곡선 주변에 점들이 흩어집니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-elasticity-grid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part5/sec5.1/elasticity_grid.png" class="fig-lg img-fluid figure-img" alt="가격과 수량을 보여 주는 네 패널입니다. 자체 브랜드 우유 두 상품은 멱함수에 잘 맞고, 갤런 용기 두 상품은 거의 평평한 곡선 주변에 점들이 흩어집니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-elasticity-grid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;2: 잘 맞는 수요 곡선 두 개와 잘 맞지 않는 곡선 두 개.
+</figcaption>
+</figure>
+</div>
+<p>노트북은 세 가지로 판정합니다. ‘사용 가능’은 <span class="math inline">\(R^2 &gt; 0.4\)</span>이고 탄력성이 <span class="math inline">\(-5\)</span>와 <span class="math inline">\(-0.5\)</span> 사이에 있음을 뜻합니다. 양 끝값을 포함합니다. <span class="math inline">\(R^2 &gt; 0.4\)</span>이지만 탄력성이 범위를 벗어나면 ‘조사 필요’입니다. 추정치를 해석하기 전에 데이터를 확인하세요. <span class="math inline">\(R^2 \leq 0.4\)</span>이면 ‘방향만 참고’입니다. 뒤의 두 판정으로는 가격을 정할 수 없습니다.</p>
+<p>‘사용 가능’은 곡선이 얼마나 잘 맞는지 나타냅니다. 가격 변화가 판매량 변화를 일으켰음을 보여 주는 것은 아닙니다. 이 장 끝의 함정에서 ‘사용 가능’인 적합 결과도 언제 잘못된 인상을 줄 수 있는지 설명합니다. 탄력성이 범위를 벗어나는 것은 흔히 데이터 문제 때문입니다. 가격이 너무 적거나 프로모션 할인 하나에 적합 결과가 좌우되거나 기간이 너무 짧을 수 있습니다. 탄력성을 믿기 어렵다면 그 값으로 만든 가격 권고도 믿기 어렵습니다.</p>
+</section>
+<section id="sec-margin-maximizing-price" class="level2">
+<h2 class="anchored" data-anchor-id="sec-margin-maximizing-price">공헌이익이 최대가 되는 가격 찾기</h2>
+<p>수요 곡선을 얻으면 여러 가격 결정 질문을 할 수 있습니다.</p>
+<p>첫째, 어떤 가격에서 매출이 최대가 되는지입니다.</p>
+<p><span class="math display">\[
+\text{Revenue}(P) = P \times Q(P)
+\]</span></p>
+<p>가격과 판매량만 필요하므로 가장 직관적인 출발점일 때가 많습니다. 다만 여기에는 일정 탄력성 곡선의 한계가 있습니다. 수요가 탄력적이면(<span class="math inline">\(|b_1| &gt; 1\)</span>, 이 장의 모든 상품이 해당) 가격이 내릴수록 매출이 계속 증가합니다. 따라서 가격 범위 안에 매출의 최댓값이 없고, 매출을 최대화하는 가격은 책정할 수 있는 가장 낮은 가격입니다. 신뢰할 만한 변동비가 없어도 첫 점검에는 매출을 쓸 수 있습니다. 이 경우 결과를 최적가가 아닌 방향, 즉 가격을 내리라는 신호로 해석하세요.</p>
+<p>매출은 변동비를 고려하지 않습니다. 변동비를 알면 공헌이익을 최대화하는 가격이 얼마인지 더 나은 질문을 할 수 있습니다.</p>
+<p><span class="math display">\[
+\text{Contribution Margin}(P) = (P - C) \times Q(P)
+\]</span></p>
+<p>여기서 <span class="math inline">\(C\)</span>는 단위당 변동비이고 <span class="math inline">\(Q(P) = b_0 \times P^{b_1}\)</span>입니다.</p>
+<p>두 질문의 답은 다를 수 있습니다. 가격을 낮춰 판매량과 매출이 늘어도 총이익은 줄 수 있습니다. 가격을 올려 매출이 줄어도 판매된 상품의 단위당 이익이 충분히 크면 총이익은 늘 수 있습니다. 항상 이익이 목표인 것은 아니지만 매출과 공헌이익이 서로 다른 가격을 지지할 수 있으므로 가격을 고르기 전에 목표를 정해야 합니다.</p>
+<section id="worked-example-a-private-label-cereal" class="level3">
+<h3 class="anchored" data-anchor-id="worked-example-a-private-label-cereal">실습 예제, 자체 브랜드 시리얼</h3>
+<p>자체 브랜드 시리얼의 조건이 다음과 같다고 합시다.</p>
+<ol type="1">
+<li>현재 가격은 $3.99입니다.</li>
+<li>변동비는 $2.20입니다.</li>
+<li>현재 판매량은 주당 1,500개입니다.</li>
+<li>탄력성 추정치는 <span class="math inline">\(b_1 = -1.6\)</span>입니다.</li>
+</ol>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>가격</th>
+<th>판매량</th>
+<th>매출</th>
+<th>단위당 이익</th>
+<th>총이익</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>$3.59(10% 인하)</td>
+<td>1,776</td>
+<td>$6,376</td>
+<td>$1.39</td>
+<td>$2,469</td>
+</tr>
+<tr class="even">
+<td><strong>$3.99(현재)</strong></td>
+<td><strong>1,500</strong></td>
+<td><strong>$5,985</strong></td>
+<td><strong>$1.79</strong></td>
+<td><strong>$2,685</strong></td>
+</tr>
+<tr class="odd">
+<td>$4.39(10% 인상)</td>
+<td>1,288</td>
+<td>$5,654</td>
+<td>$2.19</td>
+<td>$2,821</td>
+</tr>
+<tr class="even">
+<td>$4.79(20% 인상)</td>
+<td>1,121</td>
+<td>$5,369</td>
+<td>$2.59</td>
+<td>$2,903</td>
+</tr>
+</tbody>
+</table>
+<p>이 표는 핵심적인 상충 관계를 보여 줍니다. 현재 가격에서 시작하세요. 가격을 10% 올려 $4.39로 책정하면 판매량이 1,500개에서 1,288개로 줄어듭니다. 매출은 5.5% 줄지만 단위당 이익이 $1.79에서 $2.19로 올라 총이익은 5.1% 늘어납니다. 가격을 10% 내리면 반대로 매출은 늘고 총이익은 줄어듭니다. 이 가격 범위에서 매출과 이익이 지지하는 방향은 반대입니다.</p>
+<p>이익이 무한히 늘어나지는 않습니다. 이 모델에서 이익을 최대화하는 가격은 <span class="math inline">\(P^* = C \cdot |b_1| / (|b_1| - 1)\)</span>로, 이 조건에서는 약 $5.87입니다. 표의 모든 가격이 $5.87보다 낮으므로 마지막 행의 총이익도 $2,903로 계속 오릅니다. 매출에는 이런 최댓값이 없습니다. 탄력성이 일정하다는 가정에서는 가격을 더 내릴 때마다 매출이 늘어납니다.</p>
+<p><a href="#fig-margin-curves" class="quarto-xref">그림&nbsp;<span>3</span></a> 은 Dunnhumby의 실제 상품 5개에 같은 논리를 적용한 결과입니다. 데이터셋에는 원가가 없으므로 변동비가 평균 가격의 55%라고 가정합니다. 각 패널에서 가격을 낮추면 매출은 계속 늘지만 공헌이익은 범위 안의 한 가격에서 최대가 됩니다. 따라서 목표에 따라 결정이 달라집니다.</p>
+<p>자체 브랜드 유제품 중 수요가 매우 탄력적인 이 상품들은 모두 이익을 최대화하는 가격이 현재보다 낮습니다. 가격을 낮춰 늘어나는 판매량이 총이익을 높이기에 충분하기 때문입니다. 시리얼 예제에서는 가격을 올리는 것이 좋았고 이 상품들은 내리는 것이 좋습니다. 두 경우에 모두 같은 공식을 씁니다. 최적가가 현재 가격보다 높은지 낮은지는 탄력성과 원가 비율에 달려 있습니다.</p>
+<div id="fig-margin-curves" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="상품 다섯 개의 매출 곡선과 공헌이익 곡선입니다. 현재 가격과 공헌이익을 최대화하는 가격을 표시했습니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-margin-curves-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part5/sec5.1/margin_optimization_curves.png" class="fig-lg img-fluid figure-img" alt="상품 다섯 개의 매출 곡선과 공헌이익 곡선입니다. 현재 가격과 공헌이익을 최대화하는 가격을 표시했습니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-margin-curves-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;3: 매출과 공헌이익 곡선의 비교.
+</figcaption>
+</figure>
+</div>
+<p>최적화 자체는 변수가 하나인 탐색 문제입니다. <code>scipy.optimize.minimize_scalar</code>는 몇 줄로 이익 함수에 음수를 취한 값을 최소화합니다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.optimize <span class="im">import</span> minimize_scalar</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>avg_price <span class="op">=</span> prices.mean()</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>variable_cost <span class="op">=</span> avg_price <span class="op">*</span> <span class="fl">0.55</span>   <span class="co"># assumed: the data has no cost</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> neg_contribution_margin(price, b0, b1, variable_cost):</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    quantity <span class="op">=</span> b0 <span class="op">*</span> price <span class="op">**</span> b1</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">-</span>(price <span class="op">-</span> variable_cost) <span class="op">*</span> quantity</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> minimize_scalar(</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    neg_contribution_margin,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    bounds<span class="op">=</span>(variable_cost <span class="op">*</span> <span class="fl">1.05</span>, avg_price <span class="op">*</span> <span class="dv">3</span>),</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    method<span class="op">=</span><span class="st">"bounded"</span>,</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    args<span class="op">=</span>(b0, b1, variable_cost),</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>optimal_price <span class="op">=</span> result.x</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>optimal_margin <span class="op">=</span> <span class="op">-</span>result.fun</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+<p>탄력성이 일정하다고 가정하면 한 가지 결론을 더 얻을 수 있습니다. 수요가 탄력적일 때에만(<span class="math inline">\(|b_1| &gt; 1\)</span>) 이익 곡선에 최댓값이 있습니다. 수요가 비탄력적인 상품에서는 이 모델에 따르면 가격이 오를수록 이익도 올라가므로 범위를 지정한 최적화 도구는 그냥 상한을 반환합니다. 이 값은 탐색 범위에서 나온 것이므로 가격으로 쓰지 말고 적합 결과를 다시 확인하세요. 이 때문에 함께 볼 노트북에서는 ‘사용 가능’ 판정을 받고 <span class="math inline">\(b_1 &lt; -1\)</span>인 상품만 최적화합니다.</p>
+</section>
+</section>
+<section id="sec-segment-elasticity" class="level2">
+<h2 class="anchored" data-anchor-id="sec-segment-elasticity">상품 역할에 따른 탄력성</h2>
+<p>같은 상품군이라도 쇼핑객에게 완전히 다른 역할을 하는 상품이 들어 있을 수 있습니다. 액상 우유 제품군의 갤런 단위 흰 우유, 일회용 소포장 초콜릿 우유, 쿼트 단위 커피 크리머는 같은 가격 결정을 적용할 수 있는 상품들이 아닙니다. 큰 분류는 같아도 고객이 다른 상황에서 구매하고 다른 대안과 비교합니다.</p>
+<p>따라서 SKU 단위 추정치는 같은 하위 품목처럼 비교할 수 있는 SKU 집단에서만 집계해야 합니다. 실제 가격 반응이 다른 상품을 함께 평균하지 않도록 쇼핑객에게 같은 역할을 할 때만 SKU를 묶으세요.</p>
+<div id="fig-product-role-elasticity" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="액상 우유 제품군에서 판매량으로 가중한 상품 역할별 평균 가격 탄력성은 매우 탄력적인 경우부터 거의 비탄력적인 경우까지 다양합니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-product-role-elasticity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part5/sec5.1/product_role_elasticity.png" class="fig-lg img-fluid figure-img" alt="액상 우유 제품군에서 판매량으로 가중한 상품 역할별 평균 가격 탄력성은 매우 탄력적인 경우부터 거의 비탄력적인 경우까지 다양합니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-product-role-elasticity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;4: 상품 역할별 평균 가격 탄력성.
+</figcaption>
+</figure>
+</div>
+<p><a href="#fig-product-role-elasticity" class="quarto-xref">그림&nbsp;<span>4</span></a> 은 액상 우유 제품군에서 상품 역할별로 판매량 가중 평균을 구한 탄력성을 보여 줍니다. 초콜릿 우유의 −3.59에서 버터밀크의 −0.98까지 분포합니다.</p>
+<p>상품군 전체에 같은 가격 규칙을 적용하기 전에 주요 상품 역할이 서로 다르게 반응하는지 확인하세요. 다르게 반응한다면 상품군 평균은 가격을 책정하기에 너무 거칩니다. 먼저 역할에 따라 상품군을 나눠야 합니다.</p>
+</section>
+<section id="sec-elasticity-pitfalls" class="level2">
+<h2 class="anchored" data-anchor-id="sec-elasticity-pitfalls">가격 탄력성에서 흔한 함정</h2>
+<p><strong>내생성.</strong> 가격은 무작위로 정하지 않습니다. 소매업체가 새 학기처럼 수요가 높은 시기에 가격을 올리면, 가격 책정과 관계없는 이유로 높은 가격과 높은 수요가 동시에 나타나 관측 탄력성이 0 쪽으로 치우칩니다. 3부에서 다룬 선택 편향과 같은 문제입니다. 도구 변수, 무작위 가격 실험, 준실험 설계로 대응할 수 있습니다.</p>
+<p><strong>공통 시간 구조.</strong> 가격과 판매량에는 계절성, 프로모션 일정, 추세가 모두 반영되므로 원래의 주별 시계열을 그대로 회귀하면 가격 반응보다 공통 구조가 잡힐 수 있습니다. 일정만 공유하는 두 시계열도 수요 곡선처럼 보일 만큼 상관관계가 높을 수 있습니다. 주나 월을 나타내는 지표, 프로모션 표시, 추세항을 모델에 넣으세요. 그러면 가격 계수는 일정으로 설명되지 않는 가격 변화를 반영합니다. 이 장의 두 변수 모델에는 이런 항이 없습니다. 일정을 넣은 모델에서 비슷한 답을 얻기 전까지는 이 탄력성이 해당 편향의 영향을 받을 수 있다고 보세요.</p>
+<p><strong>기준 가격 효과.</strong> 고객은 이전에 지불한 가격을 기억합니다. 보통 가격을 올렸을 때 판매량이 줄어드는 폭이 가격을 내렸을 때 새 구매자가 들어오는 폭보다 큽니다. JCPenney의 ‘Fair and Square’가 유명한 사례입니다. 같은 평균 가격을 유지한 채 프로모션을 상시 저가 정책으로 바꾸자 고객이 가격 판단의 기준을 잃어 매출이 급감했습니다.</p>
+<p><strong>경쟁사 반응.</strong> 경쟁사가 가격을 유지할 때만 가격 인하가 효과를 냅니다. 시장 집중도가 높은 상품군에서는 보통 경쟁사도 가격을 내립니다. 모두 비슷한 판매량을 유지하지만 이익은 줄어듭니다. 그런 상품군에서는 수요 곡선에 따라 행동하기 전에 경쟁사가 어떻게 반응할지 모델링하세요.</p>
+</section>
+<section id="key-takeaways" class="level2">
+<h2 class="anchored" data-anchor-id="key-takeaways">핵심 정리</h2>
+<ul>
+<li>탄력성은 반응 곡선을 제공하고, 판매량, 매출, 공헌이익 중 무엇을 최적화할지는 비즈니스가 정합니다. 탄력성이 일정한 모델에서는 수요가 탄력적일 때만 가격 범위 안에서 공헌이익의 최적점을 얻을 수 있습니다.</li>
+<li>결정에 사용하는 단위로 적합하세요. 기본은 SKU × 주입니다. 모든 상품에 같은 가격 규칙을 적용하기 전에 상품 역할에 따라 반응이 다른지 확인합니다.</li>
+<li>적합한 탄력성은 관측된 가격과 판매량의 관계를 설명합니다. 내생성, 프로모션, 품절 때문에 실제 가격을 바꾸었을 때 어떤 결과가 나타날지 판단하기에는 부정확할 수 있습니다.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+(() => {
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const container = target.closest(".book-table-scroll");
+      if (container.scrollWidth > container.clientWidth) {
+        container.tabIndex = 0;
+      } else {
+        container.removeAttribute("tabindex");
+      }
+    }
+  });
+
+  for (const table of document.querySelectorAll("main table")) {
+    const container = document.createElement("div");
+    container.className = "book-table-scroll";
+    table.before(container);
+    container.append(table);
+    observer.observe(container);
+    observer.observe(table);
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "다크 모드 전환");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "다크 모드 전환");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "복사완료!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "복사완료!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/marketing-science-in-python\.com\/ko\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"스크롤 가능한 코드","output":"스크롤 가능한 출력"};
+  </script>
+<nav class="page-navigation" aria-label="페이지">
+  <div class="nav-page nav-page-previous">
+      <a href="../part5/_part5.html" class="pagination-link" aria-label="5부. 커머스 분석">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">5부. 커머스 분석</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part5/sec5.2-assortment-optimization.html" class="pagination-link" aria-label="5.2 상품 구색 최적화">
+        <span class="nav-page-text"><span class="chapter-title">5.2 상품 구색 최적화</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

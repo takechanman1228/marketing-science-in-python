@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ko" xml:lang="ko"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Google Meridian으로 MMM을 구축합니다. 애드스톡, 포화, 데이터 요건, 베이즈 접근, 라이브러리 비교, 예산 배분을 다룹니다.">
+
+<title>파이썬으로 구현하는 마케팅 믹스 모델링 – Marketing Science in Python</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part6/sec6.3-incrementality-experiments.html" rel="next">
+<link href="../part6/sec6.1-media-measurement-problem.html" rel="prev">
+<link href="../assets/favicon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-d76a553f09786a26d738496c1ed3fc3c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "일치 없음",
+    "search-matching-documents-text": "일치된 문서",
+    "search-copy-link-title": "검색 링크 복사",
+    "search-hide-matches-text": "추가 검색 결과 숨기기",
+    "search-more-match-text": "추가 검색결과",
+    "search-more-matches-text": "추가 검색결과",
+    "search-clear-button-title": "제거",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "취소",
+    "search-submit-button-title": "검색",
+    "search-label": "검색"
+  }
+}</script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-YY0LCGYER5"></script>
+
+<script type="text/javascript">
+
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-YY0LCGYER5', { 'anonymize_ip': true});
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../custom.css">
+<meta property="og:title" content="파이썬으로 구현하는 마케팅 믹스 모델링">
+<meta property="og:description" content="Google Meridian으로 MMM을 구축합니다. 애드스톡, 포화, 데이터 요건, 베이즈 접근, 라이브러리 비교, 예산 배분을 다룹니다.">
+<meta property="og:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
+<meta property="og:site_name" content="Marketing Science in Python">
+<meta property="og:image:alt" content="추상적인 데이터 흐름이 기하학적 네트워크로 모이는 표지">
+<meta name="twitter:title" content="파이썬으로 구현하는 마케팅 믹스 모델링">
+<meta name="twitter:description" content="Google Meridian으로 MMM을 구축합니다. 애드스톡, 포화, 데이터 요건, 베이즈 접근, 라이브러리 비교, 예산 배분을 다룹니다.">
+<meta name="twitter:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
+<meta name="twitter:image:alt" content="추상적인 데이터 흐름이 기하학적 네트워크로 모이는 표지">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://marketing-science-in-python.com/ko/part6/sec6.2-mmm-fundamentals.html">
+<!-- msbook-i18n-head:start -->
+<link rel="stylesheet" href="../../assets/language-switch.css">
+<link rel="alternate" hreflang="en" href="https://marketing-science-in-python.com/part6/sec6.2-mmm-fundamentals.html">
+<link rel="alternate" hreflang="ja" href="https://marketing-science-in-python.com/ja/part6/sec6.2-mmm-fundamentals.html">
+<link rel="alternate" hreflang="fr" href="https://marketing-science-in-python.com/fr/part6/sec6.2-mmm-fundamentals.html">
+<link rel="alternate" hreflang="de" href="https://marketing-science-in-python.com/de/part6/sec6.2-mmm-fundamentals.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://marketing-science-in-python.com/zh/part6/sec6.2-mmm-fundamentals.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://marketing-science-in-python.com/zh-hant/part6/sec6.2-mmm-fundamentals.html">
+<link rel="alternate" hreflang="ko" href="https://marketing-science-in-python.com/ko/part6/sec6.2-mmm-fundamentals.html">
+<link rel="alternate" hreflang="es" href="https://marketing-science-in-python.com/es/part6/sec6.2-mmm-fundamentals.html">
+<link rel="alternate" hreflang="pt-BR" href="https://marketing-science-in-python.com/pt-br/part6/sec6.2-mmm-fundamentals.html">
+<link rel="alternate" hreflang="x-default" href="https://marketing-science-in-python.com/part6/sec6.2-mmm-fundamentals.html">
+<!-- msbook-i18n-head:end -->
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="도구 모음">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="사이드바 전환" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="사이트 이동 경로"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part6/_part6.html">6부. 미디어 투자와 최적화</a></li><li class="breadcrumb-item"><a href="../part6/sec6.2-mmm-fundamentals.html"><span class="chapter-title">6.2 MMM 구축과 최적화</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <!-- msbook-language-switch-mobile:start -->
+<details class="msbook-language-switch-mobile"><summary aria-label="언어 변경" title="언어 변경"><i class="bi bi-globe2" aria-hidden="true"></i></summary><ul><li><a lang="en" hreflang="en" href="../../part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><span lang="ko" aria-current="page">한국어</span></li><li><a lang="es" hreflang="es" href="../../es/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">Español</a></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
+<!-- msbook-language-switch-mobile:end -->
+<button type="button" class="btn quarto-search-button" aria-label="검색" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="웹사이트">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Marketing Science in Python</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <a href="https://github.com/takechanman1228/marketing-science-in-python" title="소스 코드" class="quarto-navigation-tool px-1" aria-label="소스 코드"><i class="bi bi-github"></i></a>
+    <div class="dropdown">
+      <a href="" title="Share" id="quarto-navigation-tool-dropdown-0" class="quarto-navigation-tool dropdown-toggle px-1" data-bs-toggle="dropdown" aria-expanded="false" role="link" aria-label="Share"><i class="bi bi-share"></i></a>
+      <ul class="dropdown-menu" aria-labelledby="quarto-navigation-tool-dropdown-0">
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://twitter.com/intent/tweet?url=|url|">
+              <i class="bi bi-twitter pe-1"></i>
+            Twitter
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://www.linkedin.com/sharing/share-offsite/?url=|url|">
+              <i class="bi bi-linkedin pe-1"></i>
+            LinkedIn
+            </a>
+          </li>
+      </ul>
+    </div>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="다크 모드 전환" aria-label="다크 모드 전환"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="검색"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">머리말</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part1/_part1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">1부. 소개</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true" aria-label="토글 섹션: 1부. 소개">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/sec1.1-what-is-marketing-science.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 마케팅 과학이란?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/sec1.2-data-landscape.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.2 마케팅 데이터 이해하기</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part2/_part2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">2부. 더 나은 결정을 위한 분석</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true" aria-label="토글 섹션: 2부. 더 나은 결정을 위한 분석">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.1-right-question.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 올바른 질문 설정하기</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.2-kpi-design.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.2 진단을 위한 KPI 설계</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.3-storytelling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.3 데이터로 이야기 만들기</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part3/_part3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">3부. 마케팅을 위한 인과추론</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true" aria-label="토글 섹션: 3부. 마케팅을 위한 인과추론">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.1-thinking-causally.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 인과적으로 생각하기</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.2-ab-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.2 A/B 테스트 설계</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.3-quasi-experiments.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3 준실험</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.4-causal-impact.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4 시계열로 추정하는 인과 효과</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.5-meta-learners.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.5 처치 효과를 추정하는 메타 학습기</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.6-uplift-modeling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.6 타기팅을 위한 업리프트 모델링</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part4/_part4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">4부. 고객 분석</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true" aria-label="토글 섹션: 4부. 고객 분석">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/sec4.1-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 고객 세분화</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/sec4.2-clv-modeling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.2 고객 생애 가치 모델링</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part5/_part5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">5부. 커머스 분석</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true" aria-label="토글 섹션: 5부. 커머스 분석">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 가격 탄력성과 가격 결정</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.2-assortment-optimization.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.2 상품 구색 최적화</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.3-sales-forecasting.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.3 매출 예측과 시나리오 계획</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part6/_part6.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">6부. 미디어 투자와 최적화</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true" aria-label="토글 섹션: 6부. 미디어 투자와 최적화">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.1-media-measurement-problem.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 미디어 측정 문제</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.2-mmm-fundamentals.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">6.2 MMM 구축과 최적화</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.3-incrementality-experiments.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.3 증분 효과 실험</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.4-mmm-calibration.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.4 실험으로 MMM 보정하기</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/further-reading.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">참고 문헌과 더 읽을거리</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/notebooks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">노트북과 코드</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../marketing-analytics-in-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">파이썬으로 하는 마케팅 분석</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<!-- msbook-language-switch:start -->
+<details class="msbook-language-switch"><summary aria-label="언어 변경" title="언어 변경"><i class="bi bi-globe2" aria-hidden="true"></i></summary><ul><li><a lang="en" hreflang="en" href="../../part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><span lang="ko" aria-current="page">한국어</span></li><li><a lang="es" hreflang="es" href="../../es/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">Español</a></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part6/sec6.2-mmm-fundamentals.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
+<!-- msbook-language-switch:end -->
+
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">목차</h2>
+   
+  <ul>
+  <li><a href="#what-is-marketing-mix-modeling" id="toc-what-is-marketing-mix-modeling" class="nav-link active" data-scroll-target="#what-is-marketing-mix-modeling">마케팅 믹스 모델링이란?</a></li>
+  <li><a href="#the-mmm-equation" id="toc-the-mmm-equation" class="nav-link" data-scroll-target="#the-mmm-equation">MMM의 식</a></li>
+  <li><a href="#saturation-diminishing-returns" id="toc-saturation-diminishing-returns" class="nav-link" data-scroll-target="#saturation-diminishing-returns">포화와 수익 체감</a></li>
+  <li><a href="#adstock-carryover-effects" id="toc-adstock-carryover-effects" class="nav-link" data-scroll-target="#adstock-carryover-effects">애드스톡과 잔존 효과</a></li>
+  <li><a href="#sec-mmm-data-requirements" id="toc-sec-mmm-data-requirements" class="nav-link" data-scroll-target="#sec-mmm-data-requirements">데이터 요건</a></li>
+  <li><a href="#the-bayesian-angle" id="toc-the-bayesian-angle" class="nav-link" data-scroll-target="#the-bayesian-angle">베이즈 접근</a></li>
+  <li><a href="#choosing-a-library" id="toc-choosing-a-library" class="nav-link" data-scroll-target="#choosing-a-library">라이브러리 선택하기</a></li>
+  <li><a href="#a-walkthrough-with-meridian" id="toc-a-walkthrough-with-meridian" class="nav-link" data-scroll-target="#a-walkthrough-with-meridian">Meridian 실습</a>
+  <ul class="collapse">
+  <li><a href="#data-loading-and-preparation" id="toc-data-loading-and-preparation" class="nav-link" data-scroll-target="#data-loading-and-preparation">데이터 불러오기와 준비</a></li>
+  <li><a href="#saturation-and-adstock-priors" id="toc-saturation-and-adstock-priors" class="nav-link" data-scroll-target="#saturation-and-adstock-priors">포화와 애드스톡의 사전분포</a></li>
+  <li><a href="#model-training" id="toc-model-training" class="nav-link" data-scroll-target="#model-training">모델 학습</a></li>
+  <li><a href="#diagnostics" id="toc-diagnostics" class="nav-link" data-scroll-target="#diagnostics">진단</a></li>
+  <li><a href="#model-fit" id="toc-model-fit" class="nav-link" data-scroll-target="#model-fit">모델 적합도</a></li>
+  <li><a href="#media-insights" id="toc-media-insights" class="nav-link" data-scroll-target="#media-insights">미디어 분석 결과</a></li>
+  </ul></li>
+  <li><a href="#budget-allocation" id="toc-budget-allocation" class="nav-link" data-scroll-target="#budget-allocation">예산 배분</a></li>
+  <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">핵심 정리</a></li>
+  </ul>
+<div class="quarto-code-links"><h2>코드 링크</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part6-media-optimization/sec6.2_6.4_mmm_meridian.ipynb"><i class="bi bi-github"></i>sec6.2_6.4_mmm_meridian.ipynb</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="사이트 이동 경로"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part6/_part6.html">6부. 미디어 투자와 최적화</a></li><li class="breadcrumb-item"><a href="../part6/sec6.2-mmm-fundamentals.html"><span class="chapter-title">6.2 MMM 구축과 최적화</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-mmm-fundamentals" class="quarto-section-identifier"><span class="chapter-title">6.2 MMM 구축과 최적화</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="translation-notice">
+<p><strong>한국어판 안내</strong><br>
+이 페이지는 <em>Marketing Science in Python</em> 영어판의 AI 번역입니다. 내용에 차이가 있으면 영어 원문을 기준으로 삼으세요. 코드, 노트북, 그림 속 텍스트는 영어로 제공됩니다. <a href="../../part6/sec6.2-mmm-fundamentals.html" class="translation-source-link">영어판 읽기</a></p>
+</div>
+<section id="what-is-marketing-mix-modeling" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-marketing-mix-modeling">마케팅 믹스 모델링이란?</h2>
+<p>마케팅 믹스 모델링(MMM)은 집계 시계열 데이터로 마케팅 채널별 비즈니스 성과 기여도를 추정하는 통계적 접근법입니다. 보통 주간 매출과 채널별 미디어 광고비를 사용합니다. 사용자 단위 기여도 분석과 달리 MMM은 집계 데이터로 작동하며 개인 추적이 필요 없으므로 쿠키를 이용할 수 없거나 앱 추적 투명성 정책과 폐쇄형 플랫폼으로 추적이 제한될 때도 활용할 수 있습니다.</p>
+<p>MMM은 세 가지 목적으로 사용합니다.</p>
+<div id="tbl-mmm-purpose" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-mmm-purpose-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+표&nbsp;1: MMM의 세 가지 목적.
+</figcaption>
+<div aria-describedby="tbl-mmm-purpose-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th style="text-align: left;">목적</th>
+<th style="text-align: left;">비즈니스 질문 예시</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td style="text-align: left;">효율 측정</td>
+<td style="text-align: left;">작년 TV 광고비는 얼마나 효율적이었나요?</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td style="text-align: left;">시뮬레이션</td>
+<td style="text-align: left;">내년에 TV 광고비를 늘리거나 줄이면 매출이 어떻게 달라질까요?</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td style="text-align: left;">미디어 예산 최적화</td>
+<td style="text-align: left;">매출을 최대화하려면 미디어 예산을 어떻게 배분해야 할까요?</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>사용자 단위 추적의 신뢰성이 낮아지면서 MMM이 다시 주목받고 있습니다. 이제 집계 데이터 모델링이 여러 채널의 미디어 효과를 측정하는 가장 실용적인 방법입니다.</p>
+</section>
+<section id="the-mmm-equation" class="level2">
+<h2 class="anchored" data-anchor-id="the-mmm-equation">MMM의 식</h2>
+<p>가장 단순한 MMM은 주간 매출을 미디어 광고비로 설명하는 회귀 모델입니다. 휴일, 프로모션, 기타 미디어 외 요인을 통제합니다.</p>
+<div id="fig-mmm-simple-equation" class="fig-sm quarto-float quarto-figure quarto-figure-center anchored" alt="단순 선형 MMM은 매출을 기준선 매출에 미디어 입력과 통제 변수의 가중합을 더한 값으로 나타냅니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-mmm-simple-equation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.2/simple_equation.png" class="fig-sm img-fluid figure-img" alt="단순 선형 MMM은 매출을 기준선 매출에 미디어 입력과 통제 변수의 가중합을 더한 값으로 나타냅니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mmm-simple-equation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;1: 단순 선형 MMM에서 미디어 광고비와 통제 변수로 매출을 설명합니다.
+</figcaption>
+</figure>
+</div>
+<p>여기서 <span class="math inline">\(y_t\)</span>는 <span class="math inline">\(t\)</span> 시점의 매출, <span class="math inline">\(x_{c,t}\)</span>는 채널 <span class="math inline">\(c\)</span>의 광고비, <span class="math inline">\(z_{k,t}\)</span>는 통제 변수, <span class="math inline">\(\varepsilon_t\)</span>는 잡음입니다.</p>
+<p>단순 회귀로는 두 가지가 부족합니다. 첫째, 미디어 효과는 즉각 사라지지 않습니다. 이번 주 TV 광고가 이후 몇 주간의 구매에도 영향을 줄 수 있습니다(잔존 효과). 둘째, 미디어 효과는 선형적이지 않습니다. 한 주에 추가하는 100번째 GRP(총시청률, TV 광고 도달 성과를 나타내는 표준 지표)는 첫 번째 GRP보다 효과가 작습니다(수익 체감).</p>
+<p>더 현실적인 모델에서는 선형 결합 전에 애드스톡(잔존 효과)과 포화(수익 체감) 변환을 적용합니다.</p>
+<div id="fig-mmm-full-equation" class="fig-sm quarto-float quarto-figure quarto-figure-center anchored" alt="전체 MMM은 미디어 입력에 애드스톡과 포화 변환을 적용하고 통제 변수와 무작위 잡음도 포함합니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-mmm-full-equation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.2/full_equation.png" class="fig-sm img-fluid figure-img" alt="전체 MMM은 미디어 입력에 애드스톡과 포화 변환을 적용하고 통제 변수와 무작위 잡음도 포함합니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mmm-full-equation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;2: 미디어 입력에 애드스톡과 포화 변환을 적용한 MMM.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="saturation-diminishing-returns" class="level2">
+<h2 class="anchored" data-anchor-id="saturation-diminishing-returns">포화와 수익 체감</h2>
+<p>모든 미디어 채널은 결국 포화됩니다. 한 채널에 더 많이 쓸수록 추가로 쓴 1달러당 수익은 줄어듭니다. TV 광고비의 첫 100만 달러는 상당한 증분 매출을 일으키지만 열 번째 100만 달러의 효과는 훨씬 작습니다. <a href="#fig-saturation-zones" class="quarto-xref">그림&nbsp;<span>3</span></a> 에 세 구간을 표시했습니다. 비용 1달러의 효과가 아직 큰 과소 투자 구간, 최적 범위, 추가 지출이 대부분 낭비되는 포화 구간입니다.</p>
+<div id="fig-saturation-zones" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="광고비에 대한 광고 효과를 오목한 반응 곡선으로 그리고 과소 투자 구간, 최적 범위, 포화(과잉 투자) 구간으로 나눴습니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-saturation-zones-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.2/saturation_zones.png" class="fig-md img-fluid figure-img" alt="광고비에 대한 광고 효과를 오목한 반응 곡선으로 그리고 과소 투자 구간, 최적 범위, 포화(과잉 투자) 구간으로 나눴습니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-saturation-zones-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;3: 포화가 진행되면 한 채널에 돈을 더 쓸수록 추가 지출의 효과가 작아집니다.
+</figcaption>
+</figure>
+</div>
+<p>이를 모델링하는 데 가장 흔히 쓰는 방법은 힐 함수입니다.</p>
+<p><span class="math display">\[
+\text{Hill}(x) = \frac{x^S}{x^S + K^S}
+\]</span></p>
+<p>여기서 <span class="math inline">\(K\)</span>(반포화점, 흔히 EC50으로 표시)은 채널 효과가 최댓값의 50%에 달하는 광고비 수준입니다. <span class="math inline">\(S\)</span>(기울기)는 곡선이 얼마나 급격하게 휘는지 결정합니다.</p>
+<p>이 곡률 때문에 예산 재배분에 가치가 있습니다. <a href="#fig-saturation-reallocation" class="quarto-xref">그림&nbsp;<span>4</span></a> 에서 채널 X는 이미 포화 구간 깊이 들어섰지만 채널 Y에는 여력이 있습니다. X의 예산을 줄이면 매출이 $1M 감소하고 이를 Y에 더하면 매출이 $3M 늘어납니다. 총지출이 같은데 순증가분은 $2M입니다. 포화 채널의 평균 ROAS가 더 높아 보여도 그 예산을 과소 투자 채널로 옮기면 전체 수익을 높일 수 있습니다. 평균 ROAS는 채널의 총 증분 매출을 총지출로 나눈 값입니다. 한계 ROAS는 채널의 현재 지출 지점에서 곡선의 기울기이며 다음 1달러가 창출하는 매출입니다.</p>
+<div id="fig-saturation-reallocation" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="포화 곡선 두 개입니다. 포화된 채널 X에서 예산을 줄이면 매출이 100만 달러 줄지만, 덜 포화된 채널 Y에서 예산을 늘리면 매출이 300만 달러 늘어 순증가분은 200만 달러입니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-saturation-reallocation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.2/saturation_reallocation.png" class="fig-md img-fluid figure-img" alt="포화 곡선 두 개입니다. 포화된 채널 X에서 예산을 줄이면 매출이 100만 달러 줄지만, 덜 포화된 채널 Y에서 예산을 늘리면 매출이 300만 달러 늘어 순증가분은 200만 달러입니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-saturation-reallocation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;4: 포화 채널에서 여력이 있는 채널로 예산 재배분하기.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="adstock-carryover-effects" class="level2">
+<h2 class="anchored" data-anchor-id="adstock-carryover-effects">애드스톡과 잔존 효과</h2>
+<p>광고는 집행이 끝나는 순간 효과가 사라지지 않습니다. 애드스톡은 이렇게 뒤에 남는 효과를 반영합니다. 가장 단순한 형태는 기하 감쇠입니다. Meridian도 같은 가중치를 쓰되 그 합으로 나눕니다.</p>
+<p><span class="math display">\[
+\text{Adstock}_t = x_t + \lambda \cdot \text{Adstock}_{t-1}
+\]</span></p>
+<p>여기서 <span class="math inline">\(\lambda \in [0, 1]\)</span>는 잔존율입니다. <span class="math inline">\(\lambda\)</span>가 높을수록 효과가 오래갑니다. <a href="#fig-adstock-tv" class="quarto-xref">그림&nbsp;<span>5</span></a> 과 <a href="#fig-adstock-digital" class="quarto-xref">그림&nbsp;<span>6</span></a> 는 동일한 세 번의 광고 집행에 서로 다른 잔존율을 적용한 결과를 보여 줍니다. TV와 같은 퍼널 상단 채널의 높은 잔존율에서는 집행 이후에도 효과가 오래 남고, 기간이 겹치는 집행의 효과는 서로 더해집니다. 디지털 채널에서 흔한 낮은 잔존율에서는 효과가 며칠 내에 사라집니다.</p>
+<div id="fig-adstock-tv" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="애드스톡 잔존율 80%에서 TV 광고 세 번의 26일간 효과를 막대로 나타냈습니다. 집행마다 효과가 천천히 감소하며 다음 집행의 효과와 겹칩니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-adstock-tv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.2/adstock_tv.png" class="fig-md img-fluid figure-img" alt="애드스톡 잔존율 80%에서 TV 광고 세 번의 26일간 효과를 막대로 나타냈습니다. 집행마다 효과가 천천히 감소하며 다음 집행의 효과와 겹칩니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-adstock-tv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;5: 높은 잔존율을 적용한 애드스톡(TV).
+</figcaption>
+</figure>
+</div>
+<div id="fig-adstock-digital" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="애드스톡 잔존율 60%에서 디지털 광고 세 번의 26일간 효과를 막대로 나타냈습니다. 집행마다 효과가 빠르게 줄어듭니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-adstock-digital-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.2/adstock_digital.png" class="fig-md img-fluid figure-img" alt="애드스톡 잔존율 60%에서 디지털 광고 세 번의 26일간 효과를 막대로 나타냈습니다. 집행마다 효과가 빠르게 줄어듭니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-adstock-digital-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;6: 더 낮은 잔존율을 적용한 애드스톡(디지털).
+</figcaption>
+</figure>
+</div>
+<p>잔존율은 효과가 절반으로 줄어드는 데 걸리는 기간 수인 반감기 <span class="math inline">\(\ln(0.5) / \ln(\lambda)\)</span>로 생각하면 이해하기 쉽습니다. 주 단위 모델에서는 TV 같은 퍼널 상단 채널의 반감기를 흔히 몇 주로 설정하고, 유료 검색 같은 퍼널 하단 채널은 약 1주 이내에 효과가 줄어드는 것으로 봅니다. 함께 볼 예제에서는 모든 채널에 12주 구간의 기하 애드스톡을 적용하고, 퍼널 단계별로 감쇠 사전분포의 중심을 정합니다. TV/CTV와 OOH는 6주(<span class="math inline">\(\lambda \approx 0.89\)</span>), Meta와 TikTok은 3주(<span class="math inline">\(\lambda \approx 0.79\)</span>), Google 검색 광고는 1주(<span class="math inline">\(\lambda = 0.5\)</span>)입니다. 이 값들은 확정된 사실이 아니라 데이터에 따라 바뀔 초기 사전분포로 보세요. 공개된 지침은 서로 다르고 적합한 값은 상품군과 데이터의 시간 단위에 달려 있습니다. ‘주간’ 잔존율을 일별 데이터에 적용하면 전혀 다른 반감기가 됩니다.</p>
+<p>더 유연한 대안도 있습니다. 와이블 애드스톡은 감쇠 형태가 단조롭지 않아도 됩니다. 노출 후 며칠 뒤 효과가 정점에 올랐다가 줄어들 수 있습니다. 반응이 나타나기까지 자연스러운 시차가 있는 이메일이나 우편 등의 채널을 더 잘 표현합니다.</p>
+</section>
+<section id="sec-mmm-data-requirements" class="level2">
+<h2 class="anchored" data-anchor-id="sec-mmm-data-requirements">데이터 요건</h2>
+<p>MMM에는 목표 변수, 미디어 광고비, 통제 변수가 필요하며 모두 주 단위입니다(<a href="#tbl-data-requirements" class="quarto-xref">표&nbsp;<span>2</span></a>).</p>
+<div id="tbl-data-requirements" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-data-requirements-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+표&nbsp;2: MMM 입력 데이터.
+</figcaption>
+<div aria-describedby="tbl-data-requirements-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">변수 유형</th>
+<th style="text-align: left;">데이터 분류</th>
+<th style="text-align: left;">변수</th>
+<th style="text-align: left;">우선순위</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">목표 변수</td>
+<td style="text-align: left;">KPI</td>
+<td style="text-align: left;">매출</td>
+<td style="text-align: left;">필수</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">설명 변수</td>
+<td style="text-align: left;">미디어</td>
+<td style="text-align: left;">채널별 미디어 광고비</td>
+<td style="text-align: left;">필수</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">설명 변수</td>
+<td style="text-align: left;">기타</td>
+<td style="text-align: left;">미디어 외 마케팅 지표(가격, 프로모션, 상품 유통)</td>
+<td style="text-align: left;">선택</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">설명 변수</td>
+<td style="text-align: left;">기타</td>
+<td style="text-align: left;">계절성, 휴일, 날씨, 거시경제</td>
+<td style="text-align: left;">선택</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>권장 단위는 다음과 같습니다.</p>
+<ul>
+<li><strong>시간.</strong> 주 단위입니다. 일별 데이터에는 잡음이 많고 월별 데이터에는 관측값이 너무 적습니다.</li>
+<li><strong>이력.</strong> 최소 2~3년(약 104~156주)입니다. 기록이 더 짧으면 미디어 효과를 계절성과 분리하기 어렵습니다.</li>
+<li><strong>지역.</strong> 전국 또는 브랜드 수준이 일반적입니다. 국가 내 지역 단위 모델은 더 많은 정보를 제공할 수 있지만 데이터가 더 많이 필요하고 신중하게 모델링해야 합니다.</li>
+<li><strong>채널.</strong> 광고비가 실제로 변하는 채널만 포함하세요. 매주 같은 금액을 쓰는 채널의 효과는 모델이 학습할 수 없습니다.</li>
+</ul>
+<p>놓치기 쉬운 점검이 하나 더 있습니다. 애드스톡과 포화 변환으로 채널 기여도가 완만해지면 미디어가 설명하는 매출의 주간 변동이 설명되지 않은 잡음보다 작을 수 있습니다. 이 경우 모델은 미디어 효과를 기준선에서 분리할 수 없습니다. 사전분포를 어떻게 정해도 해결되지 않습니다. 함께 볼 노트북은 적합 전에 2b단계에서 이를 점검합니다.</p>
+<p>통제 변수가 필요한 이유가 하나 더 있습니다. 구조상 미디어 광고비와 매출에는 보통 추세와 계절성이 공통으로 나타나며, 일정이 같다는 이유만으로 무관한 두 시계열 사이에 강한 상관관계가 생길 수 있습니다. 계절성과 추세 통제 변수로 이런 공통 구조가 미디어 계수에 섞이는 것을 막습니다.</p>
+<p>아래에서 쓰는 실습용 데이터셋은 이런 형태의 합성 데이터입니다. 한 주당 행 하나에 매출, 다섯 채널의 광고비, 통제 변수가 있습니다. <a href="#tbl-example-dataset" class="quarto-xref">표&nbsp;<span>3</span></a> 에 첫 5주를 보여 줍니다.</p>
+<div id="tbl-example-dataset" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-example-dataset-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+표&nbsp;3: 실습 데이터셋의 첫 5주와 통제 변수 여섯 개 중 두 개.
+</figcaption>
+<div aria-describedby="tbl-example-dataset-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>주</th>
+<th style="text-align: right;">매출($M)</th>
+<th style="text-align: right;">TV/CTV($k)</th>
+<th style="text-align: right;">OOH($k)</th>
+<th style="text-align: right;">Google 검색 광고($k)</th>
+<th style="text-align: right;">Meta($k)</th>
+<th style="text-align: right;">TikTok($k)</th>
+<th style="text-align: right;">계절성</th>
+<th style="text-align: right;">크리스마스</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2020-12-28</td>
+<td style="text-align: right;">21.4</td>
+<td style="text-align: right;">382</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">740</td>
+<td style="text-align: right;">948</td>
+<td style="text-align: right;">402</td>
+<td style="text-align: right;">-0.039</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>2021-01-04</td>
+<td style="text-align: right;">37.3</td>
+<td style="text-align: right;">836</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">768</td>
+<td style="text-align: right;">1,778</td>
+<td style="text-align: right;">882</td>
+<td style="text-align: right;">0.069</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td>2021-01-11</td>
+<td style="text-align: right;">38.9</td>
+<td style="text-align: right;">848</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">776</td>
+<td style="text-align: right;">1,612</td>
+<td style="text-align: right;">772</td>
+<td style="text-align: right;">0.188</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td>2021-01-18</td>
+<td style="text-align: right;">41.5</td>
+<td style="text-align: right;">784</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">776</td>
+<td style="text-align: right;">1,619</td>
+<td style="text-align: right;">851</td>
+<td style="text-align: right;">0.305</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td>2021-01-25</td>
+<td style="text-align: right;">41.5</td>
+<td style="text-align: right;">742</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">777</td>
+<td style="text-align: right;">1,683</td>
+<td style="text-align: right;">755</td>
+<td style="text-align: right;">0.417</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="the-bayesian-angle" class="level2">
+<h2 class="anchored" data-anchor-id="the-bayesian-angle">베이즈 접근</h2>
+<p>현대의 MMM은 주로 베이즈 방식을 사용합니다. 실무적인 이유가 세 가지 있습니다.</p>
+<ol type="1">
+<li><strong>사전분포에 도메인 지식을 담습니다.</strong> 과거 실험에서 TV ROAS가 약 2.0임을 알고 있다면 이를 사전분포에 반영할 수 있습니다. 모델이 데이터로 그 정보를 갱신합니다. 사전분포가 없으면 다중공선성만으로도 그럴듯하지 않은 추정치가 나올 수 있습니다.</li>
+<li><strong>점추정치에 신용구간을 함께 제시합니다.</strong> ‘TV ROAS = 2.3’ 대신 ‘TV ROAS의 중앙값은 2.3, 90% 신용구간은 [1.1, 3.8]’을 얻습니다.</li>
+<li><strong>실험 결과를 바로 반영할 수 있습니다.</strong> 지역 실험으로 채널의 증분 효과를 추정한 뒤 그 근거를 정보가 담긴 사전분포로 MMM에 넣을 수 있습니다. 사후분포가 좁아지고 식별 가능성이 좋아집니다. 이 절차는 <a href="sec6.4-mmm-calibration.html">6.4절</a>에서 자세히 다룹니다.</li>
+</ol>
+<p>이런 이유로 Meridian과 PyMC-Marketing 같은 도구는 내부적으로 베이즈 추론을 사용합니다.</p>
+</section>
+<section id="choosing-a-library" class="level2">
+<h2 class="anchored" data-anchor-id="choosing-a-library">라이브러리 선택하기</h2>
+<p>이 장의 개념을 구현한 오픈소스 라이브러리는 여러 가지입니다. 2026년 기준으로 가장 널리 쓰이는 세 가지를 정리했습니다.</p>
+<div id="tbl-mmm-libraries" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-mmm-libraries-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+표&nbsp;4: 가장 널리 쓰이는 오픈소스 MMM 라이브러리 세 가지.
+</figcaption>
+<div aria-describedby="tbl-mmm-libraries-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>라이브러리</th>
+<th>특징</th>
+<th>GitHub</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Meridian</strong></td>
+<td>Google의 Python 기반 베이즈 MMM입니다. 지역 단위 데이터와 실험 보정을 충실히 지원합니다. 사용이 중단된 LightweightMMM의 후속입니다.</td>
+<td><a href="https://github.com/google/meridian">google/meridian</a></td>
+</tr>
+<tr class="even">
+<td><strong>PyMC-Marketing</strong></td>
+<td>Python 기반 베이즈 마케팅 모델링 도구입니다. MMM, CLV, 고객 선택 모델을 다룹니다. 유연하지만 모델을 정할 때 판단해야 할 사항이 더 많습니다.</td>
+<td><a href="https://github.com/pymc-labs/pymc-marketing">pymc-labs/pymc-marketing</a></td>
+</tr>
+<tr class="odd">
+<td><strong>Robyn</strong></td>
+<td>Meta의 R 기반 MMM 라이브러리입니다. 릿지 회귀와 Prophet을 사용합니다. 기준 모델을 빠르게 만들기 좋습니다.</td>
+<td><a href="https://github.com/facebookexperimental/Robyn">facebookexperimental/Robyn</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>세 도구 모두 잔존 효과와 포화를 모델링하고 예산 배분을 지원하지만 추정과 불확실성 평가 방법이 다릅니다. 이 장에서는 파이썬으로 구현돼 있고 실험으로 보정할 수 있으며 모델 적합 결과와 예산 시나리오를 살펴보기 쉬운 보고서를 생성하는 Meridian을 사용합니다.</p>
+</section>
+<section id="a-walkthrough-with-meridian" class="level2">
+<h2 class="anchored" data-anchor-id="a-walkthrough-with-meridian">Meridian 실습</h2>
+<p><strong>함께 볼 노트북.</strong> <code>sec6.2_6.4_mmm_meridian.ipynb</code>에서는 Google의 Meridian 라이브러리로 MMM의 전체 절차를 시연합니다.<br>
+<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part6-media-optimization/sec6.2_6.4_mmm_meridian.ipynb">GitHub에서 보기</a></p>
+<section id="data-loading-and-preparation" class="level3">
+<h3 class="anchored" data-anchor-id="data-loading-and-preparation">데이터 불러오기와 준비</h3>
+<p>실습 데이터에는 157주의 매출, 미디어 채널 5개(TV/CTV, OOH, Google 검색 광고, Meta, TikTok), 휴일과 계절성 통제 변수가 들어 있습니다. Meridian은 <code>DataFrameInputDataBuilder</code>로 pandas DataFrame에서 입력 데이터를 만듭니다. 척도 조정은 내부에서 하므로 따로 정규화할 필요가 없습니다. 중요한 점은 Meridian에서 <code>media_cols</code>(노출수나 클릭수 같은 노출량)에 포화 변환을 적용하고 <code>media_spend_cols</code>는 ROAS를 계산하는 비용 기준으로 사용한다는 것입니다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> meridian.data <span class="im">import</span> data_frame_input_data_builder</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># df: one row per week. The *_cols names are lists of its columns.</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>builder <span class="op">=</span> data_frame_input_data_builder.DataFrameInputDataBuilder(</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    kpi_type<span class="op">=</span><span class="st">"revenue"</span>, default_kpi_column<span class="op">=</span><span class="st">"sales"</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> (</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    builder.with_kpi(df)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    .with_media(</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        df,</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        media_channels<span class="op">=</span>[<span class="st">"TV/CTV"</span>, <span class="st">"OOH"</span>, <span class="st">"Google Search"</span>, <span class="st">"Meta"</span>, <span class="st">"TikTok"</span>],</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        media_cols<span class="op">=</span>media_cols,               <span class="co"># exposure: saturation applies here</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        media_spend_cols<span class="op">=</span>media_spend_cols,   <span class="co"># dollars: the cost basis for ROAS</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    .with_controls(df, control_cols<span class="op">=</span>control_cols)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    .build()</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="saturation-and-adstock-priors" class="level3">
+<h3 class="anchored" data-anchor-id="saturation-and-adstock-priors">포화와 애드스톡의 사전분포</h3>
+<p>Meridian은 반포화점 <span class="math inline">\(K\)</span>를 자체 단위로 측정합니다. 미디어 값은 중앙값으로 나누고 애드스톡 가중치의 합은 1로 맞추므로 항상 집행하는 채널은 이 척도에서 1에 가깝습니다. 실습에서는 완만하게 휘는 곡선을 선호하는 넓은 포화 사전분포 하나를 모든 채널에 쓰고 애드스톡의 사전분포만 채널별로 다르게 둡니다. 퍼널 단계에 따라 반감기 중심을 정합니다. TV/CTV와 OOH는 6주, 검색 광고는 1주, Meta와 TikTok은 3주입니다.</p>
+<p>사양 전체가 사전분포 객체 하나와 <code>ModelSpec</code> 하나에 담깁니다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tensorflow_probability <span class="im">as</span> tfp</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> meridian <span class="im">import</span> constants</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> meridian.model <span class="im">import</span> prior_distribution, spec</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>tfd <span class="op">=</span> tfp.distributions</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>prior <span class="op">=</span> prior_distribution.PriorDistribution(</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ROAS: one weak prior for every channel</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    roi_m<span class="op">=</span>tfd.LogNormal(<span class="fl">0.2</span>, <span class="fl">0.9</span>, name<span class="op">=</span>constants.ROI_M),</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Adstock centers: TV/CTV, OOH, Google Search, Meta, TikTok</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    alpha_m<span class="op">=</span>tfd.TruncatedNormal(</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>        [<span class="fl">0.89</span>, <span class="fl">0.89</span>, <span class="fl">0.50</span>, <span class="fl">0.79</span>, <span class="fl">0.79</span>], <span class="fl">0.1</span>, <span class="fl">0.0</span>, <span class="fl">1.0</span>, name<span class="op">=</span>constants.ALPHA_M</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Saturation: one wide prior that favors a gentle bend</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    ec_m<span class="op">=</span>tfd.TruncatedNormal(<span class="fl">5.0</span>, <span class="fl">2.0</span>, <span class="fl">0.1</span>, <span class="fl">30.0</span>, name<span class="op">=</span>constants.EC_M),</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>model_spec <span class="op">=</span> spec.ModelSpec(</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    prior<span class="op">=</span>prior, media_prior_type<span class="op">=</span><span class="st">"roi"</span>, max_lag<span class="op">=</span><span class="dv">12</span>,</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    holdout_id<span class="op">=</span>holdout_id,   <span class="co"># a random 25% of weeks, kept to check the fit</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="model-training" class="level3">
+<h3 class="anchored" data-anchor-id="model-training">모델 학습</h3>
+<p>Meridian은 MCMC에 No-U-Turn Sampler(NUTS)를 사용합니다. 먼저 사전분포에서 표본을 추출해 타당성을 점검하고 사후분포에서 표본을 추출합니다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> meridian.model <span class="im">import</span> model</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>mmm <span class="op">=</span> model.Meridian(input_data<span class="op">=</span>data, model_spec<span class="op">=</span>model_spec)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>mmm.sample_prior(<span class="dv">500</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>mmm.sample_posterior(n_chains<span class="op">=</span><span class="dv">4</span>, n_adapt<span class="op">=</span><span class="dv">500</span>, n_burnin<span class="op">=</span><span class="dv">500</span>, n_keep<span class="op">=</span><span class="dv">1000</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Production runs typically use n_chains=10, n_keep=2000 (≈ 5× compute).</span></span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="diagnostics" class="level3">
+<h3 class="anchored" data-anchor-id="diagnostics">진단</h3>
+<p>Meridian의 <code>ModelReviewer</code>는 수렴, 기준선 검증, 적합도, 사전분포와 사후분포 사이의 변화를 자동으로 점검해 통과, 검토 필요, 실패 중 하나를 보고합니다. 이 모델은 통과입니다. <a href="#tbl-channel-summary" class="quarto-xref">표&nbsp;<span>5</span></a> 는 적합한 모델이 채널에 대해 알려 주는 내용을 모았습니다. 마지막 열은 한계 ROAS 구간 폭의 절반을 추정치로 나눈 값입니다. 예산 배분 절에서 이 값으로 제약을 설정합니다.</p>
+<div id="tbl-channel-summary" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-channel-summary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+표&nbsp;5: 함께 볼 노트북에서 가져온 채널별 사후분포 요약.
+</figcaption>
+<div aria-describedby="tbl-channel-summary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">채널</th>
+<th style="text-align: right;">광고비 비중</th>
+<th style="text-align: center;">평균 ROAS [90% 신용구간]</th>
+<th style="text-align: center;">한계 ROAS [90% 신용구간]</th>
+<th style="text-align: right;">상대 반폭</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">TV/CTV</td>
+<td style="text-align: right;">18%</td>
+<td style="text-align: center;">4.21 [1.90, 6.58]</td>
+<td style="text-align: center;">3.18 [1.53, 4.86]</td>
+<td style="text-align: right;">0.52</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">OOH</td>
+<td style="text-align: right;">20%</td>
+<td style="text-align: center;">5.54 [3.67, 7.36]</td>
+<td style="text-align: center;">4.34 [2.94, 5.70]</td>
+<td style="text-align: right;">0.32</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Google 검색 광고</td>
+<td style="text-align: right;">21%</td>
+<td style="text-align: center;">4.06 [0.46, 11.67]</td>
+<td style="text-align: center;">3.29 [0.36, 9.51]</td>
+<td style="text-align: right;">1.39</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Meta</td>
+<td style="text-align: right;">19%</td>
+<td style="text-align: center;">7.55 [5.92, 9.06]</td>
+<td style="text-align: center;">6.08 [4.72, 7.33]</td>
+<td style="text-align: right;">0.21</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">TikTok</td>
+<td style="text-align: right;">22%</td>
+<td style="text-align: center;">5.04 [2.94, 6.83]</td>
+<td style="text-align: center;">3.84 [2.21, 5.27]</td>
+<td style="text-align: right;">0.40</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>네 채널은 계획에 활용할 수 있는 구간을 얻었습니다. Google 검색 광고는 한계 ROAS가 0.36에서 9.51 사이 어디에나 있을 수 있습니다. 주별 검색 광고비는 거의 변하지 않아(<a href="#tbl-example-dataset" class="quarto-xref">표&nbsp;<span>3</span></a> 에서 $740k~$777k 사이에 머뭅니다) 모델이 그 효과에 관해 배울 수 있는 것이 적습니다. 예산 배분 절에서 이 행을 다시 살펴봅니다.</p>
+</section>
+<section id="model-fit" class="level3">
+<h3 class="anchored" data-anchor-id="model-fit">모델 적합도</h3>
+<p>주의 25%를 무작위로 홀드아웃한 실습에서 표본 내 R²와 표본 외 R²가 모두 약 0.97입니다. 여기서는 표본 내외의 차이가 작을 것으로 예상합니다. 합성 데이터와 무작위 내삽 홀드아웃의 조합은 최상의 경우에 가깝기 때문입니다. 실제 잡음, 추세가 꺾이는 기간, 특정 시기에 몰린 프로모션이 있는 실무 데이터에서는 표본 외 R²가 0.6~0.7인 것이 일반적이며 수용할 만합니다. R²가 높아도 미디어 효과 추정치가 타당하다는 보장은 없습니다. 효과의 방향과 크기를 따로 점검하세요.</p>
+<p><a href="../part5/sec5.3-sales-forecasting.html#sec-rolling-backtest">5.3절</a>에서는 무작위 분할을 사용하지 않았는데 여기서는 왜 무작위 홀드아웃을 쓸까요? 예측은 학습 기간을 넘어 외삽해야 하므로 고정된 예측 기준 시점 이후를 평가합니다. MMM은 관측 기간 내의 매출을 채널에 배분합니다. 따라서 여러 주에 흩어 놓은 홀드아웃으로 적합한 구조가 우도 계산에서 사용하지 않은 주에도 유지되는지 볼 수 있습니다. 이 수치는 내삽에 대한 진단으로 해석하세요. 다음 분기를 예측할 수 있다는 근거는 아닙니다.</p>
+<div id="fig-in-sample-fit" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="예측 매출은 학습 기간 동안 관측 매출의 큰 추세를 가깝게 따라가지만 단기적인 급등과 급락을 일부 놓칩니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-in-sample-fit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.2/in_sample_fit.png" class="fig-lg img-fluid figure-img" alt="예측 매출은 학습 기간 동안 관측 매출의 큰 추세를 가깝게 따라가지만 단기적인 급등과 급락을 일부 놓칩니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-in-sample-fit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;7: 표본 내 적합도에서 본 예측 매출과 실제 매출.
+</figcaption>
+</figure>
+</div>
+<p>파란색은 모델 추정치, 초록색은 관측 매출, 주황색은 미디어가 없었다면 나타났을 기준선의 추정치입니다. 파란 음영은 90% 신용구간입니다.</p>
+<div id="fig-out-of-sample-fit" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="홀드아웃 주에서 예측 매출은 전반적인 관측 패턴을 따라가지만 몇몇 큰 주간 변동은 완만하게 나타납니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-out-of-sample-fit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.2/out_of_sample_fit.png" class="fig-lg img-fluid figure-img" alt="홀드아웃 주에서 예측 매출은 전반적인 관측 패턴을 따라가지만 몇몇 큰 주간 변동은 완만하게 나타납니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-out-of-sample-fit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;8: 표본 외 적합도에서 본 예측 매출과 실제 매출.
+</figcaption>
+</figure>
+</div>
+<p>두 번째 차트는 같은 Meridian 출력에서 홀드아웃 주만 골라 보여 줍니다. 실제 값에 가까운 적합도는 이 이력 안에서 내삽이 타당함을 뒷받침합니다. 미디어 효과 추정치의 정밀도는 아래 채널별 구간을 확인해야 합니다.</p>
+</section>
+<section id="media-insights" class="level3">
+<h3 class="anchored" data-anchor-id="media-insights">미디어 분석 결과</h3>
+<p>모델은 채널별 ROAS 추정치와 신용구간을 제공합니다.</p>
+<div id="fig-roi-estimates" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="각 미디어 채널의 ROAS 추정치와 90% 신용구간입니다. 구간이 넓으면 추정치의 불확실성이 큽니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-roi-estimates-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.2/roi_estimates.png" class="fig-md img-fluid figure-img" alt="각 미디어 채널의 ROAS 추정치와 90% 신용구간입니다. 구간이 넓으면 추정치의 불확실성이 큽니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-roi-estimates-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;9: 채널별 ROAS 추정치와 90% 신용구간.
+</figcaption>
+</figure>
+</div>
+<p>Meridian은 매출을 지출로 나눈 이 비율을 ROI라고 표시합니다. 이 장에서 말하는 ROAS에 해당합니다. 추가한 점선은 손익분기 ROAS인 2.50입니다. 공헌이익률이 40%일 때 광고비 1달러로 매출 $2.50를 올려야 비용을 충당합니다. 검색 광고의 구간은 이 기준의 양쪽에 걸쳐 있습니다.</p>
+<div id="fig-attribution-over-time" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="추정 매출을 큰 기준선 성분과, 시간에 따라 달라지는 다섯 미디어 채널의 작은 기여분으로 나눴습니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-attribution-over-time-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.2/attribution_over_time.png" class="fig-lg img-fluid figure-img" alt="추정 매출을 큰 기준선 성분과, 시간에 따라 달라지는 다섯 미디어 채널의 작은 기여분으로 나눴습니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-attribution-over-time-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;10: 시간에 따른 채널 기여도와 기준선.
+</figcaption>
+</figure>
+</div>
+<p>기준선은 미디어가 없는 경우의 매출에 대한 Meridian의 추정치이며 색칠한 층은 채널별 기여 추정치입니다. 매출 축이 0보다 높은 곳에서 시작하므로 보이는 면적으로 비중을 판단하지 말고 매출 축을 기준으로 변화를 읽으세요.</p>
+<p>이 차트를 하나씩 만들 필요는 없습니다. <code>summarizer.Summarizer(mmm).output_model_results_summary(...)</code> 한 번으로 모델 적합도, 채널별 기여분, ROAS와 신용구간, 반응 곡선을 포함한 2페이지짜리 HTML 보고서를 작성해 이해관계자에게 제공할 수 있습니다. 함께 볼 노트북이 만든 <a href="https://marketing-science-in-python.com/notebooks/part6-media-optimization/summary_output.html">summary_output.html</a>을 참고하세요.</p>
+</section>
+</section>
+<section id="budget-allocation" class="level2">
+<h2 class="anchored" data-anchor-id="budget-allocation">예산 배분</h2>
+<p>이 단계에서 모델의 세 가지 목적, 측정, 시뮬레이션, 최적화가 만납니다. 반응 곡선을 적합한 뒤 최적화 도구는 정해진 예산에서 예측 KPI를 최대화하는 배분을 탐색합니다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> meridian.analysis <span class="im">import</span> optimizer</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>budget_optimizer <span class="op">=</span> optimizer.BudgetOptimizer(mmm)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>optimization_results <span class="op">=</span> budget_optimizer.optimize()</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+<p><a href="#fig-saturation-reallocation" class="quarto-xref">그림&nbsp;<span>4</span></a> 에서 본 포화 원리를 두 채널이 아니라 전체 미디어 믹스에 적용한 것입니다. 최적화 도구는 다음 1달러가 가장 큰 효과를 내는 채널로 예산을 이동합니다.</p>
+<div id="fig-budget-optimization" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="최적화 도구는 검색 광고와 TV/CTV 예산을 삭감하고 TikTok도 조금 줄여 OOH와 Meta 예산을 늘립니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-budget-optimization-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.2/budget_optimization.png" class="fig-md img-fluid figure-img" alt="최적화 도구는 검색 광고와 TV/CTV 예산을 삭감하고 TikTok도 조금 줄여 OOH와 Meta 예산을 늘립니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-budget-optimization-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;11: 채널별 예산 변경 권고.
+</figcaption>
+</figure>
+</div>
+<p>0 아래의 막대는 삭감 권고, 0 위의 막대는 증액 권고입니다. TV/CTV와 검색 광고에 대한 삭감과 소폭의 TikTok 삭감으로 확보한 예산을 OOH와 Meta에 배분합니다.</p>
+<div id="fig-mmm-optimized-response-curves" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="채널별 반응 곡선에 현재 광고비를 원형 점으로, 최적화한 광고비를 사각형으로 표시했습니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-mmm-optimized-response-curves-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part6/sec6.2/optimized_response_curves.png" class="fig-lg img-fluid figure-img" alt="채널별 반응 곡선에 현재 광고비를 원형 점으로, 최적화한 광고비를 사각형으로 표시했습니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mmm-optimized-response-curves-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;12: 반응 곡선에서 본 현재 광고비와 최적화한 광고비.
+</figcaption>
+</figure>
+</div>
+<p>원형 점은 현재 광고비, 사각형은 최적화 도구가 제안한 배분입니다. 오른쪽으로 움직이면 광고비가 늘어나고 왼쪽으로 움직이면 줄어듭니다. 각 지점에서 곡선의 기울기는 다음 1달러가 창출하는 증분 매출을 나타냅니다.</p>
+<p>최적화 도구도 보고서를 간편하게 생성합니다. <code>optimization_results.output_optimization_summary(...)</code>로 권장 재배분을 설명하는 2페이지짜리 HTML 보고서를 만듭니다(<a href="https://marketing-science-in-python.com/notebooks/part6-media-optimization/optimization_output.html">optimization_output.html</a>).</p>
+<p><a href="#tbl-optimizer-recommendation" class="quarto-xref">표&nbsp;<span>6</span></a> 은 모델의 권고입니다. 최적화 도구의 기본 설정은 총예산을 고정하고 채널별 광고비를 최대 30%까지 변경할 수 있도록 합니다. OOH와 Meta는 각각 최대 폭인 30%를 늘리고 TV/CTV와 Google 검색 광고는 각각 30%를 줄이며 TikTok은 거의 유지합니다. 모델은 이렇게 하면 미디어로 유도한 매출이 약 3%, 총매출은 약 1.2% 늘어날 것으로 예측합니다.</p>
+<div id="tbl-optimizer-recommendation" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-optimizer-recommendation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+표&nbsp;6: 함께 볼 노트북의 최적화 도구 권고.
+</figcaption>
+<div aria-describedby="tbl-optimizer-recommendation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">채널</th>
+<th style="text-align: right;">현재 광고비</th>
+<th style="text-align: right;">권장 광고비</th>
+<th style="text-align: right;">변화율</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">OOH</td>
+<td style="text-align: right;">$124.4M</td>
+<td style="text-align: right;">$161.7M</td>
+<td style="text-align: right;">+30.0%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Meta</td>
+<td style="text-align: right;">$115.2M</td>
+<td style="text-align: right;">$149.8M</td>
+<td style="text-align: right;">+30.0%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">TikTok</td>
+<td style="text-align: right;">$136.1M</td>
+<td style="text-align: right;">$135.8M</td>
+<td style="text-align: right;">−0.2%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">TV/CTV</td>
+<td style="text-align: right;">$111.8M</td>
+<td style="text-align: right;">$78.3M</td>
+<td style="text-align: right;">−30.0%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Google 검색 광고</td>
+<td style="text-align: right;">$127.1M</td>
+<td style="text-align: right;">$89.0M</td>
+<td style="text-align: right;">−30.0%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>노트북에서는 한계 ROAS 구간의 상대 반폭(<a href="#tbl-channel-summary" class="quarto-xref">표&nbsp;<span>5</span></a> 의 마지막 열)이 0.8을 넘는 채널의 권고를 보류합니다. 여기서는 검색 광고의 값이 1.39이므로 30% 삭감이 보류됩니다. 검색 광고 예산을 바꾸기 전에 증분 효과 실험을 하세요. <a href="sec6.3-incrementality-experiments.html">6.3절</a>에서 실험 방법을, <a href="sec6.4-mmm-calibration.html">6.4절</a>에서 결과를 모델에 반영하는 방법을 설명합니다.</p>
+</section>
+<section id="key-takeaways" class="level2">
+<h2 class="anchored" data-anchor-id="key-takeaways">핵심 정리</h2>
+<ul>
+<li>MMM은 집계 시계열로 채널별 기여도를 추정하므로 쿠키가 사라지거나 폐쇄형 플랫폼의 제약이 있어도 사용할 수 있습니다. 주 단위 데이터, 2~3년의 이력, 모든 채널에서의 실제 광고비 변동이 필요합니다.</li>
+<li>애드스톡과 포화 변환으로 광고비의 반응 곡선을 만듭니다. 그 곡선을 바탕으로 평균 수익률보다 한계 수익률에 따라 예산을 배분합니다. 평균 ROAS가 높은 채널도 이미 포화됐을 수 있습니다.</li>
+<li>데이터로 효과를 식별할 수 없는 채널에서 모델은 주어진 사전분포를 돌려줍니다. 근거로 삼기에 구간이 너무 넓다면 권고를 보류하고 모델의 예측을 기록한 뒤 직접 측정하세요.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+(() => {
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const container = target.closest(".book-table-scroll");
+      if (container.scrollWidth > container.clientWidth) {
+        container.tabIndex = 0;
+      } else {
+        container.removeAttribute("tabindex");
+      }
+    }
+  });
+
+  for (const table of document.querySelectorAll("main table")) {
+    const container = document.createElement("div");
+    container.className = "book-table-scroll";
+    table.before(container);
+    container.append(table);
+    observer.observe(container);
+    observer.observe(table);
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "다크 모드 전환");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "다크 모드 전환");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "복사완료!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "복사완료!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/marketing-science-in-python\.com\/ko\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"스크롤 가능한 코드","output":"스크롤 가능한 출력"};
+  </script>
+<nav class="page-navigation" aria-label="페이지">
+  <div class="nav-page nav-page-previous">
+      <a href="../part6/sec6.1-media-measurement-problem.html" class="pagination-link" aria-label="6.1 미디어 측정 문제">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">6.1 미디어 측정 문제</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part6/sec6.3-incrementality-experiments.html" class="pagination-link" aria-label="6.3 증분 효과 실험">
+        <span class="nav-page-text"><span class="chapter-title">6.3 증분 효과 실험</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

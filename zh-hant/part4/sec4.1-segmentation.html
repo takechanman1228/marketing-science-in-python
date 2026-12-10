@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hant" xml:lang="zh-Hant"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="能夠落地的顧客分群：根據要做的決策在十分位與 RFM、K-Means 或嵌入向量之間選擇，驗證群組，並把 segment_id 交給你的 CRM。">
+
+<title>用 Python 進行顧客分群 – Marketing Science in Python</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/sec4.2-clv-modeling.html" rel="next">
+<link href="../part4/_part4.html" rel="prev">
+<link href="../assets/favicon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-d76a553f09786a26d738496c1ed3fc3c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "沒有結果",
+    "search-matching-documents-text": "符合的文件",
+    "search-copy-link-title": "複製搜尋連結",
+    "search-hide-matches-text": "隱藏其他符合的結果",
+    "search-more-match-text": "更多符合結果",
+    "search-more-matches-text": "更多符合結果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "送出",
+    "search-label": "搜尋"
+  }
+}</script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-YY0LCGYER5"></script>
+
+<script type="text/javascript">
+
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-YY0LCGYER5', { 'anonymize_ip': true});
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../custom.css">
+<meta property="og:title" content="用 Python 進行顧客分群">
+<meta property="og:description" content="能夠落地的顧客分群：根據要做的決策在十分位與 RFM、K-Means 或嵌入向量之間選擇，驗證群組，並把 segment_id 交給你的 CRM。">
+<meta property="og:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
+<meta property="og:site_name" content="Marketing Science in Python">
+<meta property="og:image:alt" content="抽象資料流匯聚成幾何網路的封面">
+<meta name="twitter:title" content="用 Python 進行顧客分群">
+<meta name="twitter:description" content="能夠落地的顧客分群：根據要做的決策在十分位與 RFM、K-Means 或嵌入向量之間選擇，驗證群組，並把 segment_id 交給你的 CRM。">
+<meta name="twitter:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
+<meta name="twitter:image:alt" content="抽象資料流匯聚成幾何網路的封面">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://marketing-science-in-python.com/zh-hant/part4/sec4.1-segmentation.html">
+<!-- msbook-i18n-head:start -->
+<link rel="stylesheet" href="../../assets/language-switch.css">
+<link rel="alternate" hreflang="en" href="https://marketing-science-in-python.com/part4/sec4.1-segmentation.html">
+<link rel="alternate" hreflang="ja" href="https://marketing-science-in-python.com/ja/part4/sec4.1-segmentation.html">
+<link rel="alternate" hreflang="fr" href="https://marketing-science-in-python.com/fr/part4/sec4.1-segmentation.html">
+<link rel="alternate" hreflang="de" href="https://marketing-science-in-python.com/de/part4/sec4.1-segmentation.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://marketing-science-in-python.com/zh/part4/sec4.1-segmentation.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://marketing-science-in-python.com/zh-hant/part4/sec4.1-segmentation.html">
+<link rel="alternate" hreflang="ko" href="https://marketing-science-in-python.com/ko/part4/sec4.1-segmentation.html">
+<link rel="alternate" hreflang="es" href="https://marketing-science-in-python.com/es/part4/sec4.1-segmentation.html">
+<link rel="alternate" hreflang="pt-BR" href="https://marketing-science-in-python.com/pt-br/part4/sec4.1-segmentation.html">
+<link rel="alternate" hreflang="x-default" href="https://marketing-science-in-python.com/part4/sec4.1-segmentation.html">
+<!-- msbook-i18n-head:end -->
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要內容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具列">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="切換側邊欄導航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路徑"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">第 4 部分：顧客分析</a></li><li class="breadcrumb-item"><a href="../part4/sec4.1-segmentation.html"><span class="chapter-title">4.1 顧客分群</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <!-- msbook-language-switch-mobile:start -->
+<details class="msbook-language-switch-mobile"><summary aria-label="切換語言" title="切換語言"><i class="bi bi-globe2" aria-hidden="true"></i></summary><ul><li><a lang="en" hreflang="en" href="../../part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><span lang="zh-Hant" aria-current="page">繁體中文</span></li><li><a lang="ko" hreflang="ko" href="../../ko/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">한국어</a></li><li><a lang="es" hreflang="es" href="../../es/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">Español</a></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
+<!-- msbook-language-switch-mobile:end -->
+<button type="button" class="btn quarto-search-button" aria-label="搜尋" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="網站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Marketing Science in Python</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <a href="https://github.com/takechanman1228/marketing-science-in-python" title="原始碼" class="quarto-navigation-tool px-1" aria-label="原始碼"><i class="bi bi-github"></i></a>
+    <div class="dropdown">
+      <a href="" title="Share" id="quarto-navigation-tool-dropdown-0" class="quarto-navigation-tool dropdown-toggle px-1" data-bs-toggle="dropdown" aria-expanded="false" role="link" aria-label="Share"><i class="bi bi-share"></i></a>
+      <ul class="dropdown-menu" aria-labelledby="quarto-navigation-tool-dropdown-0">
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://twitter.com/intent/tweet?url=|url|">
+              <i class="bi bi-twitter pe-1"></i>
+            Twitter
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://www.linkedin.com/sharing/share-offsite/?url=|url|">
+              <i class="bi bi-linkedin pe-1"></i>
+            LinkedIn
+            </a>
+          </li>
+      </ul>
+    </div>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切換深色模式" aria-label="切換深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜尋"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part1/_part1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分：引言</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true" aria-label="切換區段: 第 1 部分：引言">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/sec1.1-what-is-marketing-science.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 什麼是行銷科學？</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/sec1.2-data-landscape.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.2 理解行銷資料</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part2/_part2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分：為更好的決策而分析</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true" aria-label="切換區段: 第 2 部分：為更好的決策而分析">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.1-right-question.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 界定正確的問題</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.2-kpi-design.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.2 為診斷而設計 KPI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.3-storytelling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.3 把資料變成故事</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part3/_part3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分：面向行銷的因果推論</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true" aria-label="切換區段: 第 3 部分：面向行銷的因果推論">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.1-thinking-causally.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 因果思維</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.2-ab-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.2 A/B 測試設計</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.3-quasi-experiments.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3 準實驗</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.4-causal-impact.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4 基於時間序列的因果影響分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.5-meta-learners.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.5 估計處理效果的元學習器</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.6-uplift-modeling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.6 用於定向投放的增益建模</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part4/_part4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分：顧客分析</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true" aria-label="切換區段: 第 4 部分：顧客分析">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/sec4.1-segmentation.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">4.1 顧客分群</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/sec4.2-clv-modeling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.2 顧客終身價值建模</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part5/_part5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分：商業分析</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true" aria-label="切換區段: 第 5 部分：商業分析">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 價格彈性與定價決策</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.2-assortment-optimization.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.2 商品組合最佳化</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.3-sales-forecasting.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.3 銷售預測與情境規劃</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part6/_part6.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">第 6 部分：媒體投資與最佳化</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true" aria-label="切換區段: 第 6 部分：媒體投資與最佳化">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.1-media-measurement-problem.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 媒體成效衡量問題</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.2-mmm-fundamentals.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.2 建立與最佳化 MMM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.3-incrementality-experiments.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.3 增量效應實驗</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.4-mmm-calibration.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.4 用實驗校準 MMM</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/further-reading.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">參考文獻與延伸閱讀</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/notebooks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Notebook 與程式碼</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../marketing-analytics-in-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">用 Python 做行銷分析</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<!-- msbook-language-switch:start -->
+<details class="msbook-language-switch"><summary aria-label="切換語言" title="切換語言"><i class="bi bi-globe2" aria-hidden="true"></i></summary><ul><li><a lang="en" hreflang="en" href="../../part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><span lang="zh-Hant" aria-current="page">繁體中文</span></li><li><a lang="ko" hreflang="ko" href="../../ko/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">한국어</a></li><li><a lang="es" hreflang="es" href="../../es/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">Español</a></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part4/sec4.1-segmentation.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
+<!-- msbook-language-switch:end -->
+
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目錄</h2>
+   
+  <ul>
+  <li><a href="#what-is-customer-segmentation" id="toc-what-is-customer-segmentation" class="nav-link active" data-scroll-target="#what-is-customer-segmentation">什麼是顧客分群？</a></li>
+  <li><a href="#business-context" id="toc-business-context" class="nav-link" data-scroll-target="#business-context">業務背景</a></li>
+  <li><a href="#required-data" id="toc-required-data" class="nav-link" data-scroll-target="#required-data">所需資料</a>
+  <ul class="collapse">
+  <li><a href="#sec-behavioral-vs-profile" id="toc-sec-behavioral-vs-profile" class="nav-link" data-scroll-target="#sec-behavioral-vs-profile">行為變數與畫像變數</a></li>
+  </ul></li>
+  <li><a href="#sec-method-cheat-sheet" id="toc-sec-method-cheat-sheet" class="nav-link" data-scroll-target="#sec-method-cheat-sheet">顧客分群方法</a></li>
+  <li><a href="#sec-value-tiers" id="toc-sec-value-tiers" class="nav-link" data-scroll-target="#sec-value-tiers">價值層級：十分位與 RFM</a></li>
+  <li><a href="#sec-kmeans" id="toc-sec-kmeans" class="nav-link" data-scroll-target="#sec-kmeans">用 K-Means 依行為分群</a></li>
+  <li><a href="#sec-embedding" id="toc-sec-embedding" class="nav-link" data-scroll-target="#sec-embedding">用嵌入向量依購買商品分群</a></li>
+  <li><a href="#sec-segment-validation" id="toc-sec-segment-validation" class="nav-link" data-scroll-target="#sec-segment-validation">如何驗證分群？</a></li>
+  <li><a href="#sec-segment-id" id="toc-sec-segment-id" class="nav-link" data-scroll-target="#sec-segment-id">輸出：供 CRM 使用的 segment_id</a></li>
+  <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">要點</a></li>
+  </ul>
+<div class="quarto-code-links"><h2>程式碼連結</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.1_traditional_segmentation.ipynb"><i class="bi bi-github"></i>sec4.1_traditional_segmentation.ipynb</a></li><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.1_semantic_segmentation.ipynb"><i class="bi bi-github"></i>sec4.1_semantic_segmentation.ipynb</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="路徑"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">第 4 部分：顧客分析</a></li><li class="breadcrumb-item"><a href="../part4/sec4.1-segmentation.html"><span class="chapter-title">4.1 顧客分群</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-segmentation" class="quarto-section-identifier"><span class="chapter-title">4.1 顧客分群</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="translation-notice">
+<p><strong>關於繁體中文版</strong><br>
+本頁是英文版 <em>Marketing Science in Python</em> 的 AI 翻譯。若內容有差異，請以英文版為準。程式碼、Notebook 和圖片內的文字維持英文。 <a href="../../part4/sec4.1-segmentation.html" class="translation-source-link">閱讀英文版</a></p>
+</div>
+<p>本章介紹如何劃分顧客群體，讓行銷團隊據此採取行動。我們介紹三種方法：用十分位和 RFM 劃分價值層級，用 K-Means 做行為細分，以及用嵌入向量按顧客購買的商品做細分。隨後，我們檢查這些群組是否有用，並匯出結果供 CRM 使用。</p>
+<p><strong>配套 Notebook</strong>：<code>sec4.1_traditional_segmentation.ipynb</code> 在 Dunnhumby 資料上覆現十分位、RFM、K-Means 和匯出。<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.1_traditional_segmentation.ipynb">在 GitHub 上檢視</a><br>
+<code>sec4.1_semantic_segmentation.ipynb</code> 在 UCI Online Retail II 上覆現顧客文件、BERTopic 擬合、穩定性檢查和 LLM 命名。<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.1_semantic_segmentation.ipynb">在 GitHub 上檢視</a></p>
+<section id="what-is-customer-segmentation" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-customer-segmentation">什麼是顧客分群？</h2>
+<p>顧客分群是將顧客劃分為若干群體。同一群體裡的顧客彼此相似，與其他群體的顧客則有所不同。細分是為了區別對待各個群體，例如傳遞不同的資訊、提供不同的優惠、選擇不同的管道或分配不同的預算。</p>
+<p>顧客分群不是單一的方法。十分位、RFM、K-Means 和基於嵌入向量的聚類各自回答一個不同的問題。這個問題來自群組所要輔助的決策：誰獲得顧客留存預算，哪條資訊發給誰，講哪個產品故事。</p>
+</section>
+<section id="business-context" class="level2">
+<h2 class="anchored" data-anchor-id="business-context">業務背景</h2>
+<p>行銷團隊的預算有限。團隊需要決定把更多預算花在哪些顧客身上，以及向每位顧客傳遞什麼資訊。</p>
+<p>如果不做顧客分群，團隊通常以兩種方式之一來決策。</p>
+<p>第一種方式是對所有顧客開展同樣的行銷活動。假設一家食品雜貨零售商給會員計劃中的 10,000 戶家庭各寄一張相同的 $5 優惠券。每戶拿到的優惠都一樣，購物習慣卻很不相同。一戶家庭每週購物兩次，過去兩年花了約 $7,000。即使沒有優惠券，這家人這週大概也會來購物。另一戶只花了約 $300，已經四個月沒來過。一張優惠券未必能讓他們回來。用同一場活動面向所有人，一部分預算就花在了不需要折扣的顧客身上，而需要其他資訊的顧客又收不到合適的資訊。</p>
+<p>第二種方式是按人口統計特徵劃分群體，例如「25 至 54 歲的女性」，因為這類資料容易獲得。這樣分組本身沒有錯，但範圍太寬，很難據此採取行動。剛當上母親、正在買尿布的女性，與子女已經離家的女性同屬一組，兩人的購物需求卻幾乎沒有共同點。</p>
+<p>顧客分群可以解決這兩個問題。按顧客的實際行為分組，團隊就可以決定在每組身上花多少錢、向他們傳遞什麼資訊。只有當團隊會為一個群體開展不同的行銷活動時，這個群體才值得單獨劃分。本章稍後的 <a href="#tbl-kmeans-segments" class="quarto-xref">表&nbsp;<span>3</span></a> 中有兩個群體，分別對應優惠券例子中的兩類家庭。</p>
+</section>
+<section id="required-data" class="level2">
+<h2 class="anchored" data-anchor-id="required-data">所需資料</h2>
+<p>三種方法都從交易記錄入手。每條記錄對應一項購買明細，包含顧客 ID、日期、金額和商品。嵌入向量法還需要商品描述文字。</p>
+<p>我們使用兩個公開資料集。劃分價值層級和做 K-Means 聚類時，我們使用 Dunnhumby 的「The Complete Journey」，其中記錄了一家食品雜貨零售商的 2,500 戶顧客家庭兩年間的購買情況。做嵌入分析時，我們使用 UCI Online Retail II，其中包含一家英國禮品零售商約一百萬筆交易。之所以更換資料集，是因為禮品零售商用自由文字描述商品，嵌入模型可以讀取這些描述。</p>
+<section id="sec-behavioral-vs-profile" class="level3">
+<h3 class="anchored" data-anchor-id="sec-behavioral-vs-profile">行為變數與畫像變數</h3>
+<p>描述顧客可以用兩類變數。行為變數描述顧客做了什麼，包括最近購買時間、購買頻率、消費金額、購買過的品類、購買商品的多樣性、退貨情況和對摺扣的依賴程度。畫像變數描述顧客是誰，或在哪裡可以觸達他們，包括年齡、收入、家庭構成、地理位置、會員等級和管道偏好。</p>
+<p>先按行為劃分群體。要預測一個人下次會買什麼，「30 多歲的男性」或「高收入者」這類標籤遠不如他實際買過什麼有用。分組之後再引入畫像變數，用來描述各個群體，並選擇在哪裡、以什麼方式觸達他們。</p>
+</section>
+</section>
+<section id="sec-method-cheat-sheet" class="level2">
+<h2 class="anchored" data-anchor-id="sec-method-cheat-sheet">顧客分群方法</h2>
+<p><a href="#tbl-method-cheat-sheet" class="quarto-xref">表&nbsp;<span>1</span></a> 列出了本章介紹的三種方法，以及每種方法回答的問題、需要的輸入和得到的輸出。使用這張表時，先明確自己的問題，再找到與之對應的一行。</p>
+<div id="tbl-method-cheat-sheet" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-method-cheat-sheet-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;1: 按各自回答的問題列出的細分方法。
+</figcaption>
+<div aria-describedby="tbl-method-cheat-sheet-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">問題</th>
+<th style="text-align: left;">方法</th>
+<th style="text-align: left;">輸入</th>
+<th style="text-align: left;">輸出</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">哪些顧客現在值得更多關注？</td>
+<td style="text-align: left;">十分位 / RFM</td>
+<td style="text-align: left;">交易紀錄</td>
+<td style="text-align: left;">價值層級或 R/F/M 得分</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">價值層級之外還存在哪些行為模式？</td>
+<td style="text-align: left;">K-Means</td>
+<td style="text-align: left;">數值型行為特徵</td>
+<td style="text-align: left;">行為群組標籤</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">顧客實際購買的是什麼？</td>
+<td style="text-align: left;">基於嵌入向量的聚類</td>
+<td style="text-align: left;">由產品描述構成的顧客文件</td>
+<td style="text-align: left;">帶關鍵詞指紋的基於含義的群組</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>表中三行並非同一流程的三個階段。後面的方法並不是將前面得到的群體再細分，而是回答另一個問題，有時連資料也不同。先選足以改變決策的最簡單的方法。只有當前方法把兩位你會區別對待的顧客分到了一組，才需要考慮下一行。</p>
+</section>
+<section id="sec-value-tiers" class="level2">
+<h2 class="anchored" data-anchor-id="sec-value-tiers">價值層級：十分位與 RFM</h2>
+<p>最快的細分方法是給顧客排名。十分位分析按顧客貢獻的營收從高到低排序，再把顧客分成人數相等的十組。D1 是排名前 10% 的顧客，D10 是排名後 10% 的顧客。</p>
+<div id="fig-decile-distribution" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="顧客價值集中在最高的幾個十分位，排名前 20% 的顧客貢獻了超過一半的營收。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-decile-distribution-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part4/sec4.1/decile_distribution.png" class="fig-lg img-fluid figure-img" alt="顧客價值集中在最高的幾個十分位，排名前 20% 的顧客貢獻了超過一半的營收。">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-decile-distribution-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+圖&nbsp;1: 典型的顧客價值十分位分佈。
+</figcaption>
+</figure>
+</div>
+<p><a href="#fig-decile-distribution" class="quarto-xref">圖&nbsp;<span>1</span></a> 展示了食品雜貨資料的結果。左圖中，每根柱子代表一個十分位組，柱高是該組佔總營收的比例。和通常的情況一樣，營收集中在排名靠前的顧客身上：D1 和 D2 合計貢獻了 53% 的營收。右圖用累積曲線展示了同樣的集中程度。</p>
+<p>十分位能告訴你顧客價值集中在哪裡。如果你要決定給每位顧客多少關注，這就是你需要的資訊。但它無法解釋顧客為什麼不同，也無法告訴你哪種資訊會有效。</p>
+<p>RFM 在價值的基礎上又考慮了顧客參與度。它用到三個變數（<a href="#tbl-rfm-variables" class="quarto-xref">表&nbsp;<span>2</span></a>）。直復行銷團隊本來就習慣這樣描述顧客，例如「已休眠的高消費顧客」或「新來的高頻買家」。</p>
+<div id="tbl-rfm-variables" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-rfm-variables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;2: RFM 變數及其解釋。
+</figcaption>
+<div aria-describedby="tbl-rfm-variables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>變數</th>
+<th>定義</th>
+<th>理想方向</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>最近購買時間（R）</td>
+<td>距顧客上次購買的天數</td>
+<td>越低越好</td>
+</tr>
+<tr class="even">
+<td>購買頻率（F）</td>
+<td>觀察期內的購買次數</td>
+<td>越高越好</td>
+</tr>
+<tr class="odd">
+<td>消費金額（M）</td>
+<td>觀察期內的總消費</td>
+<td>越高越好</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>評分分兩步。先針對三個變數分別將顧客等分為五組，各組從 1 到 5 打分。然後把三個分陣列合起來。這樣，同為高消費顧客，昨天剛買過的人就能和一年沒買過的人區分開來。三個分數各有五種取值，共有 <span class="math inline">\(5 \times 5 \times 5 = 125\)</span> 種組合。將行銷策略相同的組合歸為一組。<a href="sec4.2-clv-modeling.html">CLV 一章</a>使用的 PyMC-Marketing 庫只需呼叫一次 <code>rfm_segments()</code> 就能完成評分。</p>
+<p>十分位和 RFM 衡量的是顧客買了多少、最近何時買過，無法描述顧客是怎樣購物的。兩個 RFM 得分相同的顧客可能有截然不同的行為。一個跨多個品類購買全價商品，另一個只買某一品類的打折商品。</p>
+</section>
+<section id="sec-kmeans" class="level2">
+<h2 class="anchored" data-anchor-id="sec-kmeans">用 K-Means 依行為分群</h2>
+<p>要把這兩位顧客區分開，就要描述他們是怎樣購物的。K-Means 是一種經典的聚類演算法，至今仍很適合這項任務。</p>
+<p>整個過程分三步：選擇變數、處理變數、選擇 K 值。</p>
+<p>第一步是選擇變數。可以先選 6 到 10 個行為變數。除了最近購買時間、購買頻率和消費金額，還可以加入平均訂單金額、購物籃大小、購買品類的廣度、折扣佔比和退貨率。</p>
+<p>接下來處理這些變數。用 StandardScaler 做標準化，避免消費金額主導聚類結果。</p>
+<p>對於偏態變數，單做標準化還不夠。消費金額、購買頻率、最近購買時間和購物籃大小都嚴重右偏，即少數顧客的取值特別大。StandardScaler 只做中心化和縮放，長尾仍然存在。將這些變數直接交給 K-Means，演算法最先區分的就是高消費和低消費顧客，結果基本上又回到了價值分層。</p>
+<p>因此，應先對偏態變數應用 <code>log1p</code>，再做標準化。一個簡單的經驗法則是對偏度超過約 1 的變數做對數變換。對數變換壓縮長尾，這樣聚類區分的就是顧客的購買模式，而不只是消費水平。在食品雜貨資料上，省略對數變換會讓 K-Means 得到三個價值層級。加入對數變換後，則得到五個規模較為均衡的行為群體。</p>
+<p>最後選擇 K 值。這既要參考診斷結果，也要依靠團隊的判斷。肘部法（<a href="#fig-elbow" class="quarto-xref">圖&nbsp;<span>2</span></a>）可以縮小範圍，但很少能給出一個明確的數值。在顧客資料上，最明顯的拐點常出現在 K=3，而此時得到的只是十分位和 RFM 已經揭示的價值層級。因此，可以試試從 4 到 8 的 K 值。然後把結果拿給行銷團隊看，問他們會不會對每個群體採取不同的行動。選擇一個能得到肯定回答的 K 值。</p>
+<div id="fig-elbow" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="簇內變異在大約五個簇之前迅速下降，之後隨著簇的增加改善得更為平緩。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-elbow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part4/sec4.1/elbow.png" class="fig-md img-fluid figure-img" alt="簇內變異在大約五個簇之前迅速下降，之後隨著簇的增加改善得更為平緩。">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-elbow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+圖&nbsp;2: 用於選擇 K 的肘部圖。
+</figcaption>
+</figure>
+</div>
+<p>在食品雜貨資料上，我們選擇了 K=5（<a href="#fig-elbow" class="quarto-xref">圖&nbsp;<span>2</span></a> 中的虛線）。此時，各群體在購買模式和消費金額上均有差異。<a href="#fig-kmeans-heatmap" class="quarto-xref">圖&nbsp;<span>3</span></a> 展示了各群體的畫像。每行代表一個群體，每列代表一個行為變數，單元格中的數值是該變數在群體內的均值。顏色表示這個均值與全體顧客均值的比較結果：綠色代表高於總體均值，紅色代表低於總體均值。例如，群體 2 距上次購買已有 16.9 週，遠高於其他群體。這些家庭已經約四個月沒有購物了。</p>
+<div id="fig-kmeans-heatmap" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="五個 K-Means 群組在九個行為特徵上的熱力圖，按相對總體均值的 z 分數著色，每個單元格中印有群組均值。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-kmeans-heatmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part4/sec4.1/segment_heatmap.png" class="fig-lg img-fluid figure-img" alt="五個 K-Means 群組在九個行為特徵上的熱力圖，按相對總體均值的 z 分數著色，每個單元格中印有群組均值。">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-kmeans-heatmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+圖&nbsp;3: 食品雜貨資料上的 K-Means 群組畫像。
+</figcaption>
+</figure>
+</div>
+<p>熱力圖給出了數值。給每個群體命名並決定採取什麼行動，是分析師的工作，配套 Notebook 把這一步留給了你。<a href="#tbl-kmeans-segments" class="quarto-xref">表&nbsp;<span>3</span></a> 展示了我們的解讀。各群體的佔比和畫像資料來自 Notebook。消費金額、到店次數和購買涉及的商品部門數，都是先按戶統計兩年合計值，再取群體內的平均值。群體名稱和相應行動則是我們的判斷。</p>
+<div id="tbl-kmeans-segments" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-kmeans-segments-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;3: 配套 Notebook 得出的食品雜貨資料上的 K=5 群組。
+</figcaption>
+<div aria-describedby="tbl-kmeans-segments-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">群組</th>
+<th style="text-align: right;">佔比</th>
+<th style="text-align: left;">畫像</th>
+<th style="text-align: left;">行動</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">重度忠誠顧客</td>
+<td style="text-align: right;">25%</td>
+<td style="text-align: left;">消費 $7,300，到店 209 次，17 個部門</td>
+<td style="text-align: left;">VIP 留存</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">高頻小籃顧客</td>
+<td style="text-align: right;">23%</td>
+<td style="text-align: left;">消費 $3,228，到店 157 次，訂單 $24</td>
+<td style="text-align: left;">做大購物籃</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">偶發大籃顧客</td>
+<td style="text-align: right;">22%</td>
+<td style="text-align: left;">消費 $1,938，到店 56 次，訂單 $38</td>
+<td style="text-align: left;">低成本培育</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">折扣傾向顧客</td>
+<td style="text-align: right;">19%</td>
+<td style="text-align: left;">消費 $1,087，折扣佔比 19%，品類範圍窄</td>
+<td style="text-align: left;">僅在有利潤率護欄時提供優惠</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">休眠顧客</td>
+<td style="text-align: right;">11%</td>
+<td style="text-align: left;">消費 $334，上次購買在 17 週前</td>
+<td style="text-align: left;">做一次低成本再啟用，然後停止</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>可以逐行讀這張表。例如，休眠顧客（<a href="#fig-kmeans-heatmap" class="quarto-xref">圖&nbsp;<span>3</span></a> 中的群體 2）佔全部家庭的 11%。這些家庭兩年間平均消費 $334，上一次購買平均是在 17 週前。因此，我們只提供一次低成本優惠嘗試喚回他們，之後便停止。重度忠誠顧客和休眠顧客正是「業務背景」中優惠券例子裡的兩類家庭。</p>
+<p>群體名稱只是簡短的標籤。行銷團隊據以開展工作的是畫像和行動這兩列。在本章稍後檢查細分結果能否指導行動時，可以把這張表拿給團隊看。</p>
+</section>
+<section id="sec-embedding" class="level2">
+<h2 class="anchored" data-anchor-id="sec-embedding">用嵌入向量依購買商品分群</h2>
+<p>數值變數描述顧客怎樣購物，卻沒有說明他們買什麼。決定如何開展品類行銷、如何交叉銷售或採用哪種廣告創意時，相關資訊就在商品本身，因此需要商品描述文字。</p>
+<p>這種方法用於探索。它能找出對同類商品感興趣的顧客，與行為細分相互補充。這是另一種做法，並非 K-Means 之後的下一步。這裡用到的資料也不同，是「所需資料」一節介紹的 UCI Online Retail II。</p>
+<p>這個方法分三步。</p>
+<p>首先，將每位顧客的購買歷史視為文字。把顧客買過的各件商品的描述拼接成一個字串，我們稱之為顧客文件。例如：</p>
+<p><code>red retrospot cake stand, party bunting, paper cups, birthday candles, cake cases</code></p>
+<p>然後，用嵌入模型將每份顧客文件轉換成一個稠密向量。在這個嵌入空間中，含義相近的文字彼此靠近。例如，生日蠟燭和派對餐盤相距較近，而古董茶壺離這兩者都很遠。</p>
+<p>最後，對這些向量做聚類。得到的群體反映顧客買什麼，而非花多少錢。按數值變數劃分，例子中的顧客屬於高頻、高消費群體；按嵌入向量劃分，這位顧客則與其他購買派對用品的人相近。</p>
+<p>下面的程式碼建立顧客文件。它按顧客和商品對交易記錄分組，為每位顧客保留貢獻營收最高的 20 種商品：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># df: one row per purchased item</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>product_revenue <span class="op">=</span> (</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    df.groupby([<span class="st">"CustomerID"</span>, <span class="st">"Description"</span>], as_index<span class="op">=</span><span class="va">False</span>)[<span class="st">"Revenue"</span>].<span class="bu">sum</span>()</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    .sort_values(<span class="st">"Revenue"</span>, ascending<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>top_products <span class="op">=</span> product_revenue.groupby(<span class="st">"CustomerID"</span>).head(<span class="dv">20</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># One comma-separated string of product names per customer</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>customer_docs <span class="op">=</span> top_products.groupby(<span class="st">"CustomerID"</span>)[<span class="st">"Description"</span>].agg(<span class="st">", "</span>.join)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<p>這一步有三個選擇比選哪種嵌入模型更重要。只保留每位顧客的主要商品，無須用上全部購買歷史。過濾掉「郵費」這類在每個群體都會出現的通用專案。另外，給單筆高價購買的權重設定上限。</p>
+<p>BERTopic 只需呼叫一次就能完成餘下步驟。首先，在本機執行的句子嵌入模型將每份文件轉換為向量。隨後，BERTopic 對向量做聚類，並提取最能體現各個簇特徵的關鍵詞。BERTopic 將每個簇稱為一個主題。如果某位顧客與所有主題都不太相符，聚類演算法 HDBSCAN 就不為其分配主題。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> bertopic <span class="im">import</span> BERTopic</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sentence_transformers <span class="im">import</span> SentenceTransformer</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>docs <span class="op">=</span> customer_docs.tolist()</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>embedding_model <span class="op">=</span> SentenceTransformer(<span class="st">"all-MiniLM-L6-v2"</span>)   <span class="co"># runs locally</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>embeddings <span class="op">=</span> embedding_model.encode(docs)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>topic_model <span class="op">=</span> BERTopic(embedding_model<span class="op">=</span>embedding_model)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>topics, probs <span class="op">=</span> topic_model.fit_transform(docs, embeddings<span class="op">=</span>embeddings)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="fig-umap-clusters" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="顧客文件嵌入向量的 UMAP 投影，每個點是一位顧客，顏色表示 BERTopic 發現的群組。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-umap-clusters-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part4/sec4.1/umap_clusters.png" class="fig-lg img-fluid figure-img" alt="顧客文件嵌入向量的 UMAP 投影，每個點是一位顧客，顏色表示 BERTopic 發現的群組。">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-umap-clusters-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+圖&nbsp;4: 嵌入空間中的顧客文件。
+</figcaption>
+</figure>
+</div>
+<p><a href="#fig-umap-clusters" class="quarto-xref">圖&nbsp;<span>4</span></a> 展示了結果。每個點代表一位顧客，顏色表示顧客所屬的主題。文件相似的顧客彼此靠近。淺灰色的點是 HDBSCAN 未分配主題的顧客。</p>
+<p>BERTopic 找到了七個主題。<a href="#fig-bertopic-barchart" class="quarto-xref">圖&nbsp;<span>5</span></a> 展示了每個主題最有代表性的關鍵詞。主題 0 範圍較廣，涵蓋裝飾品、蠟燭和花環。其餘六個是小眾主題，從關鍵詞就可以直接看出各自的內容，例如派對蠟燭和燈籠、巧克力色圓點圖案的蛋糕用具、毛氈手工套件，以及航空旅行包。</p>
+<div id="fig-bertopic-barchart" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="來自產品描述嵌入向量的七個主題的頭部區分性關鍵詞，每個主題一張小型條形圖。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-bertopic-barchart-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part4/sec4.1/bertopic_barchart.png" class="fig-lg img-fluid figure-img" alt="來自產品描述嵌入向量的七個主題的頭部區分性關鍵詞，每個主題一張小型條形圖。">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bertopic-barchart-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+圖&nbsp;5: 每個主題的頭部區分性關鍵詞。
+</figcaption>
+</figure>
+</div>
+<p>關鍵詞沒有說明每個主題各有多少顧客，而這恰恰是分析這份商品目錄時最主要的發現。將 HDBSCAN 未分配的顧客分別歸入距離最近的主題後，大主題（裝飾品、蠟燭和花環）涵蓋了 92% 的顧客。其餘六個小眾主題合計約佔 8%。</p>
+<p>還可以把大主題進一步拆成較小的群體，配套 Notebook 用 K-Means 演示了這種做法。不過，按商品劃分的群體隨時間變化，並不穩定。Notebook 按日期將資料分成兩半，再分別分組。調整蘭德指數（ARI）衡量對同一批顧客做兩次分組的結果有多一致：1 表示完全一致，0 表示與隨機分組相當。按商品分組的 ARI 接近零。對同一批顧客的 RFM 值做 K-Means 聚類，ARI 約為 0.14。因此，應把商品細分視為探索，用來了解目錄中的哪些商品賣給了哪些人。CRM 中的 <code>segment_id</code> 仍應採用行為細分結果。</p>
+<p>你也可以請大語言模型（LLM）給各群體命名，配套 Notebook 也演示了這種做法。解讀結果時要謹慎。只要給 LLM 一個簇，讓它起個名字並勾勒顧客畫像，即使這個簇是隨機分出來的，它也能寫出一段流暢、令人信服的描述。有兩種防範辦法：</p>
+<ul>
+<li>先讀頭部關鍵詞，再看 LLM 的描述。如果你自己看不出清晰的主題，那這個名稱就沒有資料支撐。</li>
+<li>拿名稱去行銷團隊那裡檢驗。如果兩個群組會收到同一個行銷活動，那麼對這項決策來說，把它們分開幾乎沒有價值。</li>
+</ul>
+</section>
+<section id="sec-segment-validation" class="level2">
+<h2 class="anchored" data-anchor-id="sec-segment-validation">如何驗證分群？</h2>
+<p>按這個順序檢查三件事：可行動性、穩定性和規模。</p>
+<p>首先檢查能否據此採取行動。這項檢查最重要。把各群體的畫像拿給行銷團隊看。對每一對群體，都問問團隊會不會使用不同的資訊、管道、優惠或觸達頻率。如果不會，那麼無論聚類指標多好，細分結果也無法指導行動。常見原因是某個群體的各項指標都處於平均水平。可以將它與相近的群體合併，也可以重新考慮變數的選擇。</p>
+<p>第二項是穩定性。只有當分組在一段時間內能保持穩定，細分才有用。可以分別用兩個互不重疊的時段來分組，看看大多數顧客是否仍分在相同的群體。調整蘭德指數（ARI）可以量化這種一致性。</p>
+<p>在食品雜貨資料上，配套 Notebook 做了一個較簡單的檢查。它比較的是顧客價值排名，而不是 K-Means 的分組。它在第一年和第二年分別按營收把家庭分成五組，再逐戶跟蹤組別的變化（<a href="#fig-migration-matrix" class="quarto-xref">圖&nbsp;<span>6</span></a>）。</p>
+<div id="fig-migration-matrix" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="兩年之間營收五分位的遷移矩陣，最高組中 70% 和最低組中 61% 的顧客保持不變。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-migration-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part4/sec4.1/migration_matrix.png" class="fig-md img-fluid figure-img" alt="兩年之間營收五分位的遷移矩陣，最高組中 70% 和最低組中 61% 的顧客保持不變。">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-migration-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+圖&nbsp;6: 營收五分位從第一年到第二年的遷移。
+</figcaption>
+</figure>
+</div>
+<p>可以逐行讀這張圖。每行代表第一年的一個營收組別，每列代表第二年的一個營收組別。每兩個十分位組合為一組，因此 D1-D2 是按營收排名前 20% 的家庭。對角線表示留在原組的家庭佔比。最高組有 70% 的家庭留在原組，最低組有 61%，中間三組只有約 40%。因此，排名居中的家庭更有可能轉到其他組，而不是留在原組。面向這部分顧客設計行銷活動時，需要考慮這種變化。</p>
+<p>這張圖展示的是價值排名的穩定性。要判斷五個 K-Means 群體是否穩定，需要在另一個時段再次擬合 K-Means 並比較分組，再用 <code>segment_id</code> 開展行銷活動。</p>
+<p>第三項是規模。每個群體都要大到值得採取行動，但沒有通用的最低門檻。對於覆蓋較廣的定向行銷，一個群體往往要佔顧客總數的 10% 左右。高價值的小眾群體可以有意作為例外。</p>
+</section>
+<section id="sec-segment-id" class="level2">
+<h2 class="anchored" data-anchor-id="sec-segment-id">輸出：供 CRM 使用的 segment_id</h2>
+<p>顧客分群專案應當產出團隊能直接用於行銷活動的結果。交付內容是一項能直接接入 CRM 和廣告平臺的 <code>segment_id</code>，以及每個群體的一份簡報，說明他們是誰、為什麼值得關注，以及團隊應當採取什麼行動。</p>
+<p>最終交付的檔案中，每位顧客佔一行。配套 Notebook 將 2,500 行寫入 <code>segment_assignments.csv</code>，<a href="#tbl-segment-export" class="quarto-xref">表&nbsp;<span>4</span></a> 展示了前三行。CLV 一章透過關聯這個檔案，估算每個群體的價值。</p>
+<div id="tbl-segment-export" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-segment-export-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;4: CRM 匯出檔案的前幾行，群組名稱來自 <a href="#tbl-kmeans-segments" class="quarto-xref">表&nbsp;<span>3</span></a>。
+</figcaption>
+<div aria-describedby="tbl-segment-export-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: right;">household_key</th>
+<th style="text-align: left;">decile</th>
+<th style="text-align: right;">km_segment</th>
+<th style="text-align: left;">Segment</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">D3</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">高頻小籃顧客</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">D6</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">偶發大籃顧客</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">D5</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">折扣傾向顧客</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>將各群體的簡報與檔案放在一起，並對檔案做版本管理。如果顧客的群體歸屬在兩次行銷活動之間悄然改變，效果還不如不做細分。</p>
+<p>細分揭示的是顧客之間的差異，無法說明哪條行銷資訊對某個群體有效。選定介入措施後，就要測試其效果。<a href="../part3/sec3.2-ab-testing.html">A/B 測試設計</a>中的方法同樣適用於針對某個群體的行銷活動。</p>
+</section>
+<section id="key-takeaways" class="level2">
+<h2 class="anchored" data-anchor-id="key-takeaways">要點</h2>
+<ul>
+<li>根據要輔助的決策選擇細分方法。十分位和 RFM 給顧客價值排序，K-Means 識別行為群體，嵌入向量反映顧客買什麼。後面的方法回答不同的問題，並非將前面得到的群體進一步細分。</li>
+<li>從行為出發建立群組，先驗證可行動性，再驗證穩定性和規模。如果兩個群組會收到同一個行銷活動，就把它們合併。</li>
+<li>LLM 會為任何簇生成一個有說服力的名稱，包括隨機的簇，所以在信任標籤之前先自己讀一讀頭部關鍵詞。</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+(() => {
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const container = target.closest(".book-table-scroll");
+      if (container.scrollWidth > container.clientWidth) {
+        container.tabIndex = 0;
+      } else {
+        container.removeAttribute("tabindex");
+      }
+    }
+  });
+
+  for (const table of document.querySelectorAll("main table")) {
+    const container = document.createElement("div");
+    container.className = "book-table-scroll";
+    table.before(container);
+    container.append(table);
+    observer.observe(container);
+    observer.observe(table);
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切換深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切換深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已複製");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已複製");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/marketing-science-in-python\.com\/zh-hant\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滾動的程式碼","output":"可滾動的輸出"};
+  </script>
+<nav class="page-navigation" aria-label="頁面">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/_part4.html" class="pagination-link" aria-label="第 4 部分：顧客分析">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">第 4 部分：顧客分析</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/sec4.2-clv-modeling.html" class="pagination-link" aria-label="4.2 顧客終身價值建模">
+        <span class="nav-page-text"><span class="chapter-title">4.2 顧客終身價值建模</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ko" xml:lang="ko"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="A/B 테스트가 불가능할 때 회귀불연속, 이중차분, 합성 통제법 중 상황에 맞는 준실험 설계를 선택하는 방법을 다룹니다.">
+
+<title>파이썬으로 분석하는 준실험 – Marketing Science in Python</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part3/sec3.4-causal-impact.html" rel="next">
+<link href="../part3/sec3.2-ab-testing.html" rel="prev">
+<link href="../assets/favicon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-d76a553f09786a26d738496c1ed3fc3c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "일치 없음",
+    "search-matching-documents-text": "일치된 문서",
+    "search-copy-link-title": "검색 링크 복사",
+    "search-hide-matches-text": "추가 검색 결과 숨기기",
+    "search-more-match-text": "추가 검색결과",
+    "search-more-matches-text": "추가 검색결과",
+    "search-clear-button-title": "제거",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "취소",
+    "search-submit-button-title": "검색",
+    "search-label": "검색"
+  }
+}</script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-YY0LCGYER5"></script>
+
+<script type="text/javascript">
+
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-YY0LCGYER5', { 'anonymize_ip': true});
+</script>
+
+
+<link rel="stylesheet" href="../custom.css">
+<meta property="og:title" content="파이썬으로 분석하는 준실험">
+<meta property="og:description" content="A/B 테스트가 불가능할 때 회귀불연속, 이중차분, 합성 통제법 중 상황에 맞는 준실험 설계를 선택하는 방법을 다룹니다.">
+<meta property="og:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
+<meta property="og:site_name" content="Marketing Science in Python">
+<meta property="og:image:alt" content="추상적인 데이터 흐름이 기하학적 네트워크로 모이는 표지">
+<meta name="twitter:title" content="파이썬으로 분석하는 준실험">
+<meta name="twitter:description" content="A/B 테스트가 불가능할 때 회귀불연속, 이중차분, 합성 통제법 중 상황에 맞는 준실험 설계를 선택하는 방법을 다룹니다.">
+<meta name="twitter:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
+<meta name="twitter:image:alt" content="추상적인 데이터 흐름이 기하학적 네트워크로 모이는 표지">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://marketing-science-in-python.com/ko/part3/sec3.3-quasi-experiments.html">
+<!-- msbook-i18n-head:start -->
+<link rel="stylesheet" href="../../assets/language-switch.css">
+<link rel="alternate" hreflang="en" href="https://marketing-science-in-python.com/part3/sec3.3-quasi-experiments.html">
+<link rel="alternate" hreflang="ja" href="https://marketing-science-in-python.com/ja/part3/sec3.3-quasi-experiments.html">
+<link rel="alternate" hreflang="fr" href="https://marketing-science-in-python.com/fr/part3/sec3.3-quasi-experiments.html">
+<link rel="alternate" hreflang="de" href="https://marketing-science-in-python.com/de/part3/sec3.3-quasi-experiments.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://marketing-science-in-python.com/zh/part3/sec3.3-quasi-experiments.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://marketing-science-in-python.com/zh-hant/part3/sec3.3-quasi-experiments.html">
+<link rel="alternate" hreflang="ko" href="https://marketing-science-in-python.com/ko/part3/sec3.3-quasi-experiments.html">
+<link rel="alternate" hreflang="es" href="https://marketing-science-in-python.com/es/part3/sec3.3-quasi-experiments.html">
+<link rel="alternate" hreflang="pt-BR" href="https://marketing-science-in-python.com/pt-br/part3/sec3.3-quasi-experiments.html">
+<link rel="alternate" hreflang="x-default" href="https://marketing-science-in-python.com/part3/sec3.3-quasi-experiments.html">
+<!-- msbook-i18n-head:end -->
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="도구 모음">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="사이드바 전환" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="사이트 이동 경로"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part3/_part3.html">3부. 마케팅을 위한 인과추론</a></li><li class="breadcrumb-item"><a href="../part3/sec3.3-quasi-experiments.html"><span class="chapter-title">3.3 준실험</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <!-- msbook-language-switch-mobile:start -->
+<details class="msbook-language-switch-mobile"><summary aria-label="언어 변경" title="언어 변경"><i class="bi bi-globe2" aria-hidden="true"></i></summary><ul><li><a lang="en" hreflang="en" href="../../part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><span lang="ko" aria-current="page">한국어</span></li><li><a lang="es" hreflang="es" href="../../es/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">Español</a></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
+<!-- msbook-language-switch-mobile:end -->
+<button type="button" class="btn quarto-search-button" aria-label="검색" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="웹사이트">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Marketing Science in Python</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <a href="https://github.com/takechanman1228/marketing-science-in-python" title="소스 코드" class="quarto-navigation-tool px-1" aria-label="소스 코드"><i class="bi bi-github"></i></a>
+    <div class="dropdown">
+      <a href="" title="Share" id="quarto-navigation-tool-dropdown-0" class="quarto-navigation-tool dropdown-toggle px-1" data-bs-toggle="dropdown" aria-expanded="false" role="link" aria-label="Share"><i class="bi bi-share"></i></a>
+      <ul class="dropdown-menu" aria-labelledby="quarto-navigation-tool-dropdown-0">
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://twitter.com/intent/tweet?url=|url|">
+              <i class="bi bi-twitter pe-1"></i>
+            Twitter
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://www.linkedin.com/sharing/share-offsite/?url=|url|">
+              <i class="bi bi-linkedin pe-1"></i>
+            LinkedIn
+            </a>
+          </li>
+      </ul>
+    </div>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="다크 모드 전환" aria-label="다크 모드 전환"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="검색"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">머리말</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part1/_part1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">1부. 소개</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true" aria-label="토글 섹션: 1부. 소개">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/sec1.1-what-is-marketing-science.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 마케팅 과학이란?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/sec1.2-data-landscape.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.2 마케팅 데이터 이해하기</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part2/_part2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">2부. 더 나은 결정을 위한 분석</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true" aria-label="토글 섹션: 2부. 더 나은 결정을 위한 분석">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.1-right-question.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 올바른 질문 설정하기</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.2-kpi-design.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.2 진단을 위한 KPI 설계</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/sec2.3-storytelling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.3 데이터로 이야기 만들기</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part3/_part3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">3부. 마케팅을 위한 인과추론</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true" aria-label="토글 섹션: 3부. 마케팅을 위한 인과추론">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.1-thinking-causally.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 인과적으로 생각하기</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.2-ab-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.2 A/B 테스트 설계</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.3-quasi-experiments.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">3.3 준실험</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.4-causal-impact.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4 시계열로 추정하는 인과 효과</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.5-meta-learners.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.5 처치 효과를 추정하는 메타 학습기</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/sec3.6-uplift-modeling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.6 타기팅을 위한 업리프트 모델링</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part4/_part4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">4부. 고객 분석</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true" aria-label="토글 섹션: 4부. 고객 분석">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/sec4.1-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 고객 세분화</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/sec4.2-clv-modeling.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.2 고객 생애 가치 모델링</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part5/_part5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">5부. 커머스 분석</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true" aria-label="토글 섹션: 5부. 커머스 분석">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 가격 탄력성과 가격 결정</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.2-assortment-optimization.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.2 상품 구색 최적화</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/sec5.3-sales-forecasting.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.3 매출 예측과 시나리오 계획</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../part6/_part6.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">6부. 미디어 투자와 최적화</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true" aria-label="토글 섹션: 6부. 미디어 투자와 최적화">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.1-media-measurement-problem.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 미디어 측정 문제</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.2-mmm-fundamentals.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.2 MMM 구축과 최적화</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.3-incrementality-experiments.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.3 증분 효과 실험</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part6/sec6.4-mmm-calibration.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.4 실험으로 MMM 보정하기</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/further-reading.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">참고 문헌과 더 읽을거리</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/notebooks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">노트북과 코드</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../marketing-analytics-in-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">파이썬으로 하는 마케팅 분석</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<!-- msbook-language-switch:start -->
+<details class="msbook-language-switch"><summary aria-label="언어 변경" title="언어 변경"><i class="bi bi-globe2" aria-hidden="true"></i></summary><ul><li><a lang="en" hreflang="en" href="../../part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><span lang="ko" aria-current="page">한국어</span></li><li><a lang="es" hreflang="es" href="../../es/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">Español</a></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part3/sec3.3-quasi-experiments.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
+<!-- msbook-language-switch:end -->
+
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">목차</h2>
+   
+  <ul>
+  <li><a href="#which-design-fits-your-situation" id="toc-which-design-fits-your-situation" class="nav-link active" data-scroll-target="#which-design-fits-your-situation">상황에 맞는 설계 고르기</a></li>
+  <li><a href="#regression-discontinuity-rdd" id="toc-regression-discontinuity-rdd" class="nav-link" data-scroll-target="#regression-discontinuity-rdd">회귀불연속 설계(RDD)</a>
+  <ul class="collapse">
+  <li><a href="#when-rdd-doesnt-work" id="toc-when-rdd-doesnt-work" class="nav-link" data-scroll-target="#when-rdd-doesnt-work">RDD가 통하지 않을 때</a></li>
+  </ul></li>
+  <li><a href="#difference-in-differences-did" id="toc-difference-in-differences-did" class="nav-link" data-scroll-target="#difference-in-differences-did">이중차분(DiD)</a>
+  <ul class="collapse">
+  <li><a href="#the-parallel-trends-assumption" id="toc-the-parallel-trends-assumption" class="nav-link" data-scroll-target="#the-parallel-trends-assumption">평행 추세 가정</a></li>
+  <li><a href="#when-did-doesnt-work" id="toc-when-did-doesnt-work" class="nav-link" data-scroll-target="#when-did-doesnt-work">DiD가 통하지 않을 때</a></li>
+  <li><a href="#estimating-did-with-a-regression" id="toc-estimating-did-with-a-regression" class="nav-link" data-scroll-target="#estimating-did-with-a-regression">회귀로 DiD 추정하기</a></li>
+  </ul></li>
+  <li><a href="#synthetic-control" id="toc-synthetic-control" class="nav-link" data-scroll-target="#synthetic-control">합성 통제법</a>
+  <ul class="collapse">
+  <li><a href="#when-synthetic-control-doesnt-work" id="toc-when-synthetic-control-doesnt-work" class="nav-link" data-scroll-target="#when-synthetic-control-doesnt-work">합성 통제법이 통하지 않을 때</a></li>
+  </ul></li>
+  <li><a href="#when-there-is-no-control-group" id="toc-when-there-is-no-control-group" class="nav-link" data-scroll-target="#when-there-is-no-control-group">대조군이 없을 때</a></li>
+  <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">핵심 정리</a></li>
+  </ul>
+<div class="quarto-code-links"><h2>코드 링크</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part3-causal-inference/sec3.3_quasi_experiments.ipynb"><i class="bi bi-github"></i>sec3.3_quasi_experiments.ipynb</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="사이트 이동 경로"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part3/_part3.html">3부. 마케팅을 위한 인과추론</a></li><li class="breadcrumb-item"><a href="../part3/sec3.3-quasi-experiments.html"><span class="chapter-title">3.3 준실험</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-quasi-experiments" class="quarto-section-identifier"><span class="chapter-title">3.3 준실험</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="translation-notice">
+<p><strong>한국어판 안내</strong><br>
+이 페이지는 <em>Marketing Science in Python</em> 영어판의 AI 번역입니다. 내용에 차이가 있으면 영어 원문을 기준으로 삼으세요. 코드, 노트북, 그림 속 텍스트는 영어로 제공됩니다. <a href="../../part3/sec3.3-quasi-experiments.html" class="translation-source-link">영어판 읽기</a></p>
+</div>
+<p>A/B 테스트는 인과관계를 측정하는 데 가장 신뢰할 수 있는 기준입니다. 처치 대상을 무작위로 정하면 대조군을 통해 처치가 없었을 때 어떤 일이 일어났을지 알 수 있습니다. 하지만 언제나 실행할 수 있는 것은 아닙니다. <a href="../part3/sec3.1-thinking-causally.html#limitations-of-ab-testing">3.1절</a>에서는 A/B 테스트가 어려운 이유를 다뤘습니다.</p>
+<p>무작위 배정이 불가능하면 준실험을 사용합니다. 준실험은 무작위 배정 없이 인과관계를 추정합니다. 적용 기준값, 일부 단위가 빠진 도입, 출시 날짜처럼 업무 과정에서 생겨난 비교를 활용합니다. 무작위 배정 없이 도입했다고 언제나 적절한 대안이 생기는 것은 아닙니다. 가정을 뒷받침할 수 있는 비교가 남아 있어야 합니다. 이 장에서는 설계마다 어떤 가정을 뒷받침해야 하는지 설명합니다.</p>
+<p>이 장에서는 회귀불연속 설계(RDD), 이중차분(DiD), 합성 통제법의 세 가지를 다룹니다. 세 설계 모두 비교할 비처치 단위가 필요합니다. 처치를 받지 않은 매장들로 대조군을 삼거나 여러 매장을 결합해 대조군을 합성합니다. 네 번째 설계인 CausalImpact는 처치를 받지 않은 단위가 하나도 없을 때 쓰며 <a href="sec3.4-causal-impact.html">3.4절</a>에서 다룹니다.</p>
+<p><strong>함께 볼 노트북.</strong> <code>sec3.3_quasi_experiments.ipynb</code>에서는 <code>statsmodels</code>와 <code>scipy</code>를 사용해 합성 데이터로 RDD, DiD(표, 회귀, 사전 추세 확인), 합성 통제법을 실습합니다.<br>
+<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part3-causal-inference/sec3.3_quasi_experiments.ipynb">GitHub에서 보기</a></p>
+<section id="which-design-fits-your-situation" class="level2">
+<h2 class="anchored" data-anchor-id="which-design-fits-your-situation">상황에 맞는 설계 고르기</h2>
+<p>설계 이름만으로는 어느 것이 적합한지 알기 어렵습니다. 한 사례에서 네 설계를 비교하겠습니다. 매장 100곳을 운영하는 소매업체가 매장에 새 진열대를 도입했고, 진열대가 상품군 매출에 어떤 영향을 줬는지 알고 싶어 합니다.</p>
+<p>첫 질문은 언제나 같습니다. 진열대를 무작위로 배정했나요? 그렇다면 도입하지 않은 매장이 대조군이 되며 <a href="sec3.2-ab-testing.html">3.2절</a>의 방법을 적용합니다. 무작위로 배정하지 않았다면 배정 방식에 따라 설계를 고릅니다.</p>
+<div id="tbl-hundred-stores" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-hundred-stores-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+표&nbsp;1: 같은 매장 100곳에 진열대를 배정하는 다섯 가지 방식.
+</figcaption>
+<div aria-describedby="tbl-hundred-stores-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">진열대를 도입한 매장</th>
+<th style="text-align: left;">설계</th>
+<th style="text-align: left;">비교 대상</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">무작위로 고른 50곳</td>
+<td style="text-align: left;">A/B 테스트</td>
+<td style="text-align: left;">나머지 50곳</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">연 매출 $1M 초과인 모든 매장</td>
+<td style="text-align: left;">RDD</td>
+<td style="text-align: left;">$1M을 조금 밑도는 매장과 조금 넘는 매장만 비교</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">영업팀이 고른 50곳</td>
+<td style="text-align: left;">DiD</td>
+<td style="text-align: left;">나머지 50곳과 도입 전후의 변화를 비교</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">뉴욕 매장만</td>
+<td style="text-align: left;">합성 통제법</td>
+<td style="text-align: left;">과거 매출이 비슷해지도록 가중치를 준 나머지 99곳의 조합</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">100곳 모두 같은 날</td>
+<td style="text-align: left;">CausalImpact(<a href="sec3.4-causal-impact.html">3.4절</a>)</td>
+<td style="text-align: left;">체인 자체의 과거 데이터와 진열대가 영향을 주지 못한 시장 시계열로 예측</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>각 행에 등장하는 매장 100곳은 같습니다. 바뀐 것은 진열대를 배정한 방식이며 여기에 따라 설계와 필요한 데이터가 정해집니다. RDD에는 기준값을 적용하는 할당 변수(여기서는 연 매출)가, DiD에는 전후를 비교할 패널이, 합성 통제법에는 긴 사전 기간과 처치하지 않은 매장이 필요합니다. 무작위로 고른 매장 50곳과 영업팀이 고른 매장 50곳으로 똑같은 스프레드시트를 만들 수 있지만, 실험으로 해석할 수 있는 것은 무작위로 나눈 경우뿐입니다. 배정 방식이 설계를 결정하고, 데이터가 설계를 신뢰할 수 있는지 결정합니다.</p>
+<p>표에서 한 소매업체의 다섯 가지 선택지를 살펴봤습니다. <a href="#fig-method-decision-tree" class="quarto-xref">그림&nbsp;<span>1</span></a> 은 이 표를 모든 도입 상황에 적용하도록 일반화한 것입니다. 예 또는 아니요로 답하는 질문 두 개를 거친 뒤, 처치를 받지 않은 데이터가 얼마나 남았는지에 따라 선택합니다.</p>
+<div id="fig-method-decision-tree" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="무작위 배정과 기준값 규칙을 차례로 확인합니다. 그다음 대조군, 공여 집단, 예측의 세 단계 중 하나를 고릅니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-method-decision-tree-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part3/sec3.3/method_decision_tree.png" class="fig-lg img-fluid figure-img" alt="무작위 배정과 기준값 규칙을 차례로 확인합니다. 그다음 대조군, 공여 집단, 예측의 세 단계 중 하나를 고릅니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-method-decision-tree-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;1: 배정 방식에 따른 설계 선택.
+</figcaption>
+</figure>
+</div>
+<p>네 설계는 서로 연결됩니다. RDD는 기준값만 사용합니다. 나머지 세 설계는 뒤로 갈수록 모델에 더 많이 의존합니다. DiD는 대조 매장의 추세를 사용합니다. 합성 통제법은 대조 매장 하나로 충분하지 않을 때 여러 곳을 결합해 더 적합한 비교를 만듭니다. CausalImpact는 대조 매장이 전혀 없을 때 비교할 값을 예측합니다. 이 장에서는 RDD, DiD, 합성 통제법을 다룹니다.</p>
+</section>
+<section id="regression-discontinuity-rdd" class="level2">
+<h2 class="anchored" data-anchor-id="regression-discontinuity-rdd">회귀불연속 설계(RDD)</h2>
+<p><strong>핵심 원리.</strong> 기준값 바로 근처에서는 배정을 무작위로 보아도 좋습니다.</p>
+<ol class="example" type="1">
+<li>의 두 번째 행부터 살펴봅시다. 영업팀이 매장을 직접 고르는 대신 연 매출 $1M을 넘는 모든 매장에 새 진열대를 도입한다는 규칙을 정했습니다. 규칙에 따라 규모가 큰 매장이 시험 도입 대상이 됩니다. 나머지 매장과 비교하면 진열대 효과보다 매장 규모의 차이를 측정하게 됩니다.</li>
+</ol>
+<p>기준값에 가까운 매장은 사정이 다릅니다. 매출이 $1.02M인 매장과 $0.98M인 매장은 규모, 고객층, 프로모션이 비슷합니다. 어느 쪽이 $1M보다 높을지는 동전 던지기에 가깝습니다. RDD에서는 이렇게 간주합니다. 기준값 직상과 직하에서 결과를 비교하고 $1M 지점에서 상품군 매출이 뛰면 그 차이를 진열대의 효과로 봅니다. 고객에게도 같은 논리가 적용됩니다. 과거 지출액이 $500 이상인 고객에게 쿠폰을 준다면 $502를 쓴 고객과 $498을 쓴 고객을 비교합니다.</p>
+<section id="when-rdd-doesnt-work" class="level3">
+<h3 class="anchored" data-anchor-id="when-rdd-doesnt-work">RDD가 통하지 않을 때</h3>
+<p>RDD는 기준값 주변의 단위만 사용하므로 그 근처에 많은 단위가 필요합니다. 매장 100곳 중에서 $1M의 몇 퍼센트 이내인 곳이 열 곳뿐이라면 양쪽에 선을 적합해 잡음 속에서 불연속을 확인하기에는 너무 적습니다. $500에 가까운 고객이 20,000명이면 충분합니다. 그래서 마케팅에서 RDD는 주로 고객 단위의 도구로, 과거 지출에 따른 쿠폰이나 포인트, 영업 연락을 위한 잠재고객 점수 기준 등에 사용합니다. <a href="#fig-rdd-discontinuity" class="quarto-xref">그림&nbsp;<span>2</span></a> 에서 이 경우를 보여 줍니다.</p>
+<div id="fig-rdd-discontinuity" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="캠페인 전 지출에 따른 이후 구매를 산점도로 표시하고 $500 기준값 양쪽에 적합선을 그렸습니다. 기준값에서 결과가 뛰어오릅니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-rdd-discontinuity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part3/sec3.3/rdd_discontinuity.png" class="fig-md img-fluid figure-img" alt="캠페인 전 지출에 따른 이후 구매를 산점도로 표시하고 $500 기준값 양쪽에 적합선을 그렸습니다. 기준값에서 결과가 뛰어오릅니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rdd-discontinuity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;2: 회귀불연속 설계에서 기준값의 불연속.
+</figcaption>
+</figure>
+</div>
+<p>두 가지 한계가 더 있습니다. 효과는 국소적입니다. $500 지점의 불연속은 $500 정도를 쓴 고객에게 쿠폰이 어떤 영향을 줬는지 알려 줄 뿐, $5,000를 쓴 고객에 대해서는 알려 주지 않습니다. 또한 단위가 스스로 기준값을 넘을 수 없어야 합니다. 리워드 프로그램에서 $1,000를 쓰면 등급이 올라가고 고객이 이를 안다면, 일부는 12월에 한 번 더 구매해서 기준을 넘을 수 있습니다. 매장 관리자가 매출 $1M을 달성하면 보너스를 받을 경우 11월에 기준에 가까운 매장은 연말 매출을 밀어 올려 선을 넘길 유인이 있습니다. 어느 경우든 기준값 직상의 단위는 직하의 단위와 체계적으로 다르며, 그 차이가 처치 효과 추정치에 들어갑니다. 할당 변수의 히스토그램을 그려 보세요. 기준값 바로 위에 몰려 있으면 조작이 있었다는 신호입니다. 그런 기준값에는 RDD를 쓸 수 없습니다.</p>
+</section>
+</section>
+<section id="difference-in-differences-did" class="level2">
+<h2 class="anchored" data-anchor-id="difference-in-differences-did">이중차분(DiD)</h2>
+<p><strong>핵심 원리.</strong> 수준 대신 변화를 비교합니다. 대조군이 시간에 따라 어떻게 달라졌는지를 처치가 없었을 때 처치군에 일어났을 변화로 삼습니다.</p>
+<p>이제 1: 의 세 번째 행을 보겠습니다. 영업팀은 새 진열대를 도입할 매장 50곳을 골랐고 비슷한 매장 50곳은 기존 진열 방식을 유지했습니다. 두 집단 모두 매장별로 도입 전후의 상품군 매출을 알고 있습니다.</p>
+<p>시범 매장의 매출이 $42k에서 $48k로 올랐습니다. 그 차이인 $6k를 전부 진열대 효과로 볼 수는 없습니다. 진열대를 설치하지 않은 비교 매장도 $40k에서 $43k로 올랐기 때문입니다. 계절성, 방문객 증가, 경쟁사 품절 등 어떤 요인으로 상품군 전체 매출이 약 $3k 올랐습니다. 시범 매장만 전후로 비교하면 시장 전체의 성장을 진열대 효과로 계산하게 됩니다.</p>
+<p>그러면 도입 이후에 두 집단을 비교해 봅시다. $48k와 $43k의 차이는 $5k입니다. 이 격차도 효과는 아닙니다. 시범 매장은 도입 전에도 $42k로 비교 매장의 $40k보다 이미 $2k 앞서 있었습니다. 영업팀이 무작위로 고르지 않았으므로 도입 후의 처치군과 대조군만 비교하면 기존 격차까지 진열대 효과에 포함됩니다.</p>
+<p>두 단순 비교는 서로 다른 교란의 영향을 받습니다. 전후 비교에는 두 집단의 공통 시간 추세가 섞이고, 처치군과 대조군 비교에는 기존 격차가 섞입니다. 두 차이의 차이를 계산하면 둘 다 상쇄됩니다.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>매장 집단</th>
+<th>도입 전</th>
+<th>도입 후</th>
+<th>변화</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>시범 매장</td>
+<td>$42k</td>
+<td>$48k</td>
+<td>+$6k</td>
+</tr>
+<tr class="even">
+<td>비교 매장</td>
+<td>$40k</td>
+<td>$43k</td>
+<td>+$3k</td>
+</tr>
+<tr class="odd">
+<td>DiD 추정치</td>
+<td></td>
+<td></td>
+<td>+$3k</td>
+</tr>
+</tbody>
+</table>
+<p>시범 매장은 $6k, 비교 매장은 $3k 증가했고 그 차이는 $3k입니다. 도입 후 격차 $5k에서 도입 전 격차 $2k를 빼도 같은 답이 나옵니다. 이것이 이중차분입니다. 공통 추세와 집단 사이의 고정된 차이는 상쇄됩니다. 남은 값은 시범 매장의 변화에서 비교 매장으로 설명할 수 없는 부분입니다.</p>
+<p>코드에서는 두 차이의 차이를 바로 계산합니다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>did <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"group"</span>:  [<span class="st">"Pilot stores"</span>, <span class="st">"Comparison stores"</span>],</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"before"</span>: [<span class="dv">42</span>, <span class="dv">40</span>],   <span class="co"># category sales per store, $k</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"after"</span>:  [<span class="dv">48</span>, <span class="dv">43</span>],</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>did[<span class="st">"change"</span>] <span class="op">=</span> did[<span class="st">"after"</span>] <span class="op">-</span> did[<span class="st">"before"</span>]              <span class="co"># +6 and +3</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>did_estimate <span class="op">=</span> did.loc[<span class="dv">0</span>, <span class="st">"change"</span>] <span class="op">-</span> did.loc[<span class="dv">1</span>, <span class="st">"change"</span>]</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"DiD estimate: $</span><span class="sc">{</span>did_estimate<span class="sc">}</span><span class="ss">k"</span>)                  <span class="co"># DiD estimate: $3k</span></span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+<p>DiD는 마케팅에서 일부 단위에 변화가 있고 나머지에는 없었던 상황 대부분에 적합합니다. 매장의 진열대 시범 운영, 상품 진열 변경, 지역별 프로모션 도입, 일부 지역에서의 가격 변경, 한 플랫폼에 먼저 출시한 앱 기능 등이 해당합니다.</p>
+<section id="the-parallel-trends-assumption" class="level3">
+<h3 class="anchored" data-anchor-id="the-parallel-trends-assumption">평행 추세 가정</h3>
+<p>DiD는 평행 추세(공통 추세라고도 함)를 가정합니다. 처치가 없었다면 두 집단이 같은 <em>추세</em>를 보였을 것이라는 뜻입니다. 가정은 수준이 아니라 추세에 관한 것입니다. 시범 매장처럼 두 집단은 서로 다른 매출 수준에서 출발할 수 있습니다. 중요한 것은 도입 이후 비교 집단의 변화가 시범 매장이 진열대 없이 보였을 변화를 적절히 나타내는가입니다.</p>
+<p>시범 매장에 진열대를 설치하지 않았을 때의 결과는 볼 수 없으므로 이를 완전히 검증할 수는 없습니다. 다만 도입 전 기간은 확인할 수 있습니다.</p>
+<div id="fig-did-parallel-trends" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="이중차분에서 개입 전에 두 추세가 평행하다가 개입 후 벌어집니다. 격차가 인과 효과입니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-did-parallel-trends-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part3/sec3.3/did_parallel_trends.png" class="fig-md img-fluid figure-img" alt="이중차분에서 개입 전에 두 추세가 평행하다가 개입 후 벌어집니다. 격차가 인과 효과입니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-did-parallel-trends-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;3: 이중차분의 사전 추세와 이후 벌어지는 격차.
+</figcaption>
+</figure>
+</div>
+<p>두 집단의 시계열을 그려 진열대 도입 전을 보세요. 두 선이 함께 움직였다면 DiD를 신뢰할 근거가 있습니다. 도입 전 추세가 비슷해도 가정이 입증되는 것은 아니지만 이를 뒷받침하며, 검토하는 사람이 요구할 점검입니다.</p>
+</section>
+<section id="when-did-doesnt-work" class="level3">
+<h3 class="anchored" data-anchor-id="when-did-doesnt-work">DiD가 통하지 않을 때</h3>
+<p>영업팀이 성장세를 보고 매장을 골랐다면 DiD는 제대로 작동하지 않습니다. 이미 더 빨리 성장하던 매장을 골랐다면 두 집단에 공통 추세가 없고 DiD 추정치에 어차피 일어났을 성장까지 포함됩니다. 도입 전 시계열을 그리면 이를 확인할 수 있습니다. 진열대를 들이기 전부터 두 선이 벌어져 있었을 것입니다. 이런 경우 집단을 더 신중하게 짝짓거나, 비교 매장에 가중치를 주거나, 합성 통제법을 쓰세요.</p>
+</section>
+<section id="estimating-did-with-a-regression" class="level3">
+<h3 class="anchored" data-anchor-id="estimating-did-with-a-regression">회귀로 DiD 추정하기</h3>
+<p>2×2 표는 원리를 보여 주지만 결과 보고에는 두 가지 이유로 부족합니다. 표준오차를 제공하지 않아 +$3k가 0과 구별되는지 말할 수 없습니다. 또한 실제 데이터에는 두 시점이 아니라 매장 100곳의 24개월 매출이 들어 있습니다. 회귀로 두 문제를 다룰 수 있습니다. 행 하나에 매장 한 곳의 특정 달을 표시하고, 매장 고정 효과와 월 고정 효과, 도입 후 처치 매장을 나타내는 상호작용항 하나를 포함합니다. 매장 효과는 매장 간 고정된 차이를 흡수합니다. 월 효과는 그달 모든 매장에 영향을 미친 추세와 충격을 흡수합니다. 상호작용항이 DiD 추정치입니다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> statsmodels.formula.api <span class="im">as</span> smf</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> smf.ols(</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"category_sales ~ C(store_id) + C(period) + treated:post"</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    data<span class="op">=</span>df,</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>).fit(cov_type<span class="op">=</span><span class="st">"cluster"</span>, cov_kwds<span class="op">=</span>{<span class="st">"groups"</span>: df[<span class="st">"store_id"</span>]})</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>coef, se <span class="op">=</span> model.params[<span class="st">"treated:post"</span>], model.bse[<span class="st">"treated:post"</span>]</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"DiD estimate: </span><span class="sc">{</span>coef<span class="sc">:.2f}</span><span class="ss"> (SE </span><span class="sc">{</span>se<span class="sc">:.2f}</span><span class="ss">)"</span>)   <span class="co"># DiD estimate: 3.02 (SE 0.04)</span></span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+<p>매장별 군집 표준오차를 사용하면 같은 매장을 반복 측정했다는 점을 반영할 수 있습니다. 같은 회귀로 사전 추세도 확인할 수 있습니다. <code>treated:post</code>를 달마다 하나씩의 <code>treated</code> × 월 항으로 대체하고 도입 전 항들이 0에 가까운지 확인합니다. 함께 볼 노트북에서 전체 패널과 이 검증을 살펴봅니다.</p>
+</section>
+</section>
+<section id="synthetic-control" class="level2">
+<h2 class="anchored" data-anchor-id="synthetic-control">합성 통제법</h2>
+<p><strong>핵심 원리.</strong> 대응하는 대조 단위가 하나도 없으면 여러 단위를 섞어 하나를 만듭니다.</p>
+<p>DiD에서는 대조 매장 50곳에서 납득할 만한 추세를 얻었으므로 가능했습니다. 이제 1: 의 네 번째 행에서 뉴욕 매장에만 진열대를 도입했다고 합시다. 나머지 99곳 중 어느 매장이 적절한 비교 대상일까요? 매장 규모와 상품군 구성, 지역 경쟁 상황이 다르므로 어느 한 곳도 뉴욕 매장을 대신할 만하지 않습니다.</p>
+<p>합성 통제법은 비교 매장을 하나 고르지 않습니다. 나머지 99곳을 <strong>공여 집단</strong>으로 두고 가중 결합해 ‘합성 뉴욕’을 만듭니다. 진열대 도입 전 뉴욕 매장의 매출을 가능한 한 비슷하게 따라가도록 가중치를 정합니다. 함께 볼 노트북에서는 보스턴 매장 36%, 필라델피아 28%, 시카고 22%, 나머지 네 매장에 몇 퍼센트씩 배분한 조합이 나옵니다. 진열대를 설치한 뒤부터 실제 뉴욕 매장과 합성 시계열 사이의 차이가 추정 효과입니다.</p>
+<div id="fig-synthetic-control" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="개입 전에는 실제 시계열과 합성 반사실이 겹칩니다. 개입 이후의 격차가 효과입니다.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-synthetic-control-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part3/sec3.3/synthetic_control.png" class="fig-md img-fluid figure-img" alt="개입 전에는 실제 시계열과 합성 반사실이 겹칩니다. 개입 이후의 격차가 효과입니다.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-synthetic-control-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+그림&nbsp;4: 합성 통제법에서 실제 값과 합성한 반사실의 비교.
+</figcaption>
+</figure>
+</div>
+<p>한 단위만 처치하고 유사한 여러 단위에는 처치를 하지 않았을 때 자연스럽게 적용할 수 있는 설계입니다. 매장 한 곳을 리모델링하거나, 대도시권 한 곳에서 옥외광고 캠페인을 진행하거나, SKU 하나의 가격을 바꾸고 비슷한 SKU를 공여 집단으로 삼는 경우가 해당합니다. 지역 단위의 이런 설계는 <a href="../part6/sec6.3-incrementality-experiments.html">6.3절</a>에서 지역 실험의 강건성을 점검할 때, <a href="../part6/sec6.4-mmm-calibration.html">6.4절</a>에서 미디어 믹스 모델 보정의 기준으로 다시 등장합니다.</p>
+<section id="when-synthetic-control-doesnt-work" class="level3">
+<h3 class="anchored" data-anchor-id="when-synthetic-control-doesnt-work">합성 통제법이 통하지 않을 때</h3>
+<p>사전 기간의 적합도를 보고 신뢰할 수 있는지 판단합니다. 99곳을 어떻게 결합해도 진열대 도입 전 뉴욕 매장의 과거 실적을 재현할 수 없다면 도입 이후의 격차를 신뢰하지 마세요. 공여 단위도 처치의 영향을 받지 않아야 합니다. 뉴욕의 진열대가 시카고 매출에 영향을 주지는 않지만 뉴욕의 TV 캠페인은 뉴저지까지 닿을 수 있습니다. 처치에 일부 노출된 공여 단위를 포함하면 합성 시계열이 처치 집단의 경로 쪽으로 끌려갑니다. 고객 단위에서도 통하지 않습니다. 고객 한 사람의 주간 지출은 대부분 0과 잡음이라 다른 고객들을 결합해도 따라가기 어렵습니다. 고객 단위 질문에는 고객이 많이 필요하므로 DiD나 RDD를 다시 검토합니다.</p>
+</section>
+</section>
+<section id="when-there-is-no-control-group" class="level2">
+<h2 class="anchored" data-anchor-id="when-there-is-no-control-group">대조군이 없을 때</h2>
+<p>DiD에서는 대조 매장의 추세를 사용했습니다. 합성 통제법에서는 매장 하나로 충분하지 않아 대조 매장들을 결합했습니다. RDD에서는 기준값을 조금 밑도는 매장과 조금 넘는 매장을 비교했습니다. 모두 조치의 영향을 받지 않은 단위로 비교를 만들므로 모든 단위가 조치의 대상이면 적용할 수 없습니다.</p>
+<ul>
+<li>매장 100곳 모두 같은 날 새 진열대를 설치했습니다.</li>
+<li>일부 지역이 아닌 모든 지역에서 캠페인을 진행했습니다.</li>
+<li>모든 고객에게 쿠폰을 발송했습니다.</li>
+</ul>
+<p>비교할 비처치 매장, 지역, 고객이 없습니다. 따라서 비교할 값을 예측해야 합니다. 조치 전에 대상 시계열이 어떻게 움직였는지, 조치의 영향을 받을 수 없는 다른 시계열이 조치 이후 어떻게 움직였는지를 이용해 예측합니다. 이것이 <a href="sec3.4-causal-impact.html">3.4절</a>에서 다룰 CausalImpact입니다.</p>
+</section>
+<section id="key-takeaways" class="level2">
+<h2 class="anchored" data-anchor-id="key-takeaways">핵심 정리</h2>
+<ul>
+<li>배정 방식에 따라 설계를 선택합니다. 무작위 배정에는 A/B 테스트, 기준값에는 RDD를 사용합니다. 다른 경우에는 모델 의존도가 높아지는 순으로 DiD, 합성 통제법, CausalImpact를 검토합니다.</li>
+<li>준실험의 신뢰성은 인과 효과를 식별하는 가정에 달려 있습니다. 사전 추세 그래프나 사전 기간의 적합도로 취약한 설계를 발견할 수 있습니다. 점검을 통과하는 것은 가정을 뒷받침할 뿐 입증하지는 않습니다.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+(() => {
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const container = target.closest(".book-table-scroll");
+      if (container.scrollWidth > container.clientWidth) {
+        container.tabIndex = 0;
+      } else {
+        container.removeAttribute("tabindex");
+      }
+    }
+  });
+
+  for (const table of document.querySelectorAll("main table")) {
+    const container = document.createElement("div");
+    container.className = "book-table-scroll";
+    table.before(container);
+    container.append(table);
+    observer.observe(container);
+    observer.observe(table);
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "다크 모드 전환");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "다크 모드 전환");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "복사완료!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "복사완료!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/marketing-science-in-python\.com\/ko\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"스크롤 가능한 코드","output":"스크롤 가능한 출력"};
+  </script>
+<nav class="page-navigation" aria-label="페이지">
+  <div class="nav-page nav-page-previous">
+      <a href="../part3/sec3.2-ab-testing.html" class="pagination-link" aria-label="3.2 A/B 테스트 설계">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">3.2 A/B 테스트 설계</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part3/sec3.4-causal-impact.html" class="pagination-link" aria-label="3.4 시계열로 추정하는 인과 효과">
+        <span class="nav-page-text"><span class="chapter-title">3.4 시계열로 추정하는 인과 효과</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
