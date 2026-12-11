@@ -61,7 +61,7 @@ instead of conda, install the per-part `requirements.txt` for the chapter you ar
   series, meta-learners (CATE), uplift modeling
 - **Part 4 — Customer Analytics:** segmentation (traditional and embedding-based), customer
   lifetime value with PyMC-Marketing (plus a LightGBM companion pipeline)
-- **Part 5 — Commercial Analytics:** price elasticity, assortment optimization, sales forecasting & scenario planning
+- **Part 5 — Commercial Analytics:** price elasticity, assortment optimization, sales forecasting
 - **Part 6 — Media Investment and Optimization:** marketing mix modeling and geo incrementality experiments
 
 ## Data

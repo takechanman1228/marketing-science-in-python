@@ -13,7 +13,7 @@ Machine-readable summaries of the retail open datasets used across this book.
 | Profile | Dataset | Size | Primary chapters |
 |---------|---------|------|-----------------|
 | `dunnhumby.md` | Dunnhumby "The Complete Journey" | ~810 MB (8 CSVs) | sec3.4 (daily seed), 4.1 (traditional), 4.2, 5.1, 5.2 |
-| `online_retail_ii.md` | Online Retail II (UCI/Kaggle) | ~90 MB | sec4.1 (semantic) |
+| `online_retail_ii.md` | Online Retail II (UCI/Kaggle) | ~90 MB | sec4.1 (rule-based, semantic) |
 
 ## Loading Data
 
