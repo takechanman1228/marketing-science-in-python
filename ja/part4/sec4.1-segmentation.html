@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="実際に運用できる顧客セグメンテーション。下すべき意思決定に応じてデシルとRFM、K-Means、埋め込みを選び、セグメントを検証し、segment_idをCRMへ渡します。">
+<meta name="description" content="CRMのためのPythonによる顧客セグメンテーション。デシル分析、RFM分析、そしてマーケティングチームが使えるルールベースのセグメントを、実際の小売データ上で翌年の購買と照らし合わせて確認します。">
 
 <title>Pythonによる顧客セグメンテーション – Marketing Science in Python</title>
 <style>
@@ -62,7 +62,26 @@ div.sourceCode
 @media screen {
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
-</style>
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
 
 <script src="../site_libs/quarto-nav/quarto-nav.js"></script>
@@ -87,9 +106,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-f7376b93a251db4e3db6f0b62b113b25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-fcd71bd00704aee177d378bbef782ec6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-f7376b93a251db4e3db6f0b62b113b25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-d76a553f09786a26d738496c1ed3fc3c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -159,12 +178,12 @@ window.Quarto = {
 
 <link rel="stylesheet" href="../custom.css">
 <meta property="og:title" content="Pythonによる顧客セグメンテーション">
-<meta property="og:description" content="実際に運用できる顧客セグメンテーション。下すべき意思決定に応じてデシルとRFM、K-Means、埋め込みを選び、セグメントを検証し、segment_idをCRMへ渡します。">
+<meta property="og:description" content="CRMのためのPythonによる顧客セグメンテーション。デシル分析、RFM分析、そしてマーケティングチームが使えるルールベースのセグメントを、実際の小売データ上で翌年の購買と照らし合わせて確認します。">
 <meta property="og:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
 <meta property="og:site_name" content="Marketing Science in Python">
 <meta property="og:image:alt" content="抽象的なデータストリームが幾何学的ネットワークへ集まる表紙">
 <meta name="twitter:title" content="Pythonによる顧客セグメンテーション">
-<meta name="twitter:description" content="実際に運用できる顧客セグメンテーション。下すべき意思決定に応じてデシルとRFM、K-Means、埋め込みを選び、セグメントを検証し、segment_idをCRMへ渡します。">
+<meta name="twitter:description" content="CRMのためのPythonによる顧客セグメンテーション。デシル分析、RFM分析、そしてマーケティングチームが使えるルールベースのセグメントを、実際の小売データ上で翌年の購買と照らし合わせて確認します。">
 <meta name="twitter:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
 <meta name="twitter:image:alt" content="抽象的なデータストリームが幾何学的ネットワークへ集まる表紙">
 <meta name="twitter:card" content="summary_large_image">
@@ -548,7 +567,7 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../part5/sec5.3-sales-forecasting.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.3 売上予測とシナリオ計画</span></a>
+  <a href="../part5/sec5.3-sales-forecasting.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.3 売上予測</span></a>
   </div>
 </li>
       </ul>
@@ -616,21 +635,17 @@ window.Quarto = {
     <h2 id="toc-title">目次</h2>
    
   <ul>
-  <li><a href="#what-is-customer-segmentation" id="toc-what-is-customer-segmentation" class="nav-link active" data-scroll-target="#what-is-customer-segmentation">顧客セグメンテーションとは何か？</a></li>
-  <li><a href="#business-context" id="toc-business-context" class="nav-link" data-scroll-target="#business-context">ビジネス上の背景</a></li>
-  <li><a href="#required-data" id="toc-required-data" class="nav-link" data-scroll-target="#required-data">必要なデータ</a>
-  <ul class="collapse">
-  <li><a href="#sec-behavioral-vs-profile" id="toc-sec-behavioral-vs-profile" class="nav-link" data-scroll-target="#sec-behavioral-vs-profile">行動変数とプロフィール変数</a></li>
-  </ul></li>
-  <li><a href="#sec-method-cheat-sheet" id="toc-sec-method-cheat-sheet" class="nav-link" data-scroll-target="#sec-method-cheat-sheet">セグメンテーションの手法</a></li>
-  <li><a href="#sec-value-tiers" id="toc-sec-value-tiers" class="nav-link" data-scroll-target="#sec-value-tiers">価値階層：デシルとRFM</a></li>
-  <li><a href="#sec-kmeans" id="toc-sec-kmeans" class="nav-link" data-scroll-target="#sec-kmeans">K-Meansによる行動セグメント</a></li>
-  <li><a href="#sec-embedding" id="toc-sec-embedding" class="nav-link" data-scroll-target="#sec-embedding">埋め込みによる商品ベースのセグメント</a></li>
-  <li><a href="#sec-segment-validation" id="toc-sec-segment-validation" class="nav-link" data-scroll-target="#sec-segment-validation">セグメンテーションは優れているか？</a></li>
-  <li><a href="#sec-segment-id" id="toc-sec-segment-id" class="nav-link" data-scroll-target="#sec-segment-id">出力：CRM向けのsegment_id</a></li>
+  <li><a href="#business-context" id="toc-business-context" class="nav-link active" data-scroll-target="#business-context">ビジネス上の背景</a></li>
+  <li><a href="#types-of-customer-segmentation" id="toc-types-of-customer-segmentation" class="nav-link" data-scroll-target="#types-of-customer-segmentation">顧客セグメンテーションの種類</a></li>
+  <li><a href="#sec-value-tiers" id="toc-sec-value-tiers" class="nav-link" data-scroll-target="#sec-value-tiers">デシル分析</a></li>
+  <li><a href="#rfm-analysis-and-crm-segments" id="toc-rfm-analysis-and-crm-segments" class="nav-link" data-scroll-target="#rfm-analysis-and-crm-segments">RFM分析とCRMセグメント</a></li>
+  <li><a href="#required-data" id="toc-required-data" class="nav-link" data-scroll-target="#required-data">必要なデータ</a></li>
+  <li><a href="#sample-code" id="toc-sample-code" class="nav-link" data-scroll-target="#sample-code">サンプルコード</a></li>
+  <li><a href="#sec-method-cheat-sheet" id="toc-sec-method-cheat-sheet" class="nav-link" data-scroll-target="#sec-method-cheat-sheet">ルールベースか、機械学習ベースか？</a></li>
+  <li><a href="#action-and-expected-impact" id="toc-action-and-expected-impact" class="nav-link" data-scroll-target="#action-and-expected-impact">施策と期待されるインパクト</a></li>
   <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">要点</a></li>
   </ul>
-<div class="quarto-code-links"><h2>コードリンクス</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.1_traditional_segmentation.ipynb"><i class="bi bi-github"></i>sec4.1_traditional_segmentation.ipynb</a></li><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.1_semantic_segmentation.ipynb"><i class="bi bi-github"></i>sec4.1_semantic_segmentation.ipynb</a></li></ul></div></nav>
+<div class="quarto-code-links"><h2>コードリンクス</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.1_rule_based_segmentation.ipynb"><i class="bi bi-github"></i>sec4.1_rule_based_segmentation.ipynb</a></li><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.1_traditional_segmentation.ipynb"><i class="bi bi-github"></i>sec4.1_traditional_segmentation.ipynb</a></li><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.1_semantic_segmentation.ipynb"><i class="bi bi-github"></i>sec4.1_semantic_segmentation.ipynb</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -659,96 +674,62 @@ window.Quarto = {
 <p><strong>日本語版について</strong><br>
 このページは英語版のAI翻訳です。英語版が正本です。</p>
 </div>
-<p>この章では、マーケティングチームが施策に移せるグループに顧客を分ける方法を示します。扱う手法は3つです。デシルとRFMによる価値階層、K-Meansによる行動セグメント、埋め込みによる商品ベースのセグメントです。そのうえで、セグメントが役に立つかを確認し、CRM向けにエクスポートします。</p>
-<p><strong>付属Notebook：</strong> <code>sec4.1_traditional_segmentation.ipynb</code> は、Dunnhumbyデータでデシル、RFM、K-Means、エクスポートを再現します。<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.1_traditional_segmentation.ipynb">GitHubで見る</a><br>
-<code>sec4.1_semantic_segmentation.ipynb</code> は、UCI Online Retail IIで顧客ドキュメント、BERTopicの当てはめ、安定性の確認、LLMによる命名を再現します。<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.1_semantic_segmentation.ipynb">GitHubで見る</a></p>
-<section id="what-is-customer-segmentation" class="level2">
-<h2 class="anchored" data-anchor-id="what-is-customer-segmentation">顧客セグメンテーションとは何か？</h2>
-<p>顧客セグメンテーションは、顧客基盤をセグメントと呼ばれるグループに分けます。同じセグメントの顧客は互いに似ており、ほかのセグメントの顧客とは異なります。目的は、各セグメントを異なるやり方で扱うこと、つまりメッセージ、オファー、チャネル、予算を変えることです。</p>
-<p>セグメンテーションは一つの手法ではありません。デシル、RFM、K-Means、埋め込みベースのクラスタリングは、それぞれ異なる問いに答えます。その問いは、セグメントが支えるべき意思決定から生まれます。誰に維持予算を配分するか、どのメッセージを誰へ送るか、どの商品の物語を語るか、といった意思決定です。</p>
-</section>
+<div id="fig-same-email" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="2コマの漫画：データサイエンティストがクラスタの散布図を示してクラスタはきれいに分かれていると言い、1カ月後もマーケターは全員に同じメールを送っている。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-same-email-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part4/sec4.1/same_email_strip.png" class="fig-lg img-fluid figure-img" alt="2コマの漫画：データサイエンティストがクラスタの散布図を示してクラスタはきれいに分かれていると言い、1カ月後もマーケターは全員に同じメールを送っている。">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-same-email-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;1: 何も変えなかったセグメンテーション。
+</figcaption>
+</figure>
+</div>
+<p>データサイエンティストであれば、クラスタリングはご存じでしょう。機械学習の教科書には必ず出てきます。しかし実務では、クラスタリングの結果をそのまま使うことは必ずしも簡単ではありません。クラスタリングから面白いインサイトが得られても、たとえばCRM（顧客関係管理）のメッセージや広告のターゲティングでは、マーケティングチームにとってルールベースのセグメントのほうが使いやすいというのが私の実感です。</p>
+<p>そこでこの章では、ルールベースの顧客セグメンテーションを中心に説明します。データサイエンティストには簡単すぎると感じられるかもしれません。しかし私たちのデータでは、再購入する顧客としない顧客をどれだけ分けられるかをAUCで比べると、ルールベースのセグメントはK-meansのクラスタと同じです。そのうえ、ルールベースのセグメントのほうがアクションを取りやすいです。デシル分析とRFM分析を扱い、それぞれにメッセージを持つ5つのCRMセグメントを作り、翌年に顧客が取った行動と照らし合わせて確認します。</p>
+<p><strong>付属Notebook：</strong> <code>sec4.1_rule_based_segmentation.ipynb</code> は、この章のすべての数値とチャートを再現します。<br>
+<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.1_rule_based_segmentation.ipynb">GitHubで見る</a></p>
 <section id="business-context" class="level2">
 <h2 class="anchored" data-anchor-id="business-context">ビジネス上の背景</h2>
-<p>マーケティングチームの予算は限られています。チームは、どの顧客にその予算をより多く配分するか、そして各顧客にどのメッセージを届けるかを決めなければなりません。</p>
-<p>セグメンテーションがない場合、チームはたいてい次の2つのやり方のどちらかで決めます。</p>
-<p>第一に、チームは全員に同じキャンペーンを送ります。たとえば、ある食料品小売企業が、ロイヤルティプログラムに加入している10,000世帯すべてに同じ$5のクーポンを郵送するとします。オファーはどの世帯にも同じですが、世帯同士は大きく異なります。ある世帯は週に2回買い物をし、過去2年間で約$7,000を支出しました。この世帯は、クーポンがなくてもおそらく今週買い物をするでしょう。別の世帯の支出は約$300で、4カ月間買い物をしていません。この世帯を呼び戻すには、クーポン1枚では足りないかもしれません。全員に一つのキャンペーンを送ると、予算の一部は値引きを必要としていなかった顧客へ回り、別のメッセージを必要とする顧客には、それが届きません。</p>
-<p>第二に、人口統計データは入手しやすいので、チームは「25〜54歳の女性」のような人口統計のグループを使います。こうしたグループは間違いではありませんが、施策に移すには広すぎます。おむつを買う初めての母親と、子どもが独立した女性は同じグループに入りますが、買い物客としての共通点はほとんどありません。</p>
-<p>セグメンテーションは、この両方の問題に対処します。顧客を実際の行動でグループ分けするため、チームは各グループにいくら使い、何を伝えるかを決められます。セグメントを作る価値があるのは、チームがそのセグメントに別のキャンペーンを実施する場合だけです。クーポンの例の2世帯のような世帯は、この章の後半で、<a href="#tbl-kmeans-segments" class="quarto-xref">表&nbsp;<span>3</span></a> のセグメントのうちの2つとして登場します。</p>
+<p>マーケティングにおける顧客セグメンテーションとは、顧客を、セグメントと呼ばれる似た顧客どうしのグループに分けることです。セグメントがあると、企業は各グループのニーズを理解でき、グループごとにパーソナライズされたマーケティング施策を実施できます。その結果、企業は売上と顧客満足度の両方を高めることができます。</p>
+<p>CRMチームは、企業の既存顧客を相手に仕事をします。顧客にメール、アプリ通知、クーポン、カタログを送ります。その目標は、顧客一人ひとりとの関係を一段ずつ育てることです。一度購入した顧客には、2回目の購入をしてもらいます。ときどき購入する顧客には、もっと頻繁に購入してもらいます。優良顧客には、優良顧客であり続けてもらいます。</p>
+<p>最も単純なやり方は、すべてのメッセージをすべての顧客に送ることです。あるアパレル小売企業が、10,000人の顧客リストに対してこれを行うとします。すると、3つの問題が起こります。</p>
+<ul>
+<li>男性が、新しいレディースコレクションのメールを受け取ります。</li>
+<li>暖かいフロリダの顧客が、ニューヨークで最初に寒くなる週に合わせた冬物コートのプロモーションを受け取ります。</li>
+<li>3年間毎月購入している顧客が、初回注文用のクーポンを受け取ります。</li>
+</ul>
+<p>こうしたメッセージをいくつも受け取った顧客にとっては、次のメッセージを開く理由が少なくなります。セグメントがあれば、チームは各メッセージを、そのメッセージが想定している顧客だけに送れます。</p>
 </section>
-<section id="required-data" class="level2">
-<h2 class="anchored" data-anchor-id="required-data">必要なデータ</h2>
-<p>3つの手法はいずれも取引ログから始めます。取引ログは購入された商品1点につき1行で、顧客ID、日付、金額、商品を持ちます。埋め込みの手法では、テキストとしての商品説明も必要です。</p>
-<p>2つの公開データセットを使います。価値階層とK-Meansには、Dunnhumbyの「The Complete Journey」データセットを使います。一つの食料品小売企業の2,500世帯、2年間分のデータです。埋め込みには、UCI Online Retail IIデータセットを使います。英国のギフト小売企業の約100万件の取引です。データセットを変えるのは、このギフト小売企業の商品説明が、埋め込みモデルが読み取れる自由記述のテキストだからです。</p>
-<section id="sec-behavioral-vs-profile" class="level3">
-<h3 class="anchored" data-anchor-id="sec-behavioral-vs-profile">行動変数とプロフィール変数</h3>
-<p>顧客は2種類の変数で記述できます。行動変数は、最終購入からの期間、頻度、支出、購入カテゴリー、商品の幅、返品、値引きへの依存など、顧客が何をするかを表します。プロフィール変数は、年齢、所得、世帯構成、地域、ロイヤルティ階層、チャネル嗜好など、顧客が誰であるか、どこで接触できるかを表します。</p>
-<p>セグメントは行動の上に作ります。「30代の男性」「高所得者」といったラベルは、実際に何を購入したかに比べて、次の購入をはるかに予測できません。プロフィール変数は後から取り入れ、各セグメントを描き、どこで、どのように接触するかを選ぶために使います。</p>
-</section>
-</section>
-<section id="sec-method-cheat-sheet" class="level2">
-<h2 class="anchored" data-anchor-id="sec-method-cheat-sheet">セグメンテーションの手法</h2>
-<p><a href="#tbl-method-cheat-sheet" class="quarto-xref">表&nbsp;<span>1</span></a> は、この章で扱う3つの手法の一覧です。手法ごとに、その手法が答える問い、入力、出力を示します。表を使うときは、自分の問いから出発し、それに合う行を見つけます。</p>
-<div id="tbl-method-cheat-sheet" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-method-cheat-sheet-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;1: 各セグメンテーション手法と、それが答える問い。
-</figcaption>
-<div aria-describedby="tbl-method-cheat-sheet-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th style="text-align: left;">問い</th>
-<th style="text-align: left;">手法</th>
-<th style="text-align: left;">入力</th>
-<th style="text-align: left;">出力</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">今、より注目すべき顧客は誰か？</td>
-<td style="text-align: left;">デシル／RFM</td>
-<td style="text-align: left;">取引ログ</td>
-<td style="text-align: left;">価値階層またはR/F/Mスコア</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">価値階層を超えて、どのような行動パターンがあるか？</td>
-<td style="text-align: left;">K-Means</td>
-<td style="text-align: left;">数値の行動特徴量</td>
-<td style="text-align: left;">行動セグメントラベル</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">顧客は実際に何を購入しているか？</td>
-<td style="text-align: left;">埋め込みベースのクラスタリング</td>
-<td style="text-align: left;">商品説明から作る顧客ドキュメント</td>
-<td style="text-align: left;">キーワード特徴を持つ、意味に基づくセグメント</td>
-</tr>
-</tbody>
-</table>
+<section id="types-of-customer-segmentation" class="level2">
+<h2 class="anchored" data-anchor-id="types-of-customer-segmentation">顧客セグメンテーションの種類</h2>
+<p><span id="sec-behavioral-vs-profile"></span>顧客セグメンテーションには標準的な4つの種類があります（<a href="#fig-segmentation-types" class="quarto-xref">図&nbsp;<span>2</span></a>）。</p>
+<div id="fig-segmentation-types" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="人口統計、地理、心理、行動の各セグメンテーションを示す4枚のカードで、行動のカードがこの章の対象として示されている。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-segmentation-types-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part4/sec4.1/segmentation_types.png" class="fig-lg img-fluid figure-img" alt="人口統計、地理、心理、行動の各セグメンテーションを示す4枚のカードで、行動のカードがこの章の対象として示されている。">
 </div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-segmentation-types-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;2: 顧客セグメンテーションの4つの種類。
+</figcaption>
 </figure>
 </div>
-<p>3つの行は、一つのパイプラインの3段階ではありません。後の行が前の行のセグメントを精緻化するわけではありません。別の問いに答えており、ときには別のデータを使います。意思決定を変えうる最も単純な行から始めます。下の行へ進むのは、現在の手法が2人の顧客を同じグループに入れていて、あなたならその2人を異なる形で扱う場合だけです。</p>
+<p>アパレルの例では、人口統計によるセグメンテーションが1つ目の間違いを防ぎ、地理によるセグメンテーションが2つ目を防ぎ、行動によるセグメンテーションが3つ目を防ぎます。</p>
+<p>この章では、購買履歴に基づく行動によるセグメンテーションを扱います。注文ごとに顧客IDを記録している企業は、すでにこのデータを持っています。すべての注文から、誰が、いつ、いくらで購入したかが分かるからです。購買履歴は、各顧客がどの段階にいるかも示します。1回だけ購入した、定期的に購入している、購入をやめた、といった段階です。CRMチームは、これらの段階に合わせてメッセージを書きます。</p>
 </section>
 <section id="sec-value-tiers" class="level2">
-<h2 class="anchored" data-anchor-id="sec-value-tiers">価値階層：デシルとRFM</h2>
-<p>最も速いセグメンテーションは順位づけです。デシル分析は、顧客を売上で並べ替え、同じ人数の10群に分けます。D1は上位10%の顧客、D10は下位10%の顧客です。</p>
-<div id="fig-decile-distribution" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="顧客価値は上位デシルに集中し、上位20%が売上の半分以上を生む">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-decile-distribution-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.1/decile_distribution.png" class="fig-lg img-fluid figure-img" alt="顧客価値は上位デシルに集中し、上位20%が売上の半分以上を生む">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-decile-distribution-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;1: 典型的な顧客価値のデシル分布。
-</figcaption>
-</figure>
-</div>
-<p><a href="#fig-decile-distribution" class="quarto-xref">図&nbsp;<span>1</span></a> は、食料品データでの結果を示します。左のパネルでは、各棒が一つのデシルで、棒の高さはそのデシルが総売上に占める割合です。よくあるように、売上は上位に集中しています。D1とD2を合わせると売上の53%を占めます。右のパネルは、同じ集中を累積曲線で示します。</p>
-<p>デシルは、価値がどこにあるかを教えてくれます。意思決定が各顧客にどれだけの注意を向けるかであれば、必要なのはこれです。しかし、デシルは、顧客がなぜ異なるのか、どのメッセージが効くのかを教えてくれません。</p>
-<p>RFMは、価値にエンゲージメントを加えます。3つの変数を使い（<a href="#tbl-rfm-variables" class="quarto-xref">表&nbsp;<span>2</span></a>）、ダイレクトマーケティングのチームはすでにこれらの言葉で考えています。たとえば、「休眠した高額購入者」や「新しく頻繁に購入する顧客」です。</p>
+<h2 class="anchored" data-anchor-id="sec-value-tiers">デシル分析</h2>
+<p>デシル分析は、顧客を支出額で並べ、デシルと呼ばれる同じ大きさの10個のグループに分けます。D1は支出額が最も多い10%の顧客で、D10は最も少ない10%の顧客です。</p>
+<p>たとえば、ある店舗に1,000人の顧客がいて、1年間の売上が$1,000,000だとします。顧客を支出額の高い順に並べます。最初の100人がD1、次の100人がD2、というように続きます。次に、各グループの売上を合計します。D1の合計が$500,000なら、10%の顧客が売上の半分をもたらしており、D1の顧客は平均で年間$5,000を支出しています。D10の合計が$10,000なら、D10の顧客は年間$100を支出しています。</p>
+<p>デシル分析は売上がどこにあるかを示すので、チームは各グループにどれだけの予算と労力をかけるかを決められます。この例では、D1の顧客を1人失うことは、D10の顧客を50人失うことと同じだけの損失になります。</p>
+<p>しかし、デシル分析は総支出額しか見ておらず、顧客がまだ購入しているかどうかは示しません。11カ月前に$6,000の注文を1回した顧客はD1に入り、毎月$500を支出する顧客もD1に入ります。CRMチームは、この2人の顧客に同じメッセージを送ることはないでしょう。</p>
+</section>
+<section id="rfm-analysis-and-crm-segments" class="level2">
+<h2 class="anchored" data-anchor-id="rfm-analysis-and-crm-segments">RFM分析とCRMセグメント</h2>
+<p>RFM分析は、顧客がいつ、どのくらいの頻度で購入するかも見ます。ある期間（たとえば1年）について、各顧客を3つの変数で表します（<a href="#tbl-rfm-variables" class="quarto-xref">表&nbsp;<span>1</span></a>）。</p>
 <div id="tbl-rfm-variables" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-rfm-variables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;2: RFM変数とその解釈。
+表&nbsp;1: RFMの各変数とその解釈。
 </figcaption>
 <div aria-describedby="tbl-rfm-variables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -761,248 +742,270 @@ window.Quarto = {
 </thead>
 <tbody>
 <tr class="odd">
-<td>Recency (R)</td>
-<td>顧客の最後の購入からの日数</td>
-<td>低い方が良い</td>
+<td>Recency（R）</td>
+<td>顧客の最終購入からの日数</td>
+<td>少ないほど良い</td>
 </tr>
 <tr class="even">
-<td>Frequency (F)</td>
-<td>観察期間内の購入回数</td>
-<td>高い方が良い</td>
+<td>Frequency（F）</td>
+<td>期間中の購入回数</td>
+<td>多いほど良い</td>
 </tr>
 <tr class="odd">
-<td>Monetary (M)</td>
-<td>観察期間内の総支出</td>
-<td>高い方が良い</td>
+<td>Monetary（M）</td>
+<td>期間中の総支出額</td>
+<td>多いほど良い</td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>スコアリングは次のように行います。まず、3つの変数それぞれについて顧客を同じ人数の5群に分け、各群に1から5のスコアをつけます。次に、3つのスコアを組み合わせます。これで、昨日購入した高額購入者と、1年間購入していない高額購入者が分かれます。1から5の3つのスコアから、<span class="math inline">\(5 \times 5 \times 5 = 125\)</span> 通りの組み合わせができます。同じ扱いを受ける組み合わせはまとめます。<a href="sec4.2-clv-modeling.html">CLVの章</a>で使うライブラリのPyMC-Marketingは、<code>rfm_segments()</code> の1回の呼び出しでこのスコアリングを行います。</p>
-<p>デシルとRFMは、顧客がどれだけ、どれほど最近購入するかを測ります。顧客がどのように購入するかは測りません。同じRFMスコアを持つ2人の顧客も、大きく異なる行動を取ることがあります。一人は多くのカテゴリーで定価商品を購入します。もう一人は単一カテゴリーの値引き商品だけを購入します。</p>
-</section>
-<section id="sec-kmeans" class="level2">
-<h2 class="anchored" data-anchor-id="sec-kmeans">K-Meansによる行動セグメント</h2>
-<p>この2人を分けるには、どのように買い物をするかを記述する必要があります。K-Meansは古典的なクラスタリングアルゴリズムですが、今でもこの用途にうまく機能します。</p>
-<p>手順は3つです。変数を選び、変数を準備し、Kを選びます。</p>
-<p>まず、変数を選びます。6〜10個の行動変数から始めます。最終購入からの期間、頻度、支出に加え、平均注文金額、バスケットサイズ、カテゴリーの幅、値引き比率、返品率を追加します。</p>
-<p>次に、変数を準備します。支出が支配的にならないよう、StandardScalerで正規化します。</p>
-<p>歪んだ変数には、正規化だけでは足りません。支出、頻度、最終購入からの期間、バスケットサイズは強く右に歪んでおり、ごく一部の顧客が非常に大きな値を持ちます。StandardScalerは変数の中心化と再スケーリングを行うだけなので、長い裾は残ります。これらの変数をそのままK-Meansへ入力すると、K-Meansは最初の分割を高額購入者と少額購入者の切り分けに使い、結果はほぼ価値階層の再現になります。</p>
-<p>そこで、スケーリングの前に、歪んだ変数へ <code>log1p</code> を適用します。単純なルールとして、歪度が約1を超える変数はすべて変換します。対数変換によって長い裾が圧縮され、クラスタは支出水準ではなく購買パターンで顧客を分けるようになります。食料品データでは、対数変換なしのK-Meansは3つの価値階層を出します。対数変換を行うと、顧客基盤を均衡した5つの行動群に分けます。</p>
-<p>最後に、Kを選びます。この選択には、診断指標とチームの判断の両方を使います。エルボー法（<a href="#fig-elbow" class="quarto-xref">図&nbsp;<span>2</span></a>）は範囲を絞りますが、一つの明確な数を示すことはほとんどありません。顧客データでは、最も鋭い折れ曲がりがK=3にあることが多く、K=3はデシルとRFMがすでに示している価値階層を再現するだけです。そこで、Kを4から8の範囲で試します。そして、マーケティングチームにセグメントを見せ、一つの質問をします。各セグメントを異なる形で扱いますか？答えが「はい」になるKを残します。</p>
-<div id="fig-elbow" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="クラスタ内変動は約5クラスタまで急速に低下し、その後はクラスタを追加しても緩やかにしか改善しない">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-elbow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.1/elbow.png" class="fig-md img-fluid figure-img" alt="クラスタ内変動は約5クラスタまで急速に低下し、その後はクラスタを追加しても緩やかにしか改善しない">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-elbow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;2: Kを選ぶためのエルボープロット。
-</figcaption>
-</figure>
-</div>
-<p>食料品データでは、K=5を選びました（<a href="#fig-elbow" class="quarto-xref">図&nbsp;<span>2</span></a> の破線）。K=5では、セグメントは支出だけでなく購買パターンでも異なります。<a href="#fig-kmeans-heatmap" class="quarto-xref">図&nbsp;<span>3</span></a> は、各セグメントのプロフィールを示します。各行がセグメント、各列が行動変数です。セルの数値は、その変数のセグメント平均です。色は、この平均を全顧客の平均と比べたものです。緑は母集団平均より上、赤は下です。たとえば、Segment 2の最終購入からの期間は16.9週で、ほかのセグメントよりはるかに長くなっています。これらの世帯は約4カ月間買い物をしていません。</p>
-<div id="fig-kmeans-heatmap" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="9つの行動特徴量にわたる5つのK-Meansセグメントのヒートマップ。母集団平均に対するzスコアで色づけし、各セルにセグメント平均を表示">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-kmeans-heatmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.1/segment_heatmap.png" class="fig-lg img-fluid figure-img" alt="9つの行動特徴量にわたる5つのK-Meansセグメントのヒートマップ。母集団平均に対するzスコアで色づけし、各セルにセグメント平均を表示">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-kmeans-heatmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;3: 食料品データにおけるK-Meansセグメントのプロフィール。
-</figcaption>
-</figure>
-</div>
-<p>ヒートマップが示すのは数値です。各セグメントに名前をつけ、そのセグメントの行動を選ぶのは分析者の仕事であり、Notebookはこの手順を読者に任せています。<a href="#tbl-kmeans-segments" class="quarto-xref">表&nbsp;<span>3</span></a> は、私たちの読み取りを示します。構成比とプロフィールの数値はNotebookから得ています。支出、来店回数、部門数は、2年間の合計をセグメント内で平均したものです。名前と行動は私たちの解釈です。</p>
-<div id="tbl-kmeans-segments" class="quarto-float quarto-figure quarto-figure-center anchored">
+<p>古典的な方法では、各変数をスコアに変換します。まず、3つの変数それぞれについて顧客を同じ大きさの5つのグループに分け、グループに1から5のスコアを付けます。5が最も良いスコアです。Recencyでは、5は最も最近の購入を意味します。次に、3つのスコアを組み合わせます。スコアが5、5、5の顧客は、最近購入し、頻繁に購入し、多く支出しています。1から5の3つのスコアからは、<span class="math inline">\(5 \times 5 \times 5 = 125\)</span> 通りの組み合わせができます。</p>
+<p>チームは125通りの異なるメッセージを書くことはできません。スコアは実際の数値も隠してしまいます。Recencyのスコアが4でも、何日経ったのかは分からないからです。そこで、スコアを使う代わりに、3つの変数に対して、そのままの数値でルールをいくつか直接書きます（<a href="#tbl-crm-segments" class="quarto-xref">表&nbsp;<span>2</span></a>）。</p>
+<div id="tbl-crm-segments" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-kmeans-segments-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;3: 付属Notebookの食料品データにおけるK=5のセグメント。
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-crm-segments-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;2: ルールベースの5つのCRMセグメント。
 </figcaption>
-<div aria-describedby="tbl-kmeans-segments-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-crm-segments-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th style="text-align: left;">セグメント</th>
-<th style="text-align: right;">構成比</th>
-<th style="text-align: left;">プロフィール</th>
-<th style="text-align: left;">行動</th>
+<th style="text-align: left;">ルール</th>
+<th style="text-align: left;">送るもの</th>
+<th style="text-align: left;">目標</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">高額ロイヤル層</td>
-<td style="text-align: right;">25%</td>
-<td style="text-align: left;">支出$7,300、来店209回、17部門</td>
-<td style="text-align: left;">VIP維持施策</td>
+<td style="text-align: left;">優良顧客（Top customers）</td>
+<td style="text-align: left;">購入2回以上、最終購入が90日以内、支出額で上位20%</td>
+<td style="text-align: left;">先行案内、個別対応</td>
+<td style="text-align: left;">維持する</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">頻繁な少額購入層</td>
-<td style="text-align: right;">23%</td>
-<td style="text-align: left;">支出$3,228、来店157回、注文$24</td>
-<td style="text-align: left;">バスケットを拡大</td>
+<td style="text-align: left;">リピート顧客（Repeat customers）</td>
+<td style="text-align: left;">購入2回以上、最終購入が90日以内、上位20%に入らない</td>
+<td style="text-align: left;">新しいカテゴリーからのおすすめ</td>
+<td style="text-align: left;">優良顧客になる</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">ときどき高額購入する層</td>
-<td style="text-align: right;">22%</td>
-<td style="text-align: left;">支出$1,938、来店56回、注文$38</td>
-<td style="text-align: left;">低コストのナーチャリング</td>
+<td style="text-align: left;">離反予備軍（Slowing customers）</td>
+<td style="text-align: left;">購入2回以上、最終購入が91〜180日前</td>
+<td style="text-align: left;">リマインダーと戻ってくる理由</td>
+<td style="text-align: left;">再び購入する</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">値引き志向層</td>
-<td style="text-align: right;">19%</td>
-<td style="text-align: left;">支出$1,087、値引き比率19%、狭い商品範囲</td>
-<td style="text-align: left;">利益のガードレールを設けたオファーのみ</td>
+<td style="text-align: left;">初回購入のみの顧客（One-time buyers）</td>
+<td style="text-align: left;">購入1回、180日以内</td>
+<td style="text-align: left;">ブランドストーリー、2回目の注文へのオファー</td>
+<td style="text-align: left;">2回目の購入をする</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">休眠層</td>
-<td style="text-align: right;">11%</td>
-<td style="text-align: left;">支出$334、最終購入は17週間前</td>
-<td style="text-align: left;">安価な再活性化を一度行い、その後は停止</td>
+<td style="text-align: left;">休眠顧客（Lapsed customers）</td>
+<td style="text-align: left;">181日以上購入なし</td>
+<td style="text-align: left;">低コストの再活性化メッセージ1通</td>
+<td style="text-align: left;">戻ってくる、さもなければ送信をやめる</td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>表は1行ずつ読みます。たとえば、休眠層の世帯（ <a href="#fig-kmeans-heatmap" class="quarto-xref">図&nbsp;<span>3</span></a> のSegment 2）は顧客基盤の11%です。平均すると、2年間の支出は$334で、最終購入は17週間前です。そこで、行動は安価な再活性化オファーを一度行い、その後は停止することです。高額ロイヤル層と休眠層は、「ビジネス上の背景」の節のクーポンの例に出てきた2種類の世帯です。</p>
-<p>セグメント名は短いラベルにすぎません。マーケティングチームが使うのはプロフィール列と行動列です。この章の後半で行う行動可能性の確認では、この表をチームに見せます。</p>
+<p>どの顧客も、ちょうど一つのセグメントに入ります。チームの誰もが各ルールを読むことができ、CRMツールやメールツールにフィルターとして入力できます。最後の列の目標は、ビジネス上の背景の節で述べた各段階です。各メッセージは、顧客を一段上へ進めるか、顧客を呼び戻そうとします。</p>
+<p>ルールの中のしきい値（90日、180日、上位20%）は、自分で選ぶ値です。日数のしきい値は、顧客がどのくらいの頻度で購入するかによって決まります。食料品店なら週単位で数え、自動車ディーラーなら年単位で数えるでしょう。</p>
 </section>
-<section id="sec-embedding" class="level2">
-<h2 class="anchored" data-anchor-id="sec-embedding">埋め込みによる商品ベースのセグメント</h2>
-<p>数値の変数は、顧客がどのように買い物をするかを表します。顧客が何を買うかは表しません。意思決定がカテゴリーマーケティング、クロスセル、クリエイティブに関わるとき、情報は商品そのものにあるため、商品テキストが必要です。</p>
-<p>この手法は発見のためのものです。商品への関心を共有する顧客のグループを見つけ、行動セグメントを補完します。K-Meansの次の手順ではなく別の経路であり、別のデータで動きます。「必要なデータ」の節で紹介したUCI Online Retail IIデータセットです。</p>
-<p>この手法には3つの手順があります。</p>
-<p>まず、各顧客の購入履歴をテキストとして扱います。顧客が購入した商品の説明を連結して、一つの文字列にします。この文字列を顧客ドキュメントと呼びます。たとえば次のようなものです。</p>
-<p><code>red retrospot cake stand, party bunting, paper cups, birthday candles, cake cases</code></p>
-<p>次に、埋め込みモデルを使って、各顧客ドキュメントを密なベクトルに変換します。この埋め込み空間では、意味の似たテキストが互いに近くに位置します。たとえば、誕生日用キャンドルとパーティー用の皿の距離は短く、アンティークのティーポットはどちらからも離れています。</p>
-<p>最後に、ベクトルをクラスタリングします。クラスタは、支出額ではなく購入内容で顧客をグループ化します。数値の変数では、この例の顧客は購入頻度が高く支出も多い層に入ります。埋め込みでは、この顧客はパーティー用品を買うほかの顧客の近くに配置されます。</p>
-<p>次のコードは顧客ドキュメントを構築します。取引ログを顧客と商品でグループ化し、各顧客について売上の大きい上位20商品を残します。</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># df: one row per purchased item</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>product_revenue <span class="op">=</span> (</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    df.groupby([<span class="st">"CustomerID"</span>, <span class="st">"Description"</span>], as_index<span class="op">=</span><span class="va">False</span>)[<span class="st">"Revenue"</span>].<span class="bu">sum</span>()</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    .sort_values(<span class="st">"Revenue"</span>, ascending<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>top_products <span class="op">=</span> product_revenue.groupby(<span class="st">"CustomerID"</span>).head(<span class="dv">20</span>)</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># One comma-separated string of product names per customer</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>customer_docs <span class="op">=</span> top_products.groupby(<span class="st">"CustomerID"</span>)[<span class="st">"Description"</span>].agg(<span class="st">", "</span>.join)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-<p>この手順での3つの判断は、埋め込みモデルの選択よりも重要です。購入履歴全体ではなく、各顧客の上位商品を残します。すべてのセグメントに現れる「Postage」のような一般的な商品を除外します。また、一度の高額購入の重みに上限を設けます。</p>
-<p>BERTopicは、残りの手順を1回の呼び出しで実行します。自分のマシン上で動く文埋め込みモデルが、各ドキュメントをベクトルに変換します。その後、BERTopicがベクトルをクラスタリングし、各クラスタの特徴的なキーワードを抽出します。BERTopicは各クラスタをトピックと呼びます。BERTopicのクラスタリングアルゴリズムであるHDBSCANは、どのトピックにもよく当てはまらない顧客を未割り当てのまま残します。</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> bertopic <span class="im">import</span> BERTopic</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sentence_transformers <span class="im">import</span> SentenceTransformer</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>docs <span class="op">=</span> customer_docs.tolist()</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>embedding_model <span class="op">=</span> SentenceTransformer(<span class="st">"all-MiniLM-L6-v2"</span>)   <span class="co"># runs locally</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>embeddings <span class="op">=</span> embedding_model.encode(docs)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>topic_model <span class="op">=</span> BERTopic(embedding_model<span class="op">=</span>embedding_model)</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>topics, probs <span class="op">=</span> topic_model.fit_transform(docs, embeddings<span class="op">=</span>embeddings)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-<div id="fig-umap-clusters" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="顧客ドキュメント埋め込みのUMAP射影。各点が一人の顧客で、BERTopicが発見したセグメントごとに色分けされている">
+<section id="required-data" class="level2">
+<h2 class="anchored" data-anchor-id="required-data">必要なデータ</h2>
+<p>デシル分析とRFM分析に必要なのは、取引ログだけです。各行が1件の購入で、顧客ID、日付、金額を持ちます。</p>
+<p>UCI Online Retail IIデータセットを使います。これは、英国のギフト用品のオンライン小売企業による、2009年12月から2011年12月までの約100万行の取引データを含みます。金額は英ポンド（£）です。この企業の顧客の多くは卸売業者なので、一部の顧客は消費者よりはるかに多く支出しています。</p>
+<p>データを2つの年に分けます。1年目は最初の365日で、顧客4,266人、売上£850万です。すべてのセグメントは1年目で構築します。2年目はその後の365日で、各セグメントの顧客が再び購入したかどうかを確認するためだけに使います。</p>
+</section>
+<section id="sample-code" class="level2">
+<h2 class="anchored" data-anchor-id="sample-code">サンプルコード</h2>
+<p>まず、顧客ごとに1行で、3つのRFM変数を持つ表を作ります。Frequencyは購入のあった日数で数えるので、同じ日の2件の注文は1回と数えます。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># year1: one row per purchased item, with Customer ID, InvoiceDate, Revenue</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>year1[<span class="st">"day"</span>] <span class="op">=</span> year1[<span class="st">"InvoiceDate"</span>].dt.normalize()</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>customers <span class="op">=</span> year1.groupby(<span class="st">"Customer ID"</span>).agg(</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    monetary<span class="op">=</span>(<span class="st">"Revenue"</span>, <span class="st">"sum"</span>),        <span class="co"># total spend in year 1</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    frequency<span class="op">=</span>(<span class="st">"day"</span>, <span class="st">"nunique"</span>),       <span class="co"># number of days with a purchase</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    last_purchase<span class="op">=</span>(<span class="st">"day"</span>, <span class="st">"max"</span>),</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Recency: days from the last purchase to the end of year 1</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>customers[<span class="st">"recency"</span>] <span class="op">=</span> (year1_end <span class="op">-</span> customers[<span class="st">"last_purchase"</span>]).dt.days</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<p>次に、デシルを割り当てます。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Rank 1 is the customer with the highest spend</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>rank <span class="op">=</span> customers[<span class="st">"monetary"</span>].rank(method<span class="op">=</span><span class="st">"first"</span>, ascending<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>customers[<span class="st">"decile"</span>] <span class="op">=</span> pd.qcut(rank, <span class="dv">10</span>, labels<span class="op">=</span>[<span class="ss">f"D</span><span class="sc">{</span>i<span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">11</span>)])</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>decile_revenue <span class="op">=</span> customers.groupby(<span class="st">"decile"</span>, observed<span class="op">=</span><span class="va">True</span>)[<span class="st">"monetary"</span>].<span class="bu">sum</span>()</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>revenue_share <span class="op">=</span> decile_revenue <span class="op">/</span> decile_revenue.<span class="bu">sum</span>()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="fig-decile-distribution" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="顧客デシル別の売上シェアの棒グラフで、上位デシルが売上の60パーセントを占め、その隣に累積売上曲線がある。">
 <figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-umap-clusters-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.1/umap_clusters.png" class="fig-lg img-fluid figure-img" alt="顧客ドキュメント埋め込みのUMAP射影。各点が一人の顧客で、BERTopicが発見したセグメントごとに色分けされている">
+<div aria-describedby="fig-decile-distribution-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part4/sec4.1/customer_deciles.png" class="fig-lg img-fluid figure-img" alt="顧客デシル別の売上シェアの棒グラフで、上位デシルが売上の60パーセントを占め、その隣に累積売上曲線がある。">
 </div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-umap-clusters-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;4: 埋め込み空間内の顧客ドキュメント。
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-decile-distribution-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;3: 1年目の顧客デシル別の売上。
 </figcaption>
 </figure>
 </div>
-<p><a href="#fig-umap-clusters" class="quarto-xref">図&nbsp;<span>4</span></a> は結果を示します。各点が一人の顧客で、色はその顧客のトピックです。ドキュメントが似ている顧客は、互いに近くに位置します。薄い灰色の点は、HDBSCANが未割り当てのまま残した顧客です。</p>
-<p>BERTopicは7つのトピックを見つけました。<a href="#fig-bertopic-barchart" class="quarto-xref">図&nbsp;<span>5</span></a> は、各トピックで最も特徴的なキーワードを示します。Topic 0は幅広く、装飾、キャンドル、リースです。ほかの6つのトピックはニッチで、キーワードがそのままニッチを表しています。たとえば、パーティー用キャンドルとランタン、チョコレート柄のケーキ用品、フェルトクラフトのキット、航空会社風のバッグです。</p>
-<div id="fig-bertopic-barchart" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="商品説明の埋め込みから得た7つのトピックの特徴的な上位キーワード。トピックごとに小さな棒グラフを一つ表示">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-bertopic-barchart-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.1/bertopic_barchart.png" class="fig-lg img-fluid figure-img" alt="商品説明の埋め込みから得た7つのトピックの特徴的な上位キーワード。トピックごとに小さな棒グラフを一つ表示">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bertopic-barchart-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;5: トピック別の特徴的な上位キーワード。
-</figcaption>
-</figure>
-</div>
-<p>キーワードは、各トピックに何人の顧客がいるかを示しません。このカタログでは、その人数が主な発見です。幅広いトピック（装飾、キャンドル、リース）は、HDBSCANが未割り当てのまま残した顧客を、それぞれ最も近いトピックへ割り当て直すと、顧客の92%を含みます。6つのニッチなトピックは、合わせて約8%です。</p>
-<p>幅広いトピックをさらに小さなグループに分けることもでき、NotebookではK-Meansでこれを行っています。しかし、これらの商品ベースのグループは、時間がたつと安定しません。Notebookでは、データを日付で前半と後半に分け、それぞれでグループを作り直します。調整Rand指数（ARI）は、同じ顧客に対する2つのグループ分けがどの程度一致するかを測ります。1は完全な一致を、0は偶然と変わらないことを意味します。商品ベースのグループでは、ARIはほぼゼロです。同じ顧客のRFM値にK-Meansを適用すると、約0.14です。そのため、このセグメンテーションは発見、つまりカタログが何を誰に売っているかの記述として読みます。CRMの <code>segment_id</code> は行動セグメンテーションに置いたままにします。</p>
-<p>LLMに各セグメントの名前をつけさせることもでき、Notebookではこれも行っています。結果には注意が必要です。無作為なものを含め、どのクラスタでもLLMへ渡して名前とペルソナを求めれば、洗練された説得力のある説明が返ってきます。安全策は2つあります。</p>
-<ul>
-<li>LLMの説明より先に上位キーワードを読みます。自分で明確なテーマを見つけられなければ、その名前はデータに裏づけられていません。</li>
-<li>マーケティングチームと名前をテストします。2つのセグメントが同じキャンペーンを受け取るなら、その意思決定にとって両者を分ける価値はほとんどありません。</li>
-</ul>
-</section>
-<section id="sec-segment-validation" class="level2">
-<h2 class="anchored" data-anchor-id="sec-segment-validation">セグメンテーションは優れているか？</h2>
-<p>次の3つをこの順で確認します。行動可能性、安定性、規模です。</p>
-<p>第一に、行動可能性です。この確認が最も重要です。マーケティングチームへセグメントのプロフィールを見せます。セグメントの各組について、異なるメッセージ、チャネル、オファー、頻度を使うかを尋ねます。使わないのであれば、クラスタリングの指標が良くても、そのセグメンテーションは行動可能ではありません。通常の原因は、すべてが平均的なセグメントです。隣のセグメントと統合するか、変数選択を見直します。</p>
-<p>第二に、安定性です。セグメンテーションが役に立つのは、時間がたっても持続する場合だけです。これを確認するには、重複しない2つの期間でセグメンテーションを実行し、顧客の大半が同じセグメントに入るかを見ます。調整Rand指数（ARI）が、この一致を数値化します。</p>
-<p>食料品データでは、Notebookはこの確認の簡易版を実行します。K-Meansのセグメントは比較しません。価値の順位を比較します。1年目に世帯を5つの売上群に分け、2年目にも同じように分けて、各世帯がどこへ移るかを追います（<a href="#fig-migration-matrix" class="quarto-xref">図&nbsp;<span>6</span></a>）。</p>
-<div id="fig-migration-matrix" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="2年間の売上五分位の移行行列。上位群の70%と下位群の61%がそのまま残る">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-migration-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.1/migration_matrix.png" class="fig-md img-fluid figure-img" alt="2年間の売上五分位の移行行列。上位群の70%と下位群の61%がそのまま残る">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-migration-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;6: 売上五分位の移行、1年目から2年目。
-</figcaption>
-</figure>
-</div>
-<p>図は1行ずつ読みます。各行は1年目の売上群、各列は2年目の売上群です。各群はデシルを2つずつまとめたもので、D1-D2は売上で上位20%の世帯です。対角線は、同じ群にとどまった世帯の割合を示します。上位群は世帯の70%を保ち、下位群は61%を保ちました。中央の3群は約40%しか保ちませんでした。そのため、順位の中ほどにいる世帯は、とどまるよりも別の群へ移る可能性が高く、顧客基盤の中央に基づくキャンペーンはそれを見込んでおく必要があります。</p>
-<p>この図が示すのは、価値の順位がどれだけ安定しているかです。5つのK-Meansセグメントがどれだけ安定しているかは示しません。<code>segment_id</code> がキャンペーンを動かす前に、2番目の期間でK-Meansを当てはめ直し、セグメントを比較します。</p>
-<p>第三に、規模です。各セグメントは施策を実施できる十分な大きさが必要ですが、普遍的な最小値はありません。幅広いターゲティングでは、それは多くの場合、顧客基盤の約10%を意味します。価値の高いニッチは、意図的な例外にできます。</p>
-</section>
-<section id="sec-segment-id" class="level2">
-<h2 class="anchored" data-anchor-id="sec-segment-id">出力：CRM向けのsegment_id</h2>
-<p>セグメンテーションのプロジェクトでは、チームがそのままキャンペーンに使えるものを作ります。成果物は、CRMや広告プラットフォームへ直接つながる <code>segment_id</code> と、各セグメントについて、その人たちは誰か、なぜ重要か、チームはどのような行動を取るべきかを示す簡潔な概要です。</p>
-<p>プロジェクトから出ていくファイルは、顧客1人につき1行です。付属Notebookは2,500行を <code>segment_assignments.csv</code> へ書き出し、<a href="#tbl-segment-export" class="quarto-xref">表&nbsp;<span>4</span></a> はその最初の3行を示します。CLVの章では、このファイルを結合して各セグメントの価値を求めます。</p>
-<div id="tbl-segment-export" class="quarto-float quarto-figure quarto-figure-center anchored">
+<p><a href="#fig-decile-distribution" class="quarto-xref">図&nbsp;<span>3</span></a> の左のパネルでは、各棒が一つのデシルで、その高さはそのデシルの売上シェアです。D1は売上の60%を占め、D1とD2を合わせると73%を占めます。右のパネルは、同じ集中を累積曲線で示します。破線は、すべての顧客が同じ金額を支出した場合の線です。</p>
+<p>次に、1年目のデータからRecencyのしきい値を設定します。リピート購入の半分が前回の購入から28日以内に起こり、10件中9件が114日以内に起こりました。最終購入が90日以内であれば、その顧客はアクティブです。これはリピート購入の大半をカバーします。最終購入が180日より前であれば、その顧客は休眠しています。これは通常の間隔を十分に超えています。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>top_cut <span class="op">=</span> customers[<span class="st">"monetary"</span>].quantile(<span class="fl">0.80</span>)    <span class="co"># the top 20% by spend start here</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"># np.select uses the first condition that is true for a customer</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>conditions <span class="op">=</span> [</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    customers[<span class="st">"recency"</span>] <span class="op">&gt;</span> <span class="dv">180</span>,           <span class="co"># lapsed</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    customers[<span class="st">"frequency"</span>] <span class="op">==</span> <span class="dv">1</span>,          <span class="co"># one-time buyer</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    customers[<span class="st">"recency"</span>] <span class="op">&gt;</span> <span class="dv">90</span>,            <span class="co"># slowing</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    customers[<span class="st">"monetary"</span>] <span class="op">&gt;=</span> top_cut,     <span class="co"># top customer</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>names <span class="op">=</span> [<span class="st">"Lapsed customers"</span>, <span class="st">"One-time buyers"</span>, <span class="st">"Slowing customers"</span>, <span class="st">"Top customers"</span>]</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>customers[<span class="st">"segment"</span>] <span class="op">=</span> np.select(conditions, names, default<span class="op">=</span><span class="st">"Repeat customers"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<p><a href="#tbl-segment-sizes" class="quarto-xref">表&nbsp;<span>3</span></a> は、各セグメントの規模を示します。</p>
+<div id="tbl-segment-sizes" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-segment-export-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;4: CRMエクスポートの先頭行。セグメント名は <a href="#tbl-kmeans-segments" class="quarto-xref">表&nbsp;<span>3</span></a> のもの。
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-segment-sizes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;3: 1年目の5つのセグメント（付属Notebookより）。
 </figcaption>
-<div aria-describedby="tbl-segment-export-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-segment-sizes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
 <thead>
 <tr class="header">
-<th style="text-align: right;">household_key</th>
-<th style="text-align: left;">decile</th>
-<th style="text-align: right;">km_segment</th>
-<th style="text-align: left;">Segment</th>
+<th style="text-align: left;">セグメント</th>
+<th style="text-align: right;">顧客数</th>
+<th style="text-align: right;">顧客数のシェア</th>
+<th style="text-align: right;">売上のシェア</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: right;">1</td>
-<td style="text-align: left;">D3</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: left;">頻繁な少額購入層</td>
+<td style="text-align: left;">優良顧客</td>
+<td style="text-align: right;">761</td>
+<td style="text-align: right;">18%</td>
+<td style="text-align: right;">68%</td>
 </tr>
 <tr class="even">
-<td style="text-align: right;">2</td>
-<td style="text-align: left;">D6</td>
-<td style="text-align: right;">3</td>
-<td style="text-align: left;">ときどき高額購入する層</td>
+<td style="text-align: left;">リピート顧客</td>
+<td style="text-align: right;">1,431</td>
+<td style="text-align: right;">34%</td>
+<td style="text-align: right;">17%</td>
 </tr>
 <tr class="odd">
-<td style="text-align: right;">3</td>
-<td style="text-align: left;">D5</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: left;">値引き志向層</td>
+<td style="text-align: left;">離反予備軍</td>
+<td style="text-align: right;">355</td>
+<td style="text-align: right;">8%</td>
+<td style="text-align: right;">6%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">初回購入のみの顧客</td>
+<td style="text-align: right;">932</td>
+<td style="text-align: right;">22%</td>
+<td style="text-align: right;">4%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">休眠顧客</td>
+<td style="text-align: right;">787</td>
+<td style="text-align: right;">18%</td>
+<td style="text-align: right;">6%</td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>各セグメントの概要をファイルの隣に置き、ファイルをバージョン管理します。キャンペーンの間に静かに変わる所属は、セグメンテーションがないより悪いものです。</p>
-<p>セグメントは顧客間の違いを表します。あるメッセージがあるセグメントに効くことを示すわけではありません。施策を選んだら、テストします。<a href="../part3/sec3.2-ab-testing.html">A/Bテストの設計</a>の手法は、ほかのどのキャンペーンと同じようにセグメントキャンペーンにも当てはまります。</p>
+<p>優良顧客は顧客の18%で売上の68%をもたらし、初回購入のみの顧客は顧客の22%で売上の4%をもたらします。</p>
+<p><span id="sec-segment-validation"></span>セグメントを確認するために、各セグメントのうち2年目に再び購入した顧客の割合を計算します。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># year2: the transactions of the following 365 days</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>customers[<span class="st">"bought_again"</span>] <span class="op">=</span> customers.index.isin(year2[<span class="st">"Customer ID"</span>])</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>customers.groupby(<span class="st">"segment"</span>)[<span class="st">"bought_again"</span>].mean()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="fig-segment-repurchase" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="各セグメントのうち翌年に再購入した割合を示す横棒グラフで、優良顧客の95パーセントから休眠顧客の34パーセントまで並んでいる。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-segment-repurchase-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part4/sec4.1/segment_repurchase.png" class="fig-md img-fluid figure-img" alt="各セグメントのうち翌年に再購入した割合を示す横棒グラフで、優良顧客の95パーセントから休眠顧客の34パーセントまで並んでいる。">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-segment-repurchase-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;4: 1年目の各セグメントのうち2年目に再購入した割合。
+</figcaption>
+</figure>
+</div>
+<p><a href="#fig-segment-repurchase" class="quarto-xref">図&nbsp;<span>4</span></a> では、2年目の再購入率が、優良顧客の95%から、初回購入のみの顧客の45%、休眠顧客の34%へと下がっていきます。ルールは1年目のデータしか使っていませんが、5つのセグメントは <a href="#tbl-crm-segments" class="quarto-xref">表&nbsp;<span>2</span></a> と同じ順序に並びます。</p>
+</section>
+<section id="sec-method-cheat-sheet" class="level2">
+<h2 class="anchored" data-anchor-id="sec-method-cheat-sheet">ルールベースか、機械学習ベースか？</h2>
+<p><span id="sec-kmeans"></span>RFM分析は、人が変数としきい値を選ぶので、ルールベースです。機械学習（ML）ベースのセグメンテーションでは、K-meansのようなクラスタリングのアルゴリズムが、入力変数の値が互いに近い顧客をグループにまとめ、エンベディングモデルが、顧客が購入する商品のテキストによって顧客をグループに分けます（<a href="#tbl-method-cheat-sheet" class="quarto-xref">表&nbsp;<span>4</span></a>）。</p>
+<div id="tbl-method-cheat-sheet" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-method-cheat-sheet-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;4: ルールベースと機械学習ベースのセグメンテーション。
+</figcaption>
+<div aria-describedby="tbl-method-cheat-sheet-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: left;">ルールベース</th>
+<th style="text-align: left;">機械学習ベース</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">グループを決めるもの</td>
+<td style="text-align: left;">人</td>
+<td style="text-align: left;">クラスタリングのアルゴリズム</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">出力</td>
+<td style="text-align: left;">誰でも読める条件</td>
+<td style="text-align: left;">解釈して名前を付けるクラスタ番号</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">向いている場合</td>
+<td style="text-align: left;">少数の既知の変数</td>
+<td style="text-align: left;">多くの変数、または未知のグループ</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">主な用途</td>
+<td style="text-align: left;">CRMメッセージ、定期レポート</td>
+<td style="text-align: left;">探索</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>こうした機械学習の手法があっても、CRMの仕事ではRFMが今も使いやすい手法です。ルールは誰でも読め、毎回同じ答えを返しますが、クラスタはアルゴリズムを再実行すると変わることがあります。私たちのデータでは、同じ3つの変数で作った5つのK-meansクラスタは、再購入した顧客とそうでない顧客を分ける精度で、5つのルールを上回りませんでした（AUCはどちらも0.76で、0.5がランダムです）。</p>
+<p><span id="sec-embedding"></span>クラスタリングは、どんなグループがあるかまだ分からないときや、変数が多すぎて手でルールを書けないときの探索に使います。2つの付属Notebookがこの方法を示します。<code>sec4.1_traditional_segmentation.ipynb</code> は9つの行動変数でK-meansを実行し、<code>sec4.1_semantic_segmentation.ipynb</code> は商品テキストで顧客をクラスタリングします。使うのはBERTopicです。役に立つと分かったクラスタについては、ルールを書きます。</p>
+<p>予測モデルは、セグメントを定義する3つ目の方法です。予測モデルは一つの結果について各顧客にスコアを付け、しきい値を超えた顧客が「今月購入しそう」のようなセグメントになります。広告プラットフォームのインテントオーディエンスは、この種類のセグメントです。<a href="sec4.2-clv-modeling.html">顧客生涯価値モデリング</a>と<a href="../part3/sec3.6-uplift-modeling.html">アップリフトモデリング</a>は、そのようなスコアを作ります。</p>
+</section>
+<section id="action-and-expected-impact" class="level2">
+<h2 class="anchored" data-anchor-id="action-and-expected-impact">施策と期待されるインパクト</h2>
+<p><a href="#tbl-crm-segments" class="quarto-xref">表&nbsp;<span>2</span></a> の5つのセグメントがあれば、CRMチームはセグメントごとに異なるメッセージを送ります。</p>
+<p>たとえば、英国の食料品チェーンであるTescoは、1995年にロイヤルティプログラム「Clubcard」を始めました。このカードは、各会員が何を購入したかを記録しました。最初の6カ月に、アナリストは会員をRecency、Frequency、金額で分けました。これはRFM分析の3つの変数です<span class="citation" data-cites="decisionmarketing2025clubcard">(<a href="../appendix/further-reading.html#ref-decisionmarketing2025clubcard" role="doc-biblioref">Decision Marketing 2025年</a>)</span>。2009年までに、Tescoは維持、成長、呼び戻しという3つの目標を軸にコミュニケーションを計画していました。これらは <a href="#tbl-crm-segments" class="quarto-xref">表&nbsp;<span>2</span></a> の最後の列の目標と一致します。Tescoは四半期ごとに、約1,500万人の会員へクーポン付きの明細を郵送しました。この郵送には700万通りの商品オファーがあり、会員はそのオファーの20%超を利用しました<span class="citation" data-cites="humby2009winning">(<a href="../appendix/further-reading.html#ref-humby2009winning" role="doc-biblioref">Humby 2009年</a>)</span>。</p>
+<p>自社でのインパクトを見積もるには、実測の再購入率から始めます。私たちのデータでは、リピート顧客、離反予備軍、初回購入のみの顧客の各セグメントで再購入率が5ポイント上がれば、再購入する顧客が137人増え、年間約£85,000、つまり売上の1%になります。5ポイントは仮定なので、各メッセージを、それを受け取らないホールドアウト群と比較してテストしてください（<a href="../part3/sec3.2-ab-testing.html">A/Bテストの設計</a>）。優良顧客については、まず維持することが第一です。再購入率が5ポイント下がれば、顧客38人と年間約£121,000を失うからです。</p>
+<p><span id="sec-segment-id"></span>最終的な出力は、顧客ごとに1行で、顧客IDとセグメント名を持つ表です。これを毎月更新してCRMツールに読み込み、セグメント間を移った顧客の数を数えます。この数は、初回購入のみの顧客がリピート顧客になっているかどうかを示します。</p>
 </section>
 <section id="key-takeaways" class="level2">
 <h2 class="anchored" data-anchor-id="key-takeaways">要点</h2>
 <ul>
-<li>セグメンテーションは、それが支える意思決定に応じて選ぶ。デシルとRFMは価値を順位づけし、K-Meansは行動グループを見つけ、埋め込みは顧客が何を買うかを捉える。後の手法は別の問いに答えるのであって、前の手法のセグメントを精緻化するのではない。</li>
-<li>セグメントは行動から作り、最初に行動可能性、次に安定性と規模を検証する。2つのセグメントが同じキャンペーンを受けるなら統合する。</li>
-<li>LLMは無作為なものを含め、どのクラスタにも説得力のある名前をつけるため、ラベルを信頼する前に上位キーワードを自分で読む。</li>
+<li>チームが送るメッセージから出発します。購買履歴から少数のセグメントを構築し、それぞれに誰でも読めるルールを与え、Recencyのしきい値は顧客がどのくらいの頻度で購入するかに基づいて設定します。</li>
+<li>顧客が次に何をしたかとセグメントを照らし合わせて確認します。私たちのデータでは、優良顧客の95%と初回購入のみの顧客の45%が翌年に再購入しました。これらの割合を、各セグメントのベースラインとして使います。</li>
+<li>チームが定期的に施策を打つセグメントには、ルールを使います。多くの変数や未知のグループを探索するにはクラスタリングを使い、役に立つクラスタはルールに変えます。</li>
 </ul>
 
 
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-decisionmarketing2025clubcard" class="csl-entry" role="listitem">
+Decision Marketing. 2025年. <span>「<span>DunnHumby</span>’s Role in Launch of <span>Clubcard</span> <span>『Exaggerated』</span>」</span>. <em>Decision Marketing</em>, 2月. <a href="https://www.decisionmarketing.co.uk/news/dunnhumbys-role-in-launch-of-clubcard-exaggerated">https://www.decisionmarketing.co.uk/news/dunnhumbys-role-in-launch-of-clubcard-exaggerated</a>.
+</div>
+<div id="ref-humby2009winning" class="csl-entry" role="listitem">
+Humby, Clive. 2009年. <em>Winning with dunnhumby</em>. Presentation, dunnhumby. <a href="https://www.tescoplc.com/media/qc1lm4qb/winning_with_dunnhumby___clive_humby.pdf">https://www.tescoplc.com/media/qc1lm4qb/winning_with_dunnhumby___clive_humby.pdf</a>.
+</div>
+</div>
 </section>
 
 </main> <!-- /main -->
