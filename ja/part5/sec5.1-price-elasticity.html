@@ -2,11 +2,11 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="ja" xml:lang="ja"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="取引データから需要曲線を推定し、限界利益に対して価格を最適化し、弾力性推定を誤らせる罠を避けます。">
+<meta name="description" content="Pythonで小売の売上データから価格弾力性と需要曲線を推定し、限界利益を最大化する価格を求め、頻繁なセールが推定に何をもたらすかを確認します。">
 
 <title>Pythonによる価格弾力性 – Marketing Science in Python</title>
 <style>
@@ -62,7 +62,26 @@ div.sourceCode
 @media screen {
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
-</style>
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
 
 <script src="../site_libs/quarto-nav/quarto-nav.js"></script>
@@ -82,14 +101,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-d76a553f09786a26d738496c1ed3fc3c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-f7376b93a251db4e3db6f0b62b113b25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-fcd71bd00704aee177d378bbef782ec6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-f7376b93a251db4e3db6f0b62b113b25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -159,12 +178,12 @@ window.Quarto = {
 
 <link rel="stylesheet" href="../custom.css">
 <meta property="og:title" content="Pythonによる価格弾力性">
-<meta property="og:description" content="取引データから需要曲線を推定し、限界利益に対して価格を最適化し、弾力性推定を誤らせる罠を避けます。">
+<meta property="og:description" content="Pythonで小売の売上データから価格弾力性と需要曲線を推定し、限界利益を最大化する価格を求め、頻繁なセールが推定に何をもたらすかを確認します。">
 <meta property="og:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
 <meta property="og:site_name" content="Marketing Science in Python">
 <meta property="og:image:alt" content="抽象的なデータストリームが幾何学的ネットワークへ集まる表紙">
 <meta name="twitter:title" content="Pythonによる価格弾力性">
-<meta name="twitter:description" content="取引データから需要曲線を推定し、限界利益に対して価格を最適化し、弾力性推定を誤らせる罠を避けます。">
+<meta name="twitter:description" content="Pythonで小売の売上データから価格弾力性と需要曲線を推定し、限界利益を最大化する価格を求め、頻繁なセールが推定に何をもたらすかを確認します。">
 <meta name="twitter:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
 <meta name="twitter:image:alt" content="抽象的なデータストリームが幾何学的ネットワークへ集まる表紙">
 <meta name="twitter:card" content="summary_large_image">
@@ -363,7 +382,7 @@ window.Quarto = {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="サイドバーを切り替える" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="パンくずリスト"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/_part5.html">Part 5. コマーシャル分析</a></li><li class="breadcrumb-item"><a href="../part5/sec5.1-price-elasticity.html"><span class="chapter-title">5.1 価格弾力性と価格設定の意思決定</span></a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="パンくずリスト"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/_part5.html">Part 5. コマーシャル分析</a></li><li class="breadcrumb-item"><a href="../part5/sec5.1-price-elasticity.html"><span class="chapter-title">5.1 価格弾力性</span></a></li></ol></nav>
         <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <!-- msbook-language-switch-mobile:start -->
@@ -538,7 +557,7 @@ window.Quarto = {
       <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">5.1 価格弾力性と価格設定の意思決定</span></a>
+  <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">5.1 価格弾力性</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -616,16 +635,10 @@ window.Quarto = {
     <h2 id="toc-title">目次</h2>
    
   <ul>
-  <li><a href="#sec-price-elasticity-definition" id="toc-sec-price-elasticity-definition" class="nav-link active" data-scroll-target="#sec-price-elasticity-definition">価格弾力性とは何か？</a></li>
-  <li><a href="#business-context" id="toc-business-context" class="nav-link" data-scroll-target="#business-context">ビジネスの背景</a></li>
+  <li><a href="#business-context" id="toc-business-context" class="nav-link active" data-scroll-target="#business-context">ビジネスの背景</a></li>
   <li><a href="#sec-elasticity-data-requirements" id="toc-sec-elasticity-data-requirements" class="nav-link" data-scroll-target="#sec-elasticity-data-requirements">必要なデータ</a></li>
   <li><a href="#sec-demand-curve-estimation" id="toc-sec-demand-curve-estimation" class="nav-link" data-scroll-target="#sec-demand-curve-estimation">需要曲線を推定する</a></li>
-  <li><a href="#sec-margin-maximizing-price" id="toc-sec-margin-maximizing-price" class="nav-link" data-scroll-target="#sec-margin-maximizing-price">限界利益を最適化する</a>
-  <ul class="collapse">
-  <li><a href="#worked-example-a-private-label-cereal" id="toc-worked-example-a-private-label-cereal" class="nav-link" data-scroll-target="#worked-example-a-private-label-cereal">例：プライベートブランドのシリアル</a></li>
-  </ul></li>
-  <li><a href="#sec-segment-elasticity" id="toc-sec-segment-elasticity" class="nav-link" data-scroll-target="#sec-segment-elasticity">商品の役割別の弾力性</a></li>
-  <li><a href="#sec-elasticity-pitfalls" id="toc-sec-elasticity-pitfalls" class="nav-link" data-scroll-target="#sec-elasticity-pitfalls">価格弾力性によくある罠</a></li>
+  <li><a href="#sec-margin-maximizing-price" id="toc-sec-margin-maximizing-price" class="nav-link" data-scroll-target="#sec-margin-maximizing-price">アクションと期待されるインパクト</a></li>
   <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">要点</a></li>
   </ul>
 <div class="quarto-code-links"><h2>コードリンクス</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part5-commercial-analytics/sec5.1_price_elasticity.ipynb"><i class="bi bi-github"></i>sec5.1_price_elasticity.ipynb</a></li></ul></div></nav>
@@ -634,9 +647,9 @@ window.Quarto = {
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="パンくずリスト"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/_part5.html">Part 5. コマーシャル分析</a></li><li class="breadcrumb-item"><a href="../part5/sec5.1-price-elasticity.html"><span class="chapter-title">5.1 価格弾力性と価格設定の意思決定</span></a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="パンくずリスト"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/_part5.html">Part 5. コマーシャル分析</a></li><li class="breadcrumb-item"><a href="../part5/sec5.1-price-elasticity.html"><span class="chapter-title">5.1 価格弾力性</span></a></li></ol></nav>
 <div class="quarto-title">
-<h1 class="title"><span id="sec-price-elasticity" class="quarto-section-identifier"><span class="chapter-title">5.1 価格弾力性と価格設定の意思決定</span></span></h1>
+<h1 class="title"><span id="sec-price-elasticity" class="quarto-section-identifier"><span class="chapter-title">5.1 価格弾力性</span></span></h1>
 </div>
 
 
@@ -657,332 +670,154 @@ window.Quarto = {
 <p><strong>日本語版について</strong><br>
 このページは英語版のAI翻訳です。英語版が正本です。</p>
 </div>
-<p>価格を下げると販売数量は増えますが、1個当たりの利益は減ります。価格を上げると、その逆が起きます。どちらの効果が大きいかは、価格が動いたときに数量がどれだけ変わるかで決まります。価格弾力性は、これを測る数値です。</p>
-<p>この章では、売上データから価格弾力性を推定する方法と、それを使って候補価格を販売数量、売上、限界利益で比較する方法を示します。</p>
-<p><strong>付属Notebook：</strong> <code>sec5.1_price_elasticity.ipynb</code> は、データ読み込み、品質確認、2段階の弾力性推定、感度表を扱います。<br>
+<div id="fig-sales-up-profit-down" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="2コマの漫画で、セールの看板を持ったマーケターが、値引きはうまくいって売上が伸びたと言い、レポートを読んでいるアナリストが、利益は減ったと言う。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sales-up-profit-down-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part5/sec5.1/sales_up_profit_down_strip.png" class="fig-lg img-fluid figure-img" alt="2コマの漫画で、セールの看板を持ったマーケターが、値引きはうまくいって売上が伸びたと言い、レポートを読んでいるアナリストが、利益は減ったと言う。">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sales-up-profit-down-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;1: 利益を下げた値引き。
+</figcaption>
+</figure>
+</div>
+<p>価格を下げると販売数量は増えますが、1個当たりの利益は減ります。価格を上げると、その逆が起きます。どちらの効果が勝つかは、価格が変わったときに販売数量がどれだけ動くかで決まります。</p>
+<p>この章では、その価格への反応を週次の売上データから推定し、それを使って価格を選びます。</p>
+<p><strong>付属Notebook：</strong> <code>sec5.1_price_elasticity.ipynb</code> は、この章のすべての数値とグラフを再現します。<br>
 <a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part5-commercial-analytics/sec5.1_price_elasticity.ipynb">GitHubで見る</a></p>
-<section id="sec-price-elasticity-definition" class="level2">
-<h2 class="anchored" data-anchor-id="sec-price-elasticity-definition">価格弾力性とは何か？</h2>
-<p>売れ筋シリアルを10%値上げしたとき、販売数量が5%減るか20%減るかで、結論は反対になります。その減少の大きさによって、価格変更が販売数量、売上、利益を改善するのか、単に買い物客を遠ざけるのかが決まります。</p>
-<p>需要の価格弾力性は、価格変化に対する販売数量の感度を測定します。</p>
+<section id="business-context" class="level2">
+<h2 class="anchored" data-anchor-id="business-context">ビジネスの背景</h2>
+<p><span id="sec-price-elasticity-definition"></span>小売企業や消費財ブランドでは、価格設定、カテゴリー、またはマーケティングのチームが、各商品の通常価格とプロモーションを決めます。弾力性の推定値がない場合、チームは通常、次の3つの単純なルールのいずれかに従います。</p>
+<ul>
+<li><strong>コストプラス。</strong> 単位原価に一定のマークアップを上乗せします。</li>
+<li><strong>競合への追随。</strong> 競合の価格に合わせます。</li>
+<li><strong>昨年の価格。</strong> 現在の価格を据え置き、昨年のプロモーションを繰り返します。</li>
+</ul>
+<p>これらのルールは簡単に適用できますが、どれも価格に対する買い物客の反応を使っていません。そのため、チームは価格変更が何をもたらすかを事前に知ることができません。</p>
+<p>需要の価格弾力性は、価格が変わったときに販売数量がどれだけ動くかを測る数値です。</p>
 <p><span class="math display">\[
 \varepsilon = \frac{\% \Delta \text{Quantity}}{\% \Delta \text{Price}}
 \]</span></p>
-<p>通常財では、弾力性は負です。価格を上げると、販売数量が減ります。簡潔にするため、通常は絶対値で説明します。</p>
+<p>ほとんどの商品では、弾力性は負です。価格を上げると、販売数量は減ります。価格を下げると、販売数量は増えます。大きさを比べるため、絶対値 <span class="math inline">\(|\varepsilon|\)</span> を見ます。</p>
 <ul>
-<li><span class="math inline">\(|\varepsilon| = 1.6\)</span>：価格を10%上げると、販売数量が約16%減ります。需要は<strong>弾力的</strong>です。数量が価格の上昇より速く減るため、値上げにはリスクがあります。</li>
-<li><span class="math inline">\(|\varepsilon| = 0.5\)</span>：価格を10%上げても、販売数量は約5%しか減りません。需要は<strong>非弾力的</strong>です。商品には価格決定力があり、値上げによって売上を伸ばせます。単位原価が安定し、分かっていれば、限界利益も改善する可能性があります。</li>
+<li><strong>弾力的な需要（<span class="math inline">\(|\varepsilon| &gt; 1\)</span>）。</strong> 販売数量が、価格より大きな割合で動きます。</li>
+<li><strong>非弾力的な需要（<span class="math inline">\(|\varepsilon| &lt; 1\)</span>）。</strong> 販売数量が、価格より小さな割合で動きます。</li>
 </ul>
-<p>同じ弾力性推定値で、異なる価格設定の問いを支援できます。</p>
-<ul>
-<li><strong>価格を動かすべきか？</strong> 弾力的な需要では値上げのリスクが高くなり、非弾力的な需要では魅力が高まります。</li>
-<li><strong>どの成果を最適化すべきか？</strong> 弾力性に価格と数量を組み合わせると、販売数量と売上を比較できます。変動費を加えれば、同じ曲線で限界利益を比較できます。</li>
-</ul>
-</section>
-<section id="business-context" class="level2">
-<h2 class="anchored" data-anchor-id="business-context">ビジネスの背景</h2>
-<p>小売企業や消費財ブランドでは、価格設定、カテゴリー、またはマーケティングのチームが、各商品の通常価格とプロモーションを決めます。弾力性の推定値がない場合、チームは通常、次の3つの単純なルールのいずれかに従います。</p>
-<ul>
-<li><strong>コストプラス。</strong> 原価に一定のマークアップを上乗せします。</li>
-<li><strong>競合への追随。</strong> 競合の価格に合わせます。</li>
-<li><strong>昨年の価格。</strong> 価格を据え置き、昨年のプロモーションを繰り返します。</li>
-</ul>
-<p>これらのルールは簡単に適用できますが、どれも価格に対する買い物客の反応を使っていません。そのため、チームは価格変更が何をもたらすかを事前に知ることができません。</p>
-<p>たとえば、$4.00で週1,000個売れる商品を考えます。変動費は1個当たり$2.40です。週の売上は$4,000、週の限界利益（価格から変動費を引き、販売数量を掛けたもの）は$1,600です。チームは10%の値引きを計画しているので、価格は$3.60になります。</p>
-<ul>
-<li>販売数量が5%増えて1,050個になれば、売上は$3,780に下がります（5.5%減）。需要は非弾力的です。</li>
-<li>販売数量が20%増えて1,200個になれば、売上は$4,320に上がります（8%増）。需要は弾力的です。</li>
-</ul>
-<p>同じ値引きが、1つ目のケースでは売上を下げ、2つ目のケースでは売上を上げます。違いは、買い物客がどれだけ強く反応するかだけです。</p>
-<p>ここで、2つ目のケースの利益を見ます。値引き後、1個当たりの利益は$1.60から$1.20に下がります。週の利益は1,200 × $1.20 = $1,440で、以前より10%低くなります。レポートには売上8%増と表示される一方で、ビジネスの稼ぎは減っています。</p>
-<p>だからこそ、チームは価格を選ぶ前に目標を選ばなければなりません。目標が常に利益とは限りません。来店客数や市場シェアを増やしたい場合、在庫を処分したい場合、価格ポジションを守りたい場合もあります。どの場合でも、最初に必要な数値は同じで、価格が変わったときに数量がどれだけ変わるかです。価格弾力性はその数値を与えます。</p>
+<p><a href="#fig-sales-up-profit-down" class="quarto-xref">図&nbsp;<span>1</span></a> を具体的な数字で見てみましょう。価格が$100で、1個当たりの変動費（仕入れや製造の原価）が$60の商品があるとします。ここで10%の値引きを行い、週の販売数量が20%増えたとします。販売数量が価格より大きな割合で動いている（弾力性は約−2）ので需要は弾力的であり、売上は8%増えます。ところが、値引きをしても1個当たりの原価$60は下がらないため、限界利益（価格から変動費を引き、販売数量を掛けたもの）の合計は10%減ってしまいます。売上は8%増えたのに、利益は10%減るわけです。</p>
+<p>もちろん、価格設定の目的は常に限界利益の最大化とは限りません。目的に応じて、限界利益を最適化する場合もあれば、来店客数や市場シェア、新規顧客の獲得、在庫処分のために、あえて利益を下げる場合もあります。目的が違えば、価格戦略も変わります。どの戦略をとるにしても、価格を変える前に販売数量、売上、利益がどう動くかをシミュレーションすることが重要であり、価格弾力性はそのシミュレーションを可能にします。</p>
 </section>
 <section id="sec-elasticity-data-requirements" class="level2">
 <h2 class="anchored" data-anchor-id="sec-elasticity-data-requirements">必要なデータ</h2>
-<p>価格弾力性を推定するには、実際の価格変動を含む売上データが必要です。代表的なソースは、POSスキャナーデータ、パネルデータ、社内のオンライン小売記録です。棚価格ではなく、実効価格（売上÷販売数量）を使います。</p>
+<p>ある商品の価格弾力性を推定するには、SKU（stock keeping unit、在庫管理単位：1つのパッケージサイズの1つの商品）ごとに、週次の販売数量と週次の売上が必要です。</p>
+<p>なぜSKU単位なのでしょうか。私の経験上、価格弾力性は個別のSKUごとに推定したときに最もはっきりと見えます。SKUグループやカテゴリー単位にまとめると関係がきれいに捉えられないことが多いため、SKU単位での推定をお勧めします。</p>
+<p>週次の売上と販売数量から、実効価格を計算します。</p>
 <p><span class="math display">\[
 \text{Price}_{\text{effective}} = \frac{\text{Revenue}}{\text{Units}}
 \]</span></p>
-<p>実効価格は、値引き、まとめ買いオファー、週途中の価格変更を、表示価格より確実に捉えます。</p>
-<p>次に、時間の粒度と商品の粒度という2つを選びます。日次データにはノイズが多く、月次データは月内の価格変更を隠す可能性があるため、通常、週次が最適な時間粒度です。商品側はSKU単位から始めます。一つのSKUには、一つのパッケージサイズ、一つの基準価格、一つの需要反応があるため、価格シグナルを読み取りやすくなります。</p>
-<p>モデルを当てはめる前に、3つを確認します。</p>
-<ol type="1">
-<li><strong>分析単位。</strong> デフォルトではSKU×週を使います。SKU×週が疎すぎる場合、正当化できる集約方法が2つあります。価格変更があまり頻繁でなく、月次の変動がまだ見えるなら、SKU×月へ移ります。または、カラーバリエーション、フレーバーバリエーション、同じ買い物客上の役割を持つ同価格帯の商品など、本当に比較可能なSKUを組み合わせて、SKU群×週へ移ります。同じブランドの商品という理由だけで集約してはいけません。</li>
-<li><strong>価格変動。</strong> 複数の異なる価格点があり、一つの価格が履歴を支配せず、価格反応とノイズを切り分ける十分な期間が必要です。大まかな基準として、少なくとも3つの価格点、10%の価格幅、26週間の履歴を目指します。</li>
-<li><strong>歪んだ需要シグナル。</strong> 欠品、通常でないプロモーション、祝日、一度限りのイベントによって、価格とは無関係な理由で数量が動く場合があります。通常の価格反応として扱う前に、こうした観測へフラグをつけるか、削除します。</li>
-</ol>
+<p>実効価格は、その週に買い物客が1個当たりに支払った平均額です。棚に表示された価格とは異なり、その週に適用された値引きを含みます。</p>
+<p>曲線を当てはめるには、その商品に、少なくとも半年分の販売履歴にわたる実際の価格変動が必要です。ただし、欠品や一度限りのイベントがあった週には注意してください。価格とは無関係な理由で販売数量が動くことがあるため、モデルを当てはめる前に、価格と販売数量の通常の関係から外れた異常値がないかデータを丁寧に精査してください。</p>
+<p>ここでは、Dunnhumby Complete Journeyデータセットを使います。2,500世帯のパネルによる2年間（102週）の食料品購買を記録したデータです。液体乳製品（Fluid Milk）カテゴリーに焦点を当てます。</p>
 </section>
 <section id="sec-demand-curve-estimation" class="level2">
 <h2 class="anchored" data-anchor-id="sec-demand-curve-estimation">需要曲線を推定する</h2>
-<p>標準的なモデルは弾力性一定モデルで、べき乗則モデルとも呼ばれます。</p>
+<p>2年の間に、1つの商品は週ごとにさまざまな実効価格で売れます。その価格の範囲で週の販売数量がどう変わるかを表すため、需要曲線を当てはめます。小売の商品で標準的な選択は弾力性一定モデルで、べき乗則モデルとも呼ばれます。</p>
 <p><span class="math display">\[
 Q = b_0 \times P^{b_1}
 \]</span></p>
-<p>ここで、<span class="math inline">\(Q\)</span> は数量、<span class="math inline">\(P\)</span> は価格、<span class="math inline">\(b_0\)</span> は尺度パラメータ、<span class="math inline">\(b_1\)</span> は弾力性です。通常財では <span class="math inline">\(b_1\)</span> は負になります。対数を取ると、<span class="math inline">\(\log Q = \log b_0 + b_1 \log P\)</span> という線形関係になり、<span class="math inline">\(b_1\)</span> は両対数空間における傾きです。このモデルは、価格範囲全体で弾力性が一定であると仮定します。強い仮定ですが、多くの消費財に対する妥当な出発点です。</p>
-<p><code>scipy.optimize.curve_fit</code> を使い、元の（非対数の）空間で曲線を当てはめます。対数空間で当てはめてから元へ戻すと再変換バイアスが加わり、元の空間で当てはめればそれを避けられます。このモデルは価格と数量だけを使います。季節性、プロモーション、競合、参照価格の項はないため、得られる弾力性は最初の推定値として扱います。</p>
+<p>ここで、<span class="math inline">\(Q\)</span> は週の販売数量、<span class="math inline">\(P\)</span> は週の実効価格、<span class="math inline">\(b_0\)</span> は尺度パラメータです。このモデルでは、どの価格でも1%の価格変化が販売数量を約 <span class="math inline">\(b_1\)</span>% 動かすので、<span class="math inline">\(b_1\)</span> が価格弾力性であり、価格の範囲全体で同じ値です。</p>
+<p>もし社内に在庫ログやイベントの記録があり、「この週は欠品」「この週は単発イベント」と原因を特定して除外できるなら、2段階で当てはめる必要はなく、1回の当てはめで十分です。ただ、ここで使う公開のDunnhumbyデータセットには欠品記録や店舗イベントといったビジネス上の追加情報がないため、極端な週の原因をデータから判別できません。そこで、<code>scipy.optimize.curve_fit</code> を使って2段階で曲線を当てはめます。1段階目は外れ値の週を弾くために当てはめ、2段階目で残った週に当てはめ直します。</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.optimize <span class="im">import</span> curve_fit</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># prices, units: one product's weekly average price and units sold</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># prices, units: one product's weekly effective price and units sold</span></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> power_model(price, b0, b1):</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> b0 <span class="op">*</span> np.power(price, b1)</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>p0 <span class="op">=</span> [units.mean(), <span class="op">-</span><span class="fl">1.5</span>]</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>popt, pcov <span class="op">=</span> curve_fit(power_model, prices, units, p0<span class="op">=</span>p0, maxfev<span class="op">=</span><span class="dv">10_000</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-<p>最初の当てはめでは、1商品の全週を使います。次にNotebookでは、実績数量÷予測数量が0.3〜3.0の範囲から外れる週へフラグをつけ、それらを除いて再度当てはめます。その手順を直接書くと、次のようになります。</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>ratio <span class="op">=</span> units <span class="op">/</span> power_model(prices, <span class="op">*</span>popt)</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>mask <span class="op">=</span> (ratio <span class="op">&gt;</span> <span class="fl">0.3</span>) <span class="op">&amp;</span> (ratio <span class="op">&lt;</span> <span class="fl">3.0</span>)</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>popt, pcov <span class="op">=</span> curve_fit(</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    power_model, prices[mask], units[mask], p0<span class="op">=</span>popt, maxfev<span class="op">=</span><span class="dv">10_000</span>,</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>b0, b1 <span class="op">=</span> popt   <span class="co"># chocolate milk: b1 = -3.92</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-<p>フラグがつく週は、たいていプロモーションによる急増か、欠品などで数量が異常に少ない週です。それらを含めると、モデルはそれらを価格に対する通常の反応として扱い、弾力性は真値から偏ります。</p>
-<p><a href="#fig-elasticity-deep-dive" class="quarto-xref">図&nbsp;<span>1</span></a> は、売れ筋の液体乳製品1商品の当てはめを示します。青い点はそれぞれ1週間で、灰色の×印は2回目の当てはめで除外した週です。この図では、それらはすべて曲線よりかなり下にあります。線は当てはめたべき乗曲線で、その周りの色のついた帯は、その曲線の95%信頼帯です。価格が上がるにつれて曲線が急に下がっており、これは需要が弾力的であることを意味します。</p>
-<div id="fig-elasticity-deep-dive" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="売れ筋の液体乳製品について、当てはめたべき乗曲線と95%帯を伴う価格と数量の散布図。急な傾きは弾力的な需要を示す">
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>popt, pcov <span class="op">=</span> curve_fit(</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    power_model, prices, units, p0<span class="op">=</span>[units.mean(), <span class="op">-</span><span class="fl">1.5</span>], maxfev<span class="op">=</span><span class="dv">10_000</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>ratio <span class="op">=</span> units <span class="op">/</span> power_model(prices, <span class="op">*</span>popt)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>mask <span class="op">=</span> (ratio <span class="op">&gt;</span> <span class="fl">0.3</span>) <span class="op">&amp;</span> (ratio <span class="op">&lt;</span> <span class="fl">3.0</span>)   <span class="co"># drop extreme outlier weeks</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>popt, pcov <span class="op">=</span> curve_fit(</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    power_model, prices[mask], units[mask], p0<span class="op">=</span>popt, maxfev<span class="op">=</span><span class="dv">10_000</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>b0, b1 <span class="op">=</span> popt</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<p>具体的には、実際の販売数量が1段階目の予測の0.3倍未満、または3.0倍超となった週を外れ値として除外し、2段階目で当てはめ直すことで、極端な外れ値によって弾力性が偏るのを防ぎます。</p>
+<div id="fig-elasticity-deep-dive" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="売れ筋の液体乳製品1商品について、当てはめたべき乗曲線と95%帯を伴う価格と数量の散布図で、急な傾きが弾力的な需要を示す。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-elasticity-deep-dive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part5/sec5.1/elasticity_deep_dive.png" class="fig-lg img-fluid figure-img" alt="売れ筋の液体乳製品について、当てはめたべき乗曲線と95%帯を伴う価格と数量の散布図。急な傾きは弾力的な需要を示す">
+<img src="../images/part5/sec5.1/elasticity_deep_dive.png" class="fig-lg img-fluid figure-img" alt="売れ筋の液体乳製品1商品について、当てはめたべき乗曲線と95%帯を伴う価格と数量の散布図で、急な傾きが弾力的な需要を示す。">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-elasticity-deep-dive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;1: 当てはめたべき乗曲線を伴う価格と数量の散布図。
+図&nbsp;2: 当てはめたべき乗曲線を伴う価格と数量の散布図。
 </figcaption>
 </figure>
 </div>
-<p><a href="#tbl-elasticity-results" class="quarto-xref">表&nbsp;<span>1</span></a> に、売れ筋の液体乳製品8商品それぞれの当てはめを示します。定番形態であるガロン容器は最も弾力性が低く、小さな形態は最も弾力性が高くなりますが、Notebookの適合度による判定基準を満たすのは、小さな形態の5つの当てはめだけです。</p>
-<div id="tbl-elasticity-results" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-elasticity-results-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;1: 売れ筋の液体乳製品8商品の2段階推定。付属Notebookより。
-</figcaption>
-<div aria-describedby="tbl-elasticity-results-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th style="text-align: left;">商品</th>
-<th style="text-align: right;">週数</th>
-<th style="text-align: right;">価格点</th>
-<th style="text-align: right;">弾力性</th>
-<th style="text-align: right;"><span class="math inline">\(R^2\)</span></th>
-<th style="text-align: left;">判定</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">チョコレートミルク、プライベートブランド</td>
-<td style="text-align: right;">102</td>
-<td style="text-align: right;">52</td>
-<td style="text-align: right;">−3.92</td>
-<td style="text-align: right;">0.87</td>
-<td style="text-align: left;">Usable</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">白ミルク、プライベートブランド #12</td>
-<td style="text-align: right;">101</td>
-<td style="text-align: right;">49</td>
-<td style="text-align: right;">−2.98</td>
-<td style="text-align: right;">0.80</td>
-<td style="text-align: left;">Usable</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">白ミルク、プライベートブランド #13</td>
-<td style="text-align: right;">102</td>
-<td style="text-align: right;">49</td>
-<td style="text-align: right;">−3.57</td>
-<td style="text-align: right;">0.90</td>
-<td style="text-align: left;">Usable</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">白ミルク、プライベートブランド #15</td>
-<td style="text-align: right;">101</td>
-<td style="text-align: right;">51</td>
-<td style="text-align: right;">−2.63</td>
-<td style="text-align: right;">0.79</td>
-<td style="text-align: left;">Usable</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">白ミルク、プライベートブランド #16</td>
-<td style="text-align: right;">101</td>
-<td style="text-align: right;">59</td>
-<td style="text-align: right;">−3.73</td>
-<td style="text-align: right;">0.92</td>
-<td style="text-align: left;">Usable</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">白ミルク、プライベートブランド、ガロン #11</td>
-<td style="text-align: right;">102</td>
-<td style="text-align: right;">41</td>
-<td style="text-align: right;">−1.33</td>
-<td style="text-align: right;">0.23</td>
-<td style="text-align: left;">Directional only</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">白ミルク、プライベートブランド、ガロン #12</td>
-<td style="text-align: right;">102</td>
-<td style="text-align: right;">43</td>
-<td style="text-align: right;">−1.19</td>
-<td style="text-align: right;">0.15</td>
-<td style="text-align: left;">Directional only</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">白ミルク、プライベートブランド、ガロン #9</td>
-<td style="text-align: right;">102</td>
-<td style="text-align: right;">41</td>
-<td style="text-align: right;">−1.80</td>
-<td style="text-align: right;">0.31</td>
-<td style="text-align: left;">Directional only</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
-<p><a href="#fig-elasticity-grid" class="quarto-xref">図&nbsp;<span>2</span></a> は、それぞれの種類を2つずつ示します。</p>
-<div id="fig-elasticity-grid" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="価格と数量の4パネル。プライベートブランドのミルク2品はべき乗則にきれいに当てはまり、ガロン容器2品は点がほぼ平坦な曲線の周りに散らばる。">
+<p><a href="#fig-elasticity-deep-dive" class="quarto-xref">図&nbsp;<span>2</span></a> は、売れ筋のプライベートブランド商品の1つである「White milk #16」について、当てはめた曲線を示します。横軸は週の実効価格、縦軸は週の販売数量です。青い点はそれぞれ1週間で、下の方にある灰色の×印は、2段階目で除外した外れ値の週です。赤い線は当てはめたべき乗曲線（<span class="math inline">\(b_1 = -3.73\)</span>）で、その周りの網掛けが95%信頼帯です。価格が上がるにつれて曲線は急に下がっており、強く弾力的な需要を示しています。</p>
+<p>すべての商品で使える曲線が得られるわけではありません。 <a href="#fig-elasticity-poor-fit" class="quarto-xref">図&nbsp;<span>3</span></a> は、別の売れ筋プライベートブランド商品であるガロン容器の白ミルク（#12）です。</p>
+<div id="fig-elasticity-poor-fit" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="プライベートブランドのガロン入りミルクの価格と数量の散布図で、ほとんどの点が2.40ドルから2.80ドルの間に縦の塊として並び、平坦な曲線は数量の変動をほとんど説明していない。">
 <figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-elasticity-grid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part5/sec5.1/elasticity_grid.png" class="fig-lg img-fluid figure-img" alt="価格と数量の4パネル。プライベートブランドのミルク2品はべき乗則にきれいに当てはまり、ガロン容器2品は点がほぼ平坦な曲線の周りに散らばる。">
+<div aria-describedby="fig-elasticity-poor-fit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part5/sec5.1/elasticity_poor_fit.png" class="fig-lg img-fluid figure-img" alt="プライベートブランドのガロン入りミルクの価格と数量の散布図で、ほとんどの点が2.40ドルから2.80ドルの間に縦の塊として並び、平坦な曲線は数量の変動をほとんど説明していない。">
 </div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-elasticity-grid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;2: 当てはめた需要曲線：きれいな当てはめ2つと弱い当てはめ2つ。
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-elasticity-poor-fit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;3: 需要曲線がうまく当てはまらない商品の例。
 </figcaption>
 </figure>
 </div>
-<p>Notebookでは3つの判定を使います。Usable（利用可能）は、<span class="math inline">\(R^2 &gt; 0.4\)</span> で、弾力性が <span class="math inline">\(-5\)</span> 以上 <span class="math inline">\(-0.5\)</span> 以下であることを意味します。<span class="math inline">\(R^2 &gt; 0.4\)</span> でも弾力性がその範囲外なら、判定はInvestigate（要調査）です。推定値を解釈する前にデータを確認します。<span class="math inline">\(R^2 \leq 0.4\)</span> なら、判定はDirectional only（方向のみ）です。後者2つの判定はいずれも、価格設定の根拠にはなりません。</p>
-<p>Usableという判定は、曲線がどれだけよく当てはまるかを表します。価格の変化が数量の変化を引き起こしたことを示すものではなく、Usableな当てはめでさえ誤解を招く場合については、この章の末尾にある罠の節で説明します。弾力性がこの範囲外となる推定値は、価格数が少なすぎる、一つのプロモーション値引きが適合を支配する、期間が短すぎるなど、データの問題であることがよくあります。弾力性を信頼できなければ、それに基づく価格提案も信頼できません。</p>
+<p>この商品では、102週のうち90週で実効価格が$2.40から$2.80の間に留まり、週の販売数量は価格とは別の理由で上下しています。点が雲のように散らばっているため、当てはめた曲線は週ごとの販売数量をほとんど説明できません（<span class="math inline">\(R^2 = 0.15\)</span>）。このような当てはまりになった場合は、曲線から無理に価格を決めてはいけません。売れ筋の液体乳製品8商品のうち、ガロン以外の5商品はよく当てはまりました（<span class="math inline">\(R^2\)</span> は0.79から0.92、弾力性は−2.63から−3.92）が、価格変動の小さい3つのガロン容器は当てはまりませんでした。</p>
 </section>
 <section id="sec-margin-maximizing-price" class="level2">
-<h2 class="anchored" data-anchor-id="sec-margin-maximizing-price">限界利益を最適化する</h2>
-<p>需要曲線が得られたら、さまざまな価格設定の問いを検討できます。</p>
-<p>最初は、どの価格が売上を最大化するかです。</p>
-<p><span class="math display">\[
-\text{Revenue}(P) = P \times Q(P)
-\]</span></p>
-<p>価格と数量だけを必要とするため、これは最も直感的な出発点になることがよくあります。しかし、弾力性一定の曲線には、ここで1つ制約があります。需要が弾力的な場合（この章の全商品と同様に <span class="math inline">\(|b_1| &gt; 1\)</span>）、価格が下がるほど売上は増え続けます。そのため、売上には価格範囲の内側に最大値がなく、売上を最大化する価格は、設定してもよいと考える最低価格にすぎません。信頼できる変動費がない場合でも、最初の確認として売上を使うことはできます。その場合、結果は最適な価格としてではなく、方向性（値下げ）として読みます。</p>
-<p>売上は変動費を含みません。変動費が利用できれば、より強い問いを検討できます。どの価格が限界利益を最大化するか、です。</p>
+<h2 class="anchored" data-anchor-id="sec-margin-maximizing-price">アクションと期待されるインパクト</h2>
+<p><span id="sec-segment-elasticity"></span><span id="sec-elasticity-pitfalls"></span>過去の売上から信頼できる需要曲線が得られれば、目的に照らして候補価格をシミュレーションできます。ここでは、「White milk #16」について週次の限界利益を最大化するプライスポイントを求めます。</p>
 <p><span class="math display">\[
 \text{Contribution Margin}(P) = (P - C) \times Q(P)
 \]</span></p>
-<p>ここで、<span class="math inline">\(C\)</span> は単位当たり変動費、<span class="math inline">\(Q(P) = b_0 \times P^{b_1}\)</span> です。</p>
-<p>2つの答えは異なる場合があります。価格を下げると販売数量と売上が増えても、総利益は減ることがあります。価格を上げると売上は減っても、残る販売数量から十分な利益を得られれば、利益は改善します。利益が常に目標とは限りませんが、売上と限界利益では有利な価格が異なりうるため、価格を選ぶ前に目標を決めておく必要があります。</p>
-<section id="worked-example-a-private-label-cereal" class="level3">
-<h3 class="anchored" data-anchor-id="worked-example-a-private-label-cereal">例：プライベートブランドのシリアル</h3>
-<p>次のパラメータを持つプライベートブランドのシリアルを考えます。</p>
-<ol type="1">
-<li>現在価格：$3.99</li>
-<li>変動費：$2.20</li>
-<li>現在の販売数量：週1,500個</li>
-<li>推定弾力性：<span class="math inline">\(b_1 = -1.6\)</span></li>
-</ol>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th>価格</th>
-<th>数量</th>
-<th>売上</th>
-<th>単位当たり利益</th>
-<th>総利益</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>$3.59（10%低い）</td>
-<td>1,776</td>
-<td>$6,376</td>
-<td>$1.39</td>
-<td>$2,469</td>
-</tr>
-<tr class="even">
-<td><strong>$3.99（現在）</strong></td>
-<td><strong>1,500</strong></td>
-<td><strong>$5,985</strong></td>
-<td><strong>$1.79</strong></td>
-<td><strong>$2,685</strong></td>
-</tr>
-<tr class="odd">
-<td>$4.39（10%高い）</td>
-<td>1,288</td>
-<td>$5,654</td>
-<td>$2.19</td>
-<td>$2,821</td>
-</tr>
-<tr class="even">
-<td>$4.79（20%高い）</td>
-<td>1,121</td>
-<td>$5,369</td>
-<td>$2.59</td>
-<td>$2,903</td>
-</tr>
-</tbody>
-</table>
-<p>表は中心となるトレードオフを示します。現在価格から読みます。価格が10%上がって$4.39になると、販売数量は1,500個から1,288個に減ります。売上は5.5%減りますが、1個当たりの利益が$1.79から$2.19になるため、総利益は5.1%増えます。価格が10%下がると逆のことが起き、売上は増えて総利益は減ります。この範囲では、売上と利益は反対方向を示します。</p>
-<p>利益はいつまでも増え続けるわけではありません。このモデルでは、利益を最大化する価格は <span class="math inline">\(P^* = C \cdot |b_1| / (|b_1| - 1)\)</span> で、このパラメータでは約$5.87です。表のどの価格も$5.87より低いため、最後の行でも総利益は$2,903まで増え続けています。売上にはこのような最大値がありません。弾力性一定の下では、売上は値下げするたびに増え続けます。</p>
-<p><a href="#fig-margin-curves" class="quarto-xref">図&nbsp;<span>3</span></a> は、実際のDunnhumby商品5つについて、同じ論理を示します。このデータセットには原価データがないため、変動費を平均価格の55%と仮定します。どのパネルでも、価格が下がるほど売上は増え続ける一方、限界利益は範囲の内側の価格で最大になります。そのため、2つの目標は異なる意思決定につながります。</p>
-<p>これらの弾力性の高いプライベートブランド乳製品では、値下げによる追加数量が総利益を増やすほど大きいため、利益最大化価格は一貫して現在価格より低くなります。シリアルの例は高い価格を示し、これらの商品は低い価格を示します。式はどちらの場合も同じです。最適値が現在価格より上か下かは、弾力性と原価率で決まります。</p>
-<div id="fig-margin-curves" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="5商品について、現在価格と利益最大化価格を示した売上曲線と限界利益曲線">
+<p>ここで、<span class="math inline">\(C\)</span> は単位当たり変動費、<span class="math inline">\(Q(P) = b_0 \times P^{b_1}\)</span> です。価格を上げると1個当たりの利益 <span class="math inline">\((P - C)\)</span> は増える一方で販売数量 <span class="math inline">\(Q(P)\)</span> は減ります。需要が弾力的（<span class="math inline">\(b_1 &lt; -1\)</span>）なら、この2つの効果は限界利益を最大化する価格で釣り合います。非弾力的なら、価格を上げるほど限界利益は増え続けます。</p>
+<p>Dunnhumbyのデータセットには原価の列がないため、変動費をこの商品の平均価格の55%と仮定します（実務では各SKUの実際の単位原価に置き換えます）。<code>scipy.optimize.minimize_scalar</code> で負の利益を最小化して、限界利益を最大化する価格を求めます。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.optimize <span class="im">import</span> minimize_scalar</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>variable_cost <span class="op">=</span> prices.mean() <span class="op">*</span> <span class="fl">0.55</span>   <span class="co"># assumed: the data has no cost</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> neg_margin(price, b0, b1, cost):</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    quantity <span class="op">=</span> b0 <span class="op">*</span> price <span class="op">**</span> b1</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">-</span>(price <span class="op">-</span> cost) <span class="op">*</span> quantity</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> minimize_scalar(</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    neg_margin,</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    bounds<span class="op">=</span>(variable_cost <span class="op">*</span> <span class="fl">1.05</span>, prices.mean() <span class="op">*</span> <span class="dv">3</span>),</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    method<span class="op">=</span><span class="st">"bounded"</span>,</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    args<span class="op">=</span>(b0, b1, variable_cost),</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>optimal_price <span class="op">=</span> result.x</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>optimal_margin <span class="op">=</span> <span class="op">-</span>result.fun</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="fig-margin-curves" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="White milk #16の価格別の売上曲線と限界利益曲線で、セール週の価格、利益最大化価格、平均価格、通常週の価格を示す縦線が入っている。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-margin-curves-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part5/sec5.1/margin_optimization_curves.png" class="fig-lg img-fluid figure-img" alt="5商品について、現在価格と利益最大化価格を示した売上曲線と限界利益曲線">
+<img src="../images/part5/sec5.1/margin_optimization_curves.png" class="fig-lg img-fluid figure-img" alt="White milk #16の価格別の売上曲線と限界利益曲線で、セール週の価格、利益最大化価格、平均価格、通常週の価格を示す縦線が入っている。">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-margin-curves-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;3: 売上曲線と限界利益曲線。
+図&nbsp;4: 価格別の売上と限界利益。
 </figcaption>
 </figure>
 </div>
-<p>最適化自体は1次元探索です。<code>scipy.optimize.minimize_scalar</code> は、負の利益関数を数行で最小化します。</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.optimize <span class="im">import</span> minimize_scalar</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>avg_price <span class="op">=</span> prices.mean()</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>variable_cost <span class="op">=</span> avg_price <span class="op">*</span> <span class="fl">0.55</span>   <span class="co"># assumed: the data has no cost</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> neg_contribution_margin(price, b0, b1, variable_cost):</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    quantity <span class="op">=</span> b0 <span class="op">*</span> price <span class="op">**</span> b1</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">-</span>(price <span class="op">-</span> variable_cost) <span class="op">*</span> quantity</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> minimize_scalar(</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    neg_contribution_margin,</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    bounds<span class="op">=</span>(variable_cost <span class="op">*</span> <span class="fl">1.05</span>, avg_price <span class="op">*</span> <span class="dv">3</span>),</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    method<span class="op">=</span><span class="st">"bounded"</span>,</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    args<span class="op">=</span>(b0, b1, variable_cost),</span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>optimal_price <span class="op">=</span> result.x</span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>optimal_margin <span class="op">=</span> <span class="op">-</span>result.fun</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-<p>弾力性一定の仮定から、もう一つの点が導かれます。利益曲線が最大値を持つのは、需要が弾力的な場合（<span class="math inline">\(|b_1| &gt; 1\)</span>）だけです。非弾力的な商品では、価格とともに利益が増え続けることをモデルが示すため、有界の最適化は単に上限を返します。この値は探索範囲の境界から来るものなので、価格として使ってはいけません。代わりに適合を再確認します。このため、付属Notebookは、判定がUsableで <span class="math inline">\(b_1 &lt; -1\)</span> となる商品だけを最適化します。</p>
-</section>
-</section>
-<section id="sec-segment-elasticity" class="level2">
-<h2 class="anchored" data-anchor-id="sec-segment-elasticity">商品の役割別の弾力性</h2>
-<p>同じカテゴリーにも、買い物客にとっての役割が大きく異なる商品があります。液体乳製品では、1ガロンの白い牛乳、1回分のチョコレートミルク、1クォートのコーヒークリーマーについて、価格設定の意思決定を置き換えることはできません。同じ広い商品分類に含まれていても、買い物客は異なる場面で購入し、異なる代替品と比較します。</p>
-<p>そのため、SKU単位の推定値を集約するのは、同じ下位商品分類など、比較可能なSKU群だけにします。買い物客にとっての役割が同じSKUだけをまとめ、価格反応が本来異なる商品を一緒に平均しないようにします。</p>
-<div id="fig-product-role-elasticity" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="液体乳製品内の商品役割別に、販売数量で重みづけした平均価格弾力性。非常に弾力的なものから、ほぼ非弾力的なものまで広がる">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-product-role-elasticity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part5/sec5.1/product_role_elasticity.png" class="fig-lg img-fluid figure-img" alt="液体乳製品内の商品役割別に、販売数量で重みづけした平均価格弾力性。非常に弾力的なものから、ほぼ非弾力的なものまで広がる">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-product-role-elasticity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;4: 商品役割別の平均価格弾力性。
-</figcaption>
-</figure>
-</div>
-<p><a href="#fig-product-role-elasticity" class="quarto-xref">図&nbsp;<span>4</span></a> は、液体乳製品内の商品役割ごとに、販売数量で重みづけした平均弾力性を示します。値は、チョコレートミルクの−3.59からバターミルクの−0.98まで広がります。</p>
-<p>一つの価格ルールをカテゴリー全体へ適用する前に、主な商品役割で反応が異なるかを確認します。異なるなら、カテゴリー平均は価格設定に使うには粗すぎるため、まず役割単位の群へ分けます。</p>
-</section>
-<section id="sec-elasticity-pitfalls" class="level2">
-<h2 class="anchored" data-anchor-id="sec-elasticity-pitfalls">価格弾力性によくある罠</h2>
-<p><strong>内生性。</strong> 価格は無作為に設定されません。新学期前のような需要の高い時期に小売企業が値上げすると、高価格と高需要が価格設定とは無関係な理由で同時に起きるため、観測弾力性はゼロ方向へ偏ります。Part 3と同じセレクションバイアスの問題です。操作変数、無作為化価格実験、準実験デザインで対応します。</p>
-<p><strong>共通の時間的パターン。</strong> 価格と数量は、どちらも季節性、プロモーションカレンダー、トレンドを持つため、生の週次系列に対する回帰は、価格反応ではなく共有構造を捉える可能性があります。単にカレンダーを共有する2つの系列でも、需要曲線に見えるほど強く相関する場合があります。週または月の指標、プロモーションフラグ、トレンド項をモデルへ入れ、価格係数が、カレンダーでは説明できない価格の変化を反映するようにします。この章の2変量適合では、そのどれも行っていません。カレンダーを含むモデルが近い答えを出すまでは、ここでの弾力性はこのバイアスにさらされているものとして扱います。</p>
-<p><strong>参照価格効果。</strong> 顧客は以前に支払った金額を覚えています。通常、値上げによる数量の減少は、値下げで得られる新規購入者の増加より大きくなります。JCPenneyの「Fair and Square」は有名な例です。同じ平均水準で、プロモーションから常時低価格へ切り替えたところ、顧客が価格の基準を失い、売上が崩壊しました。</p>
-<p><strong>競合の反応。</strong> 値下げは、競合が価格を維持する場合に限って機能します。集中度の高いカテゴリーでは、通常、競合も価格を合わせます。全社がほぼ同じ数量を販売しながら、利益率だけが下がります。このようなカテゴリーでは、需要曲線で判断する前に、競合の想定反応を検討します。</p>
+<p><a href="#fig-margin-curves" class="quarto-xref">図&nbsp;<span>4</span></a> は、「White milk #16」について、候補価格ごとの週の売上（青）と週の限界利益（緑）を示します。需要が強く弾力的なので、売上は価格が下がるにつれて左端までずっと増え続け、売上だけでは価格をどこに設定すべきかの答えが出ません。限界利益は、価格が単位原価に近づきすぎると下に曲がり、平均価格の$1.48（灰色の破線）より低い$1.11（赤い破線）で最大になります。「ビジネスの背景」の例では値引きによって限界利益が下がりました。このミルクは価格にはるかに強く反応する（約−2に対して−3.73）ため、$1.48から$1.11に下げることで、週の限界利益は約$52から約$68へ30%増えます（2,500世帯パネルの購買ベース、変動費55%の仮定のもとでの試算）。</p>
+<p>ここで、 <a href="#fig-margin-curves" class="quarto-xref">図&nbsp;<span>4</span></a> の2本の灰色の点線に注目してください。「White milk #16」は101週のうち40週でセールになっており、セール週の典型的な実効価格は$1.07で、それ以外の週（典型的な価格$1.79、棚価格の$1.88に近い水準）の5.6倍の数量が売れています。利益最大化価格の$1.11は、セール価格の$1.07のすぐ隣にあります。つまり、この曲線が主に測っているのは買い物客がセールにどう反応するかであり、その助言は毎週セール価格で売ることです。</p>
+<p>ただし、過去のデータから推定した価格弾力性は一定ではない点に注意してください。セールを頻繁に行いすぎると、買い物客は値引きを待つことに慣れてしまいます。8年以上の買い物客パネルデータを使った研究でも、頻繁な価格プロモーションによって買い物客が時間とともに価格とプロモーションに敏感になったことが示されており <span class="citation" data-cites="mela1997longterm">(<a href="../appendix/further-reading.html#ref-mela1997longterm" role="doc-biblioref">Mela ほか 1997年</a>)</span>、セール週の急増は恒久的に価格を下げたときの結果を教えてくれません。また、ある時期から急にバズり始めた場合や、大規模な広告を打ち始めた場合などにも、価格弾力性そのものが変わることがあります。新しい価格を決める前に、ブランドの背景やこうした構造的な変化がないかをビジネスチームと確認してください。</p>
 </section>
 <section id="key-takeaways" class="level2">
 <h2 class="anchored" data-anchor-id="key-takeaways">要点</h2>
 <ul>
-<li>弾力性は反応曲線を与え、数量、売上、限界利益のどれを最適化するかはビジネスが決める。定数弾力性の適合では、弾力的需要の場合に限って利益に内部最適値がある。</li>
-<li>意思決定で使う粒度、標準ではSKU×週で適合し、1つの価格ルールを全体に適用する前に、商品役割によって反応が異なるか確認する。</li>
-<li>当てはめた弾力性が表すのは観測された価格と数量の関係であり、因果的な反応の保証ではない。内生性、販促、欠品があると、価格変更の結果を予測する指針としては当てにならないことがある。</li>
+<li>販売数量と売上を増やす値引きでも、利益を下げることがある。価格設定の目的が何であれ、価格を変える前に価格弾力性を使って販売数量、売上、利益をシミュレーションする。</li>
+<li>推定値を信頼する前に、曲線の当てはまりと価格変動の出どころの両方を確認する。当てはまりの弱い曲線から価格を決めてはならず、また頻繁なセールから得た曲線は通常価格の需要ではなくプロモーションへの反応を測っている点に注意する。</li>
+<li>価格弾力性は一定ではない。頻繁なセールで買い物客は時間とともに価格に敏感になり、急な話題化や大規模な広告でも弾力性は変わり得るため、実行前にブランドの背景をビジネスチームと確認する。</li>
 </ul>
 
 
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-mela1997longterm" class="csl-entry" role="listitem">
+Mela, Carl F, Sunil Gupta, と Donald R Lehmann. 1997年. <span>「The Long-Term Impact of Promotion and Advertising on Consumer Brand Choice」</span>. <em>Journal of Marketing Research</em> 34 (2): 248–61. <a href="https://doi.org/10.1177/002224379703400205">https://doi.org/10.1177/002224379703400205</a>.
+</div>
+</div>
 </section>
 
 </main> <!-- /main -->

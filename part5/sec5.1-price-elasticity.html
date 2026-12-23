@@ -2,11 +2,11 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="Estimate a demand curve from transaction data, optimize price for contribution margin, and avoid the pitfalls that make elasticity estimates wrong.">
+<meta name="description" content="Estimate price elasticity and a demand curve from retail sales data in Python, find the price that maximizes contribution margin, and check what frequent sales do to the estimate.">
 
 <title>Price Elasticity in Python – Marketing Science in Python</title>
 <style>
@@ -62,7 +62,26 @@ div.sourceCode
 @media screen {
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
-</style>
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
 
 <script src="../site_libs/quarto-nav/quarto-nav.js"></script>
@@ -82,14 +101,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-d76a553f09786a26d738496c1ed3fc3c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-08d7e2feac3b1d851bd250177c5231a3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-f7376b93a251db4e3db6f0b62b113b25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-fcd71bd00704aee177d378bbef782ec6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-f7376b93a251db4e3db6f0b62b113b25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -159,12 +178,12 @@ window.Quarto = {
 
 <link rel="stylesheet" href="../custom.css">
 <meta property="og:title" content="Price Elasticity in Python">
-<meta property="og:description" content="Estimate a demand curve from transaction data, optimize price for contribution margin, and avoid the pitfalls that make elasticity estimates wrong.">
+<meta property="og:description" content="Estimate price elasticity and a demand curve from retail sales data in Python, find the price that maximizes contribution margin, and check what frequent sales do to the estimate.">
 <meta property="og:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
 <meta property="og:site_name" content="Marketing Science in Python">
 <meta property="og:image:alt" content="Abstract data streams converging on a geometric network">
 <meta name="twitter:title" content="Price Elasticity in Python">
-<meta name="twitter:description" content="Estimate a demand curve from transaction data, optimize price for contribution margin, and avoid the pitfalls that make elasticity estimates wrong.">
+<meta name="twitter:description" content="Estimate price elasticity and a demand curve from retail sales data in Python, find the price that maximizes contribution margin, and check what frequent sales do to the estimate.">
 <meta name="twitter:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
 <meta name="twitter:image:alt" content="Abstract data streams converging on a geometric network">
 <meta name="twitter:card" content="summary_large_image">
@@ -363,7 +382,7 @@ window.Quarto = {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/_part5.html">Part 5. Commercial Analytics</a></li><li class="breadcrumb-item"><a href="../part5/sec5.1-price-elasticity.html"><span class="chapter-title">5.1 Price Elasticity and Pricing Decisions</span></a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/_part5.html">Part 5. Commercial Analytics</a></li><li class="breadcrumb-item"><a href="../part5/sec5.1-price-elasticity.html"><span class="chapter-title">5.1 Price Elasticity</span></a></li></ol></nav>
         <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <!-- msbook-language-switch-mobile:start -->
@@ -538,7 +557,7 @@ window.Quarto = {
       <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">5.1 Price Elasticity and Pricing Decisions</span></a>
+  <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">5.1 Price Elasticity</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -616,16 +635,10 @@ window.Quarto = {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#sec-price-elasticity-definition" id="toc-sec-price-elasticity-definition" class="nav-link active" data-scroll-target="#sec-price-elasticity-definition">What Is Price Elasticity?</a></li>
-  <li><a href="#business-context" id="toc-business-context" class="nav-link" data-scroll-target="#business-context">Business Context</a></li>
+  <li><a href="#business-context" id="toc-business-context" class="nav-link active" data-scroll-target="#business-context">Business Context</a></li>
   <li><a href="#sec-elasticity-data-requirements" id="toc-sec-elasticity-data-requirements" class="nav-link" data-scroll-target="#sec-elasticity-data-requirements">Required Data</a></li>
   <li><a href="#sec-demand-curve-estimation" id="toc-sec-demand-curve-estimation" class="nav-link" data-scroll-target="#sec-demand-curve-estimation">Estimating the Demand Curve</a></li>
-  <li><a href="#sec-margin-maximizing-price" id="toc-sec-margin-maximizing-price" class="nav-link" data-scroll-target="#sec-margin-maximizing-price">Optimizing for Contribution Margin</a>
-  <ul class="collapse">
-  <li><a href="#worked-example-a-private-label-cereal" id="toc-worked-example-a-private-label-cereal" class="nav-link" data-scroll-target="#worked-example-a-private-label-cereal">Worked Example: A Private-Label Cereal</a></li>
-  </ul></li>
-  <li><a href="#sec-segment-elasticity" id="toc-sec-segment-elasticity" class="nav-link" data-scroll-target="#sec-segment-elasticity">Elasticity by Product Role</a></li>
-  <li><a href="#sec-elasticity-pitfalls" id="toc-sec-elasticity-pitfalls" class="nav-link" data-scroll-target="#sec-elasticity-pitfalls">Common Pitfalls in Price Elasticity</a></li>
+  <li><a href="#sec-margin-maximizing-price" id="toc-sec-margin-maximizing-price" class="nav-link" data-scroll-target="#sec-margin-maximizing-price">Action and Expected Impact</a></li>
   <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">Key Takeaways</a></li>
   </ul>
 <div class="quarto-code-links"><h2>Code Links</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part5-commercial-analytics/sec5.1_price_elasticity.ipynb"><i class="bi bi-github"></i>sec5.1_price_elasticity.ipynb</a></li></ul></div></nav>
@@ -634,9 +647,9 @@ window.Quarto = {
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/_part5.html">Part 5. Commercial Analytics</a></li><li class="breadcrumb-item"><a href="../part5/sec5.1-price-elasticity.html"><span class="chapter-title">5.1 Price Elasticity and Pricing Decisions</span></a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/_part5.html">Part 5. Commercial Analytics</a></li><li class="breadcrumb-item"><a href="../part5/sec5.1-price-elasticity.html"><span class="chapter-title">5.1 Price Elasticity</span></a></li></ol></nav>
 <div class="quarto-title">
-<h1 class="title"><span id="sec-price-elasticity" class="quarto-section-identifier"><span class="chapter-title">5.1 Price Elasticity and Pricing Decisions</span></span></h1>
+<h1 class="title"><span id="sec-price-elasticity" class="quarto-section-identifier"><span class="chapter-title">5.1 Price Elasticity</span></span></h1>
 </div>
 
 
@@ -653,332 +666,154 @@ window.Quarto = {
 </header>
 
 
-<p>When you lower a price, you sell more units, but each unit earns less margin. When you raise a price, the opposite happens. Which effect is larger depends on how much the volume changes when the price moves. Price elasticity is the number that measures this.</p>
-<p>This chapter shows how to estimate price elasticity from sales data, and how to use it to compare candidate prices by units, revenue, or contribution margin.</p>
-<p><strong>Companion notebook:</strong> <code>sec5.1_price_elasticity.ipynb</code> covers data loading, quality checks, two-pass elasticity estimation, and the sensitivity table.<br>
+<div id="fig-sales-up-profit-down" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Two-panel cartoon: a marketer holds a sale sign and says that the discount worked and sales are up, and an analyst reading the report says that they made less profit.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sales-up-profit-down-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part5/sec5.1/sales_up_profit_down_strip.png" class="fig-lg img-fluid figure-img" alt="Two-panel cartoon: a marketer holds a sale sign and says that the discount worked and sales are up, and an analyst reading the report says that they made less profit.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sales-up-profit-down-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: A discount that lowered profit.
+</figcaption>
+</figure>
+</div>
+<p>When you lower a price, you sell more units, but each unit earns less. When you raise a price, the opposite happens. Which effect wins depends on how much the volume moves when the price changes.</p>
+<p>This chapter estimates that price response from weekly sales data and uses it to choose a price.</p>
+<p><strong>Companion notebook:</strong> <code>sec5.1_price_elasticity.ipynb</code> reproduces every number and chart in this chapter.<br>
 <a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part5-commercial-analytics/sec5.1_price_elasticity.ipynb">View on GitHub</a></p>
-<section id="sec-price-elasticity-definition" class="level2">
-<h2 class="anchored" data-anchor-id="sec-price-elasticity-definition">What Is Price Elasticity?</h2>
-<p>Raising the price of a top-selling cereal by 10% can cost 5% of units or 20%, and the two cases lead to opposite decisions. The size of that loss decides whether the price change improves units, revenue, or margin, or whether it simply pushes shoppers away.</p>
-<p>Price elasticity of demand measures the sensitivity of quantity sold to a change in price:</p>
+<section id="business-context" class="level2">
+<h2 class="anchored" data-anchor-id="business-context">Business Context</h2>
+<p><span id="sec-price-elasticity-definition"></span>In a retailer or a consumer brand, a pricing, category, or marketing team sets the regular price and the promotions for each product. Without an elasticity estimate, the team usually follows one of three simple rules:</p>
+<ul>
+<li><strong>Cost-plus.</strong> Add a fixed markup to the unit cost.</li>
+<li><strong>Competitor matching.</strong> Match the competitor’s price.</li>
+<li><strong>Last year’s price.</strong> Keep the current price, and repeat last year’s promotions.</li>
+</ul>
+<p>These rules are easy to apply, but none of them uses how shoppers respond to the price. So the team cannot tell in advance what a price change will do.</p>
+<p>Price elasticity of demand is the number that measures how much quantity sold moves when the price changes:</p>
 <p><span class="math display">\[
 \varepsilon = \frac{\% \Delta \text{Quantity}}{\% \Delta \text{Price}}
 \]</span></p>
-<p>For normal goods, elasticity is negative: raise the price, sell fewer units. For simplicity, we usually talk about the absolute value.</p>
+<p>For most products, elasticity is negative. Raise the price, and you sell fewer units. Lower the price, and you sell more. To compare magnitudes, we look at the absolute value <span class="math inline">\(|\varepsilon|\)</span>:</p>
 <ul>
-<li><span class="math inline">\(|\varepsilon| = 1.6\)</span>: a 10% price increase loses roughly 16% of units. Demand is <strong>elastic</strong>. Price increases are risky because volume falls faster than price rises.</li>
-<li><span class="math inline">\(|\varepsilon| = 0.5\)</span>: a 10% price increase loses only about 5% of units. Demand is <strong>inelastic</strong>. The product has pricing power, and a price increase can lift revenue. If unit costs are stable and known, it may also improve contribution margin.</li>
+<li><strong>Elastic demand (<span class="math inline">\(|\varepsilon| &gt; 1\)</span>).</strong> Volume moves by a larger percentage than the price.</li>
+<li><strong>Inelastic demand (<span class="math inline">\(|\varepsilon| &lt; 1\)</span>).</strong> Volume moves by a smaller percentage than the price.</li>
 </ul>
-<p>The same elasticity estimate can support different pricing questions:</p>
-<ul>
-<li><strong>Should we move the price?</strong> Elastic demand makes price increases risky. Inelastic demand makes them more attractive.</li>
-<li><strong>Which outcome should we optimize?</strong> Elasticity plus price and volume lets us compare units and revenue. Add variable cost, and the same curve can be used to compare contribution margin.</li>
-</ul>
-</section>
-<section id="business-context" class="level2">
-<h2 class="anchored" data-anchor-id="business-context">Business Context</h2>
-<p>In a retailer or a consumer brand, a pricing, category, or marketing team sets the regular price and the promotions for each product. Without an elasticity estimate, the team usually follows one of three simple rules:</p>
-<ul>
-<li><strong>Cost-plus.</strong> Add a fixed markup to the cost.</li>
-<li><strong>Competitor matching.</strong> Follow the competitor’s price.</li>
-<li><strong>Last year’s price.</strong> Keep the price, and repeat last year’s promotions.</li>
-</ul>
-<p>These rules are easy to apply, but none of them uses how shoppers respond to the price. So the team cannot tell in advance what a price change will do.</p>
-<p>For example, consider a product that sells 1,000 units a week at $4.00. Its variable cost is $2.40 per unit. Weekly revenue is $4,000, and weekly contribution margin (price minus variable cost, times units) is $1,600. The team plans a 10% discount, so the price becomes $3.60.</p>
-<ul>
-<li>If units rise 5%, to 1,050, revenue falls to $3,780 (down 5.5%). Demand is inelastic.</li>
-<li>If units rise 20%, to 1,200, revenue rises to $4,320 (up 8%). Demand is elastic.</li>
-</ul>
-<p>The same discount lowers revenue in the first case and raises it in the second. The only difference is how strongly shoppers respond.</p>
-<p>Now look at the margin in the second case. Each unit earns $1.20 after the discount, down from $1.60. The weekly margin is 1,200 × $1.20 = $1,440, which is 10% lower than before. The report shows revenue up 8%, while the business earns less.</p>
-<p>This is why the team has to choose the goal before it chooses the price. The goal is not always margin. Sometimes the team wants more traffic or market share, wants to clear inventory, or wants to defend a price position. In every case, the first number it needs is the same: how much the volume changes when the price changes. Price elasticity gives that number.</p>
+<p>Let us look at <a href="#fig-sales-up-profit-down" class="quarto-xref">Figure&nbsp;<span>1</span></a> with concrete numbers. Take a $100 product with a variable cost of $60 per unit. Suppose you run a 10% discount and weekly unit sales rise 20%. Volume moves by a larger percentage than the price (an elasticity of about −2), so demand is elastic and revenue rises 8%. However, discounting the price does not lower the $60 unit cost, so total contribution margin (price minus variable cost, times units) falls 10%. Sales are up 8%, while profit is down 10%.</p>
+<p>Of course, pricing is not always about maximizing contribution margin. Depending on the goal, you may optimize for margin, or you may accept lower margin on purpose to bring more shoppers into the store, gain market share, win new customers, or clear inventory. Different goals call for different pricing strategies. Under any of them, it helps to simulate how units, revenue, and margin will move before changing the price, and price elasticity makes that simulation possible.</p>
 </section>
 <section id="sec-elasticity-data-requirements" class="level2">
 <h2 class="anchored" data-anchor-id="sec-elasticity-data-requirements">Required Data</h2>
-<p>To estimate price elasticity, you need sales data with real price variation. Typical sources are POS scanner data, panel data, or internal online retail records. Use the effective price (revenue divided by units sold) instead of the shelf price:</p>
+<p>To estimate price elasticity for a product, you need weekly unit sales and weekly revenue for each SKU (stock keeping unit: one product in one package size).</p>
+<p>Why the SKU level? In my experience, price elasticity shows most clearly when you estimate it for an individual SKU. When you group SKUs together or work at the category level, the relationship rarely comes through cleanly, so I recommend estimating per SKU.</p>
+<p>From weekly revenue and units, compute the effective price:</p>
 <p><span class="math display">\[
 \text{Price}_{\text{effective}} = \frac{\text{Revenue}}{\text{Units}}
 \]</span></p>
-<p>Effective price captures discounts, multi-buy offers, and midweek price changes more reliably than the listed price.</p>
-<p>Next, choose two things: the time grain and the product grain. Weekly is usually the best time grain because daily data is often noisy, while monthly data can hide price changes inside the month. On the product side, start at the SKU level. A single SKU has one package size, one baseline price, and one demand response, so the price signal is easier to read.</p>
-<p>Three things to check before fitting anything:</p>
-<ol type="1">
-<li><strong>Unit of analysis.</strong> Use SKU × week by default. If SKU × week is too sparse, there are two defensible ways to aggregate. Move to SKU × month when price changes are not too frequent and monthly variation is still visible. Or move to SKU group × week by combining truly comparable SKUs, such as color variants, flavor variants, or same-price items with the same shopper role. Do not aggregate just because products share a brand.</li>
-<li><strong>Price variation.</strong> You need several distinct price points, no single price dominating the history, and enough time to separate price response from noise. As a rough rule, aim for at least three price points, a 10% price spread, and 26 weeks of history.</li>
-<li><strong>Distorted demand signals.</strong> Stockouts, unusual promotions, holidays, and one-off events can make volume move for reasons unrelated to price. Flag or remove these observations before treating the relationship as a normal price response.</li>
-</ol>
+<p>Effective price is the average amount shoppers paid per unit in that week. Unlike the printed shelf price, it includes discounts applied during the week.</p>
+<p>To fit a curve, a product needs real price variation over at least half a year of sales history. However, watch out for weeks with stockouts or one-off events, when sales move for reasons unrelated to price. Before fitting, inspect the data carefully for outliers that break away from the normal relationship between price and sales.</p>
+<p>We use the Dunnhumby Complete Journey dataset, which records two years (102 weeks) of grocery purchases by a panel of 2,500 households. We focus on the Fluid Milk category.</p>
 </section>
 <section id="sec-demand-curve-estimation" class="level2">
 <h2 class="anchored" data-anchor-id="sec-demand-curve-estimation">Estimating the Demand Curve</h2>
-<p>The standard model is the constant-elasticity model, also called the power-law model:</p>
+<p>Over two years, a product sells at many different weekly effective prices. To describe how weekly volume changes across that price range, we fit a demand curve. A standard choice for retail goods is the constant-elasticity model, also called the power-law model:</p>
 <p><span class="math display">\[
 Q = b_0 \times P^{b_1}
 \]</span></p>
-<p>where <span class="math inline">\(Q\)</span> is quantity, <span class="math inline">\(P\)</span> is price, <span class="math inline">\(b_0\)</span> is a scale parameter, and <span class="math inline">\(b_1\)</span> is the elasticity. For normal goods, <span class="math inline">\(b_1\)</span> is negative. Taking logs gives a linear relationship, <span class="math inline">\(\log Q = \log b_0 + b_1 \log P\)</span>, so <span class="math inline">\(b_1\)</span> is the slope in log-log space. The model assumes elasticity is constant across the price range. That is a strong assumption, but it is a reasonable starting point for many consumer goods.</p>
-<p>We fit the curve in the original (non-log) space with <code>scipy.optimize.curve_fit</code>. Fitting in log space and converting back adds a retransformation bias, and fitting in the original space avoids it. The model uses price and units only. It has no terms for seasonality, promotions, competitors, or reference price, so treat its elasticity as a first estimate.</p>
+<p>Here <span class="math inline">\(Q\)</span> is weekly units sold, <span class="math inline">\(P\)</span> is the weekly effective price, and <span class="math inline">\(b_0\)</span> is a scale parameter. In this model, a 1% price change moves quantity by about <span class="math inline">\(b_1\)</span>% at any price, so <span class="math inline">\(b_1\)</span> is the price elasticity, and it is the same across the price range.</p>
+<p>If you have inventory logs and event records, you can identify weeks with stockouts or one-off events directly, exclude them, and fit the curve in a single pass. The public Dunnhumby dataset has no stockout logs or store-event context, so we cannot tell from business records why an unusual week jumped or dropped. Instead, we fit the curve in two passes with <code>scipy.optimize.curve_fit</code>: Pass 1 fits an initial curve to flag extreme outlier weeks, and Pass 2 refits on the remaining weeks.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.optimize <span class="im">import</span> curve_fit</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># prices, units: one product's weekly average price and units sold</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># prices, units: one product's weekly effective price and units sold</span></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> power_model(price, b0, b1):</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> b0 <span class="op">*</span> np.power(price, b1)</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>p0 <span class="op">=</span> [units.mean(), <span class="op">-</span><span class="fl">1.5</span>]</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>popt, pcov <span class="op">=</span> curve_fit(power_model, prices, units, p0<span class="op">=</span>p0, maxfev<span class="op">=</span><span class="dv">10_000</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>This first fit uses every week for one product. The notebook then flags weeks where actual divided by predicted units falls outside 0.3 to 3.0 and refits without them. Here are those steps directly:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>ratio <span class="op">=</span> units <span class="op">/</span> power_model(prices, <span class="op">*</span>popt)</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>mask <span class="op">=</span> (ratio <span class="op">&gt;</span> <span class="fl">0.3</span>) <span class="op">&amp;</span> (ratio <span class="op">&lt;</span> <span class="fl">3.0</span>)</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>popt, pcov <span class="op">=</span> curve_fit(</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    power_model, prices[mask], units[mask], p0<span class="op">=</span>popt, maxfev<span class="op">=</span><span class="dv">10_000</span>,</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>b0, b1 <span class="op">=</span> popt   <span class="co"># chocolate milk: b1 = -3.92</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The flagged weeks are usually promotional spikes or weeks with unusually low volume, such as stockouts. If you include them, the model treats them as a normal response to price, and the elasticity is biased away from its true value.</p>
-<p><a href="#fig-elasticity-deep-dive" class="quarto-xref">Figure&nbsp;<span>1</span></a> shows the fit for one top-selling Fluid Milk product. Each blue point is one week, and the gray crosses are the weeks that the second fit leaves out. In this figure, they all sit well below the curve. The line is the fitted power curve, and the shaded band around it is the 95% confidence band for that curve. The curve falls steeply as the price rises, which means that demand is elastic.</p>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>popt, pcov <span class="op">=</span> curve_fit(</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    power_model, prices, units, p0<span class="op">=</span>[units.mean(), <span class="op">-</span><span class="fl">1.5</span>], maxfev<span class="op">=</span><span class="dv">10_000</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>ratio <span class="op">=</span> units <span class="op">/</span> power_model(prices, <span class="op">*</span>popt)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>mask <span class="op">=</span> (ratio <span class="op">&gt;</span> <span class="fl">0.3</span>) <span class="op">&amp;</span> (ratio <span class="op">&lt;</span> <span class="fl">3.0</span>)   <span class="co"># drop extreme outlier weeks</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>popt, pcov <span class="op">=</span> curve_fit(</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    power_model, prices[mask], units[mask], p0<span class="op">=</span>popt, maxfev<span class="op">=</span><span class="dv">10_000</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>b0, b1 <span class="op">=</span> popt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Specifically, Pass 1 flags weeks where actual units are less than 0.3 times or more than 3.0 times the initial curve’s prediction, and Pass 2 refits without them so extreme outliers do not bias the elasticity.</p>
 <div id="fig-elasticity-deep-dive" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Price–quantity scatter with fitted power curve and 95% band for a top Fluid Milk product; the steep slope shows elastic demand.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-elasticity-deep-dive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="../images/part5/sec5.1/elasticity_deep_dive.png" class="fig-lg img-fluid figure-img" alt="Price–quantity scatter with fitted power curve and 95% band for a top Fluid Milk product; the steep slope shows elastic demand.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-elasticity-deep-dive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: Price–quantity scatter with a fitted power curve.
+Figure&nbsp;2: Price–quantity scatter with a fitted power curve.
 </figcaption>
 </figure>
 </div>
-<p><a href="#tbl-elasticity-results" class="quarto-xref">Table&nbsp;<span>1</span></a> lists the fit for each of the eight top-selling Fluid Milk products. The gallon jugs, a staple format, come out least elastic and the smaller formats most elastic, but only the five smaller-format fits pass the notebook’s fit-quality screen.</p>
-<div id="tbl-elasticity-results" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-elasticity-results-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;1: Two-pass fits for the eight top-selling Fluid Milk products, from the companion notebook.
-</figcaption>
-<div aria-describedby="tbl-elasticity-results-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th style="text-align: left;">Product</th>
-<th style="text-align: right;">Weeks</th>
-<th style="text-align: right;">Price points</th>
-<th style="text-align: right;">Elasticity</th>
-<th style="text-align: right;"><span class="math inline">\(R^2\)</span></th>
-<th style="text-align: left;">Verdict</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">Chocolate milk, private label</td>
-<td style="text-align: right;">102</td>
-<td style="text-align: right;">52</td>
-<td style="text-align: right;">−3.92</td>
-<td style="text-align: right;">0.87</td>
-<td style="text-align: left;">Usable</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">White milk, private label #12</td>
-<td style="text-align: right;">101</td>
-<td style="text-align: right;">49</td>
-<td style="text-align: right;">−2.98</td>
-<td style="text-align: right;">0.80</td>
-<td style="text-align: left;">Usable</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">White milk, private label #13</td>
-<td style="text-align: right;">102</td>
-<td style="text-align: right;">49</td>
-<td style="text-align: right;">−3.57</td>
-<td style="text-align: right;">0.90</td>
-<td style="text-align: left;">Usable</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">White milk, private label #15</td>
-<td style="text-align: right;">101</td>
-<td style="text-align: right;">51</td>
-<td style="text-align: right;">−2.63</td>
-<td style="text-align: right;">0.79</td>
-<td style="text-align: left;">Usable</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">White milk, private label #16</td>
-<td style="text-align: right;">101</td>
-<td style="text-align: right;">59</td>
-<td style="text-align: right;">−3.73</td>
-<td style="text-align: right;">0.92</td>
-<td style="text-align: left;">Usable</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">White milk, private label, gallon #11</td>
-<td style="text-align: right;">102</td>
-<td style="text-align: right;">41</td>
-<td style="text-align: right;">−1.33</td>
-<td style="text-align: right;">0.23</td>
-<td style="text-align: left;">Directional only</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">White milk, private label, gallon #12</td>
-<td style="text-align: right;">102</td>
-<td style="text-align: right;">43</td>
-<td style="text-align: right;">−1.19</td>
-<td style="text-align: right;">0.15</td>
-<td style="text-align: left;">Directional only</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">White milk, private label, gallon #9</td>
-<td style="text-align: right;">102</td>
-<td style="text-align: right;">41</td>
-<td style="text-align: right;">−1.80</td>
-<td style="text-align: right;">0.31</td>
-<td style="text-align: left;">Directional only</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
-<p><a href="#fig-elasticity-grid" class="quarto-xref">Figure&nbsp;<span>2</span></a> shows two of each kind.</p>
-<div id="fig-elasticity-grid" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Four price-quantity panels: two private-label milk items with tight power-law fits and two gallon jugs whose points scatter around a nearly flat curve.">
+<p><a href="#fig-elasticity-deep-dive" class="quarto-xref">Figure&nbsp;<span>2</span></a> shows the fitted curve for one top-selling store-brand item, White milk #16. The horizontal axis is the weekly effective price, and the vertical axis is weekly units sold. Each blue point is one week, and the gray crosses near the bottom are the outlier weeks left out in the second pass. The red line is the fitted power curve (<span class="math inline">\(b_1 = -3.73\)</span>), with its 95% confidence band shaded around it. The curve falls steeply as the price rises, which shows strongly elastic demand.</p>
+<p>Not every product gives a usable curve. <a href="#fig-elasticity-poor-fit" class="quarto-xref">Figure&nbsp;<span>3</span></a> shows another top-selling store-brand item, a gallon jug of white milk (#12).</p>
+<div id="fig-elasticity-poor-fit" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Price–quantity scatter for a store-brand gallon milk jug: most points sit in a vertical cloud between 2.40 and 2.80 dollars, and the flat fitted curve explains almost none of the volume variation.">
 <figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-elasticity-grid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part5/sec5.1/elasticity_grid.png" class="fig-lg img-fluid figure-img" alt="Four price-quantity panels: two private-label milk items with tight power-law fits and two gallon jugs whose points scatter around a nearly flat curve.">
+<div aria-describedby="fig-elasticity-poor-fit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/part5/sec5.1/elasticity_poor_fit.png" class="fig-lg img-fluid figure-img" alt="Price–quantity scatter for a store-brand gallon milk jug: most points sit in a vertical cloud between 2.40 and 2.80 dollars, and the flat fitted curve explains almost none of the volume variation.">
 </div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-elasticity-grid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: Fitted demand curves: two clean fits, two weak fits.
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-elasticity-poor-fit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: A product where the demand curve does not fit.
 </figcaption>
 </figure>
 </div>
-<p>The notebook uses three verdicts. Usable means <span class="math inline">\(R^2 &gt; 0.4\)</span> and elasticity between <span class="math inline">\(-5\)</span> and <span class="math inline">\(-0.5\)</span>, inclusive. With <span class="math inline">\(R^2 &gt; 0.4\)</span> but elasticity outside that range, the verdict is Investigate: check the data before interpreting the estimate. If <span class="math inline">\(R^2 \leq 0.4\)</span>, the verdict is Directional only. Neither of the latter two verdicts supports setting a price.</p>
-<p>A Usable verdict describes how well the curve fits. It does not show that the price change caused the change in volume, and the pitfalls at the end of this chapter explain when even a Usable fit is misleading. Estimates outside the elasticity range are often data problems: too few prices, a single promotional discount dominating the fit, or too short a window. If the elasticity is not believable, neither is any pricing recommendation built on it.</p>
+<p>Here, the effective price stayed between $2.40 and $2.80 in 90 of the 102 weeks, while weekly units moved up and down for reasons unrelated to price. Because the points scatter in a cloud, the fitted curve explains almost none of the weekly volume (<span class="math inline">\(R^2 = 0.15\)</span>). When a fit looks like this, do not force a pricing decision from the curve. Among the eight top-selling Fluid Milk products, five non-gallon items fit well (<span class="math inline">\(R^2\)</span> from 0.79 to 0.92, with elasticities from −2.63 to −3.92), while the three gallon jugs had little price variation and did not fit.</p>
 </section>
 <section id="sec-margin-maximizing-price" class="level2">
-<h2 class="anchored" data-anchor-id="sec-margin-maximizing-price">Optimizing for Contribution Margin</h2>
-<p>Once we have a demand curve, we can ask different pricing questions.</p>
-<p>The first is which price maximizes revenue:</p>
-<p><span class="math display">\[
-\text{Revenue}(P) = P \times Q(P)
-\]</span></p>
-<p>This is often the most intuitive starting point because it requires only price and units. However, the constant-elasticity curve has a limitation here. When demand is elastic (<span class="math inline">\(|b_1| &gt; 1\)</span>, as it is for every product in this chapter), revenue keeps rising as the price falls. So revenue has no maximum inside the price range, and the revenue-maximizing price is simply the lowest price you are willing to set. If you have no reliable variable cost, you can still use revenue as a first check. In that case, read the result as a direction (cut the price), not as an optimal price.</p>
-<p>Revenue ignores variable cost. If variable cost is available, we can ask the stronger question: which price maximizes contribution margin?</p>
+<h2 class="anchored" data-anchor-id="sec-margin-maximizing-price">Action and Expected Impact</h2>
+<p><span id="sec-segment-elasticity"></span><span id="sec-elasticity-pitfalls"></span>Once you have a reliable demand curve from historical sales, you can simulate candidate prices against your business goal. Here, we find the price point that maximizes weekly contribution margin for White milk #16:</p>
 <p><span class="math display">\[
 \text{Contribution Margin}(P) = (P - C) \times Q(P)
 \]</span></p>
-<p>where <span class="math inline">\(C\)</span> is variable cost per unit and <span class="math inline">\(Q(P) = b_0 \times P^{b_1}\)</span>.</p>
-<p>The two answers can differ. A lower price can sell more units and increase revenue while reducing total margin. A higher price can reduce revenue but improve margin if the remaining units are profitable enough. Margin is not always the objective, but the objective has to be named before the price is chosen, because revenue and contribution margin can favor different prices.</p>
-<section id="worked-example-a-private-label-cereal" class="level3">
-<h3 class="anchored" data-anchor-id="worked-example-a-private-label-cereal">Worked Example: A Private-Label Cereal</h3>
-<p>Take a private-label cereal with these parameters:</p>
-<ol type="1">
-<li>Current price: $3.99</li>
-<li>Variable cost: $2.20</li>
-<li>Current units: 1,500 per week</li>
-<li>Estimated elasticity: <span class="math inline">\(b_1 = -1.6\)</span></li>
-</ol>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th>Price</th>
-<th>Units</th>
-<th>Revenue</th>
-<th>Margin per Unit</th>
-<th>Total Margin</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>$3.59 (10% lower)</td>
-<td>1,776</td>
-<td>$6,376</td>
-<td>$1.39</td>
-<td>$2,469</td>
-</tr>
-<tr class="even">
-<td><strong>$3.99 (current)</strong></td>
-<td><strong>1,500</strong></td>
-<td><strong>$5,985</strong></td>
-<td><strong>$1.79</strong></td>
-<td><strong>$2,685</strong></td>
-</tr>
-<tr class="odd">
-<td>$4.39 (10% higher)</td>
-<td>1,288</td>
-<td>$5,654</td>
-<td>$2.19</td>
-<td>$2,821</td>
-</tr>
-<tr class="even">
-<td>$4.79 (20% higher)</td>
-<td>1,121</td>
-<td>$5,369</td>
-<td>$2.59</td>
-<td>$2,903</td>
-</tr>
-</tbody>
-</table>
-<p>The table shows the core tradeoff. Read it from the current price. If the price rises 10%, to $4.39, units fall from 1,500 to 1,288. Revenue falls 5.5%, but total margin rises 5.1%, because each unit now earns $2.19 instead of $1.79. If the price falls 10%, the opposite happens: revenue rises and total margin falls. In this range, revenue and margin point in opposite directions.</p>
-<p>Margin does not rise forever. Under this model, the margin-maximizing price is <span class="math inline">\(P^* = C \cdot |b_1| / (|b_1| - 1)\)</span>, about $5.87 for these parameters. Every price in the table is below $5.87, which is why total margin is still rising in the last row, at $2,903. Revenue has no such maximum. Under constant elasticity, it keeps rising with every further price cut.</p>
-<p><a href="#fig-margin-curves" class="quarto-xref">Figure&nbsp;<span>3</span></a> shows the same logic for five real Dunnhumby products. The dataset has no cost data, so we assume a variable cost of 55% of the average price. In every panel, revenue keeps rising as the price falls, while contribution margin reaches a maximum at a price inside the range. So the two objectives lead to different decisions.</p>
-<p>For these highly elastic private-label dairy items, the margin-maximizing price is consistently lower than the current price, because the extra volume from a price cut is large enough to lift total margin. The cereal example pointed to a higher price, and these items point to a lower one. The formula is the same in both cases. Whether the optimum is above or below today’s price depends on the elasticity and the cost ratio.</p>
-<div id="fig-margin-curves" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Revenue vs. contribution-margin curves for five products, marking the current and margin-maximizing prices.">
+<p>where <span class="math inline">\(C\)</span> is the variable cost per unit and <span class="math inline">\(Q(P) = b_0 \times P^{b_1}\)</span>. Raising the price increases the unit margin <span class="math inline">\((P - C)\)</span> while reducing unit volume <span class="math inline">\(Q(P)\)</span>. When demand is elastic (<span class="math inline">\(b_1 &lt; -1\)</span>), the two effects balance at a margin-maximizing price. When it is inelastic, margin keeps rising with the price.</p>
+<p>The Dunnhumby dataset has no cost column, so we assume a variable cost of 55% of the product’s average price (in practice, replace this with the SKU’s real unit cost). We find the margin-maximizing price by minimizing negative margin with <code>scipy.optimize.minimize_scalar</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.optimize <span class="im">import</span> minimize_scalar</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>variable_cost <span class="op">=</span> prices.mean() <span class="op">*</span> <span class="fl">0.55</span>   <span class="co"># assumed: the data has no cost</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> neg_margin(price, b0, b1, cost):</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    quantity <span class="op">=</span> b0 <span class="op">*</span> price <span class="op">**</span> b1</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">-</span>(price <span class="op">-</span> cost) <span class="op">*</span> quantity</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> minimize_scalar(</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    neg_margin,</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    bounds<span class="op">=</span>(variable_cost <span class="op">*</span> <span class="fl">1.05</span>, prices.mean() <span class="op">*</span> <span class="dv">3</span>),</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    method<span class="op">=</span><span class="st">"bounded"</span>,</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    args<span class="op">=</span>(b0, b1, variable_cost),</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>optimal_price <span class="op">=</span> result.x</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>optimal_margin <span class="op">=</span> <span class="op">-</span>result.fun</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="fig-margin-curves" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Revenue and contribution-margin curves by price for White milk #16, with vertical markers for the sale-week price, margin-maximizing price, average price, and other-week price.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-margin-curves-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part5/sec5.1/margin_optimization_curves.png" class="fig-lg img-fluid figure-img" alt="Revenue vs. contribution-margin curves for five products, marking the current and margin-maximizing prices.">
+<img src="../images/part5/sec5.1/margin_optimization_curves.png" class="fig-lg img-fluid figure-img" alt="Revenue and contribution-margin curves by price for White milk #16, with vertical markers for the sale-week price, margin-maximizing price, average price, and other-week price.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-margin-curves-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;3: Revenue vs.&nbsp;contribution-margin curves.
+Figure&nbsp;4: Revenue and contribution margin by price.
 </figcaption>
 </figure>
 </div>
-<p>The optimization itself is a one-dimensional search. <code>scipy.optimize.minimize_scalar</code> minimizes the negative margin function in a few lines.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.optimize <span class="im">import</span> minimize_scalar</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>avg_price <span class="op">=</span> prices.mean()</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>variable_cost <span class="op">=</span> avg_price <span class="op">*</span> <span class="fl">0.55</span>   <span class="co"># assumed: the data has no cost</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> neg_contribution_margin(price, b0, b1, variable_cost):</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    quantity <span class="op">=</span> b0 <span class="op">*</span> price <span class="op">**</span> b1</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">-</span>(price <span class="op">-</span> variable_cost) <span class="op">*</span> quantity</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> minimize_scalar(</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    neg_contribution_margin,</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    bounds<span class="op">=</span>(variable_cost <span class="op">*</span> <span class="fl">1.05</span>, avg_price <span class="op">*</span> <span class="dv">3</span>),</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    method<span class="op">=</span><span class="st">"bounded"</span>,</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    args<span class="op">=</span>(b0, b1, variable_cost),</span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>optimal_price <span class="op">=</span> result.x</span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>optimal_margin <span class="op">=</span> <span class="op">-</span>result.fun</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>One more point follows from the constant-elasticity assumption. The margin curve has a maximum only when demand is elastic (<span class="math inline">\(|b_1| &gt; 1\)</span>). For an inelastic item, the model implies that margin keeps rising with price, so a bounded optimizer simply returns the upper bound. That value comes from the search bounds, so do not use it as a price. Re-check the fit instead. For this reason, the companion notebook optimizes only items with a Usable verdict and <span class="math inline">\(b_1 &lt; -1\)</span>.</p>
-</section>
-</section>
-<section id="sec-segment-elasticity" class="level2">
-<h2 class="anchored" data-anchor-id="sec-segment-elasticity">Elasticity by Product Role</h2>
-<p>The same category can contain products with very different shopper roles. In Fluid Milk Products, a gallon of white milk, a single-serve chocolate milk, and a quart of coffee creamer are not interchangeable pricing decisions. They may sit in the same broad commodity, but shoppers buy them for different occasions and compare them against different alternatives.</p>
-<p>That is why SKU-level estimates should be aggregated only into comparable SKU groups, such as the same sub-commodity. Group SKUs only when they share a shopper role, so that products with genuinely different price responses are not averaged together.</p>
-<div id="fig-product-role-elasticity" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Units-weighted mean price elasticity by product role within Fluid Milk, ranging from highly elastic to nearly inelastic.">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-product-role-elasticity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part5/sec5.1/product_role_elasticity.png" class="fig-lg img-fluid figure-img" alt="Units-weighted mean price elasticity by product role within Fluid Milk, ranging from highly elastic to nearly inelastic.">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-product-role-elasticity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;4: Mean price elasticity by product role.
-</figcaption>
-</figure>
-</div>
-<p><a href="#fig-product-role-elasticity" class="quarto-xref">Figure&nbsp;<span>4</span></a> shows the units-weighted mean elasticity for each product role within Fluid Milk. The values range from −3.59 for chocolate milk to −0.98 for buttermilk.</p>
-<p>Before applying one pricing rule across a category, check whether major product roles respond differently. If they do, the category average is too coarse to price against, and the category has to be split into role-level groups first.</p>
-</section>
-<section id="sec-elasticity-pitfalls" class="level2">
-<h2 class="anchored" data-anchor-id="sec-elasticity-pitfalls">Common Pitfalls in Price Elasticity</h2>
-<p><strong>Endogeneity.</strong> Prices are not set at random. If a retailer raises prices during high-demand periods like back-to-school, the observed elasticity is biased toward zero because high prices and high demand co-occur for reasons unrelated to pricing. This is the same selection bias problem from Part 3. Address it with instrumental variables, randomized price experiments, or quasi-experimental designs.</p>
-<p><strong>Shared time structure.</strong> Price and units both carry seasonality, promotion calendars, and trend, so a regression on raw weekly series can pick up that shared structure instead of a price response. Two series that merely share a calendar can correlate strongly enough to look like a demand curve. Put the calendar inside the model: week or month indicators, promotion flags, and a trend term, so the price coefficient reflects the price changes the calendar does not explain. The two-variable fit in this chapter does none of that. Treat its elasticities as exposed to this bias until a model that includes the calendar gives a similar answer.</p>
-<p><strong>Reference price effects.</strong> Customers remember what they paid before. Raising the price usually causes a bigger drop in volume than lowering the price brings in new buyers. The JCPenney “Fair and Square” case is the famous example: switching from promotions to everyday low prices at the same average level led to a sales collapse because customers lost their price anchor.</p>
-<p><strong>Competitor reaction.</strong> A price cut only works if competitors hold. In concentrated categories, competitors typically match. Everyone sells about the same volume, but at lower margins. In those categories, model the competitor’s likely response before acting on the demand curve.</p>
+<p><a href="#fig-margin-curves" class="quarto-xref">Figure&nbsp;<span>4</span></a> plots weekly revenue (blue) and weekly contribution margin (green) across candidate prices for White milk #16. Because demand is strongly elastic, revenue keeps rising all the way to the left as the price falls, so revenue alone gives no answer for where to set the price. Contribution margin bends down once the price gets too close to unit cost, peaking at $1.11 (red dashed line) below the $1.48 average price (gray dashed line). In the example in Business Context, a discount lowered the margin. Because this milk responds much more strongly to price (−3.73 against about −2), moving from $1.48 to $1.11 raises weekly contribution margin from about $52 to about $68 (+30% in the 2,500-household panel, under the assumed 55% cost).</p>
+<p>Now look at the two gray dotted lines in <a href="#fig-margin-curves" class="quarto-xref">Figure&nbsp;<span>4</span></a>. White milk #16 went on sale in 40 of its 101 weeks at a typical effective price of $1.07, selling 5.6 times as many units as in the other weeks (typical price $1.79, close to the $1.88 shelf price). The margin-maximizing price of $1.11 sits right beside the $1.07 sale price. In other words, the curve mainly measures how shoppers respond to a sale, and its advice is to sell at the sale price every week.</p>
+<p>Before acting on that number, remember that price elasticity estimated from past data is not fixed. When a product goes on sale too often, shoppers get used to waiting for discounts. A study of more than eight years of shopper panel data found that frequent price promotions made shoppers more sensitive to price and promotions over time <span class="citation" data-cites="mela1997longterm">(<a href="../appendix/further-reading.html#ref-mela1997longterm" role="doc-biblioref">Mela et al. 1997</a>)</span>, so a sale-week jump does not tell you what a permanent lower price would do. Elasticity can also shift when a product suddenly gains buzz or when a brand runs a major advertising push. Review the brand context and any structural shifts with the business team before setting new prices.</p>
 </section>
 <section id="key-takeaways" class="level2">
 <h2 class="anchored" data-anchor-id="key-takeaways">Key Takeaways</h2>
 <ul>
-<li>Elasticity gives the response curve, and the business decides whether to optimize units, revenue, or contribution margin. Under a constant-elasticity fit, only elastic demand gives margin an interior optimum.</li>
-<li>Fit at the grain the decision uses, SKU by week by default, and check whether product roles respond differently before applying one pricing rule everywhere.</li>
-<li>A fitted elasticity describes the observed price-volume relationship, not a guaranteed causal response: endogeneity, promotions, and stockouts can make it a poor guide to what a price change would do.</li>
+<li>A discount that raises unit sales and revenue can still lower profit. Whatever your pricing goal, use price elasticity to simulate units, revenue, and margin before changing a price.</li>
+<li>Check both curve fit and where price variation comes from before trusting an estimate. Do not set prices from a weak fit, and remember that frequent sales measure promotion response rather than regular-price demand.</li>
+<li>Price elasticity is not fixed: frequent sales make shoppers more price-sensitive over time, and sudden buzz or heavy advertising can shift it too. Review the brand context with the business team before acting.</li>
 </ul>
 
 
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-mela1997longterm" class="csl-entry" role="listitem">
+Mela, Carl F, Sunil Gupta, and Donald R Lehmann. 1997. <span>“The Long-Term Impact of Promotion and Advertising on Consumer Brand Choice.”</span> <em>Journal of Marketing Research</em> 34 (2): 248–61. <a href="https://doi.org/10.1177/002224379703400205">https://doi.org/10.1177/002224379703400205</a>.
+</div>
+</div>
 </section>
 
 </main> <!-- /main -->
