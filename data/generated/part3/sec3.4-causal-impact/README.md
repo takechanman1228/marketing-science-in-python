@@ -5,20 +5,24 @@ no downloads.
 
 ## `weekly_sales.csv` and `ground_truth.csv` — author-generated
 
-The chapter's primary dataset: a national CPG brand that runs an eight-week TV
-and PR burst, with two control series the campaign could not reach.
+The chapter's primary dataset. It continues Chapter 3.3: a retailer with 100
+stores installs a new in-store display for one product category in every store
+on the same day, with no pilot. Two control series are ones the display could
+not reach.
 
-- **Grain**: one row per Monday, 236 weeks (2021-09-06 to 2026-03-09).
-- **Observed** (`weekly_sales.csv`): `brand_sales` (the treated series),
-  `category_index` and `sibling_line` (the controls), and `campaign`, a flag on
-  the eight flight weeks beginning 2025-09-01.
-- **Truth** (`ground_truth.csv`): `brand_counterfactual` is the untreated path
-  the campaign replaced, so `brand_sales = brand_counterfactual + true_effect`
-  up to the cent each column is rounded to. `effect_pct` is the effect as a
-  share of the baseline: it ramps to +12%, decays over the four weeks after the
-  flight, and is then partly paid back over the following ten. The generator's
-  `CARRYOVER_EFFECT` and `PAYBACK_EFFECT` are the source of truth for those
-  lengths.
+- **Grain**: one row per Monday, 221 weeks (2021-09-06 to 2025-11-24).
+- **Observed** (`weekly_sales.csv`): `category_sales` (chain-wide weekly sales
+  of the category on the display, the treated series), `market_index` (a market
+  demand index for that category) and `other_category_sales` (chain-wide sales
+  of a category that is not on the display), and `display`, a flag on the 13
+  weeks with the display, beginning 2025-09-01.
+- **Truth** (`ground_truth.csv`): `sales_without_display` is what the chain
+  would have sold without the display, so
+  `category_sales = sales_without_display + true_effect` up to the cent each
+  column is rounded to. `true_effect` is zero before the display and $69,231 a
+  week after it: the $3k per store per month that Chapter 3.3 plants, across
+  100 stores ($300k a month, $900k over the 13 weeks). The generator's
+  `EFFECT_PER_STORE_MONTH` and `POST_WEEKS` are the source of truth.
 - **Discipline**: the truth grades estimates and builds the failure scenarios.
   It never reaches a model fit.
 - No third-party rights attach; released under CC BY 4.0 with the rest of this

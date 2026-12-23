@@ -2,42 +2,45 @@
 
 Generates the committed seeds under ``data/generated/part3/sec3.4-causal-impact/``:
 
-- ``weekly_sales.csv`` — what the analyst sees: 236 Mondays of brand revenue, a
-  category demand index, a sibling product line that got no media, and a flag
-  marking the eight campaign weeks.
-- ``ground_truth.csv`` — the untreated path the campaign replaced and the true
-  weekly effect, in dollars and as a share of the baseline. Used only to grade
-  estimates and to build the failure scenarios; never to fit.
+- ``weekly_sales.csv`` — what the analyst sees: 221 Mondays of chain-wide sales
+  of the category the display features, a market demand index for that
+  category, chain-wide sales of a category the display does not feature, and a
+  flag marking the weeks with the display installed.
+- ``ground_truth.csv`` — sales without the display and the true weekly effect,
+  in dollars. Used only to grade estimates; never to fit.
 
-Why synthetic: the chapter needs a dated one-off intervention whose true effect
-is known to the dollar, four years of pre-period so annual seasonality can be
-learned and validated, control series the intervention provably could not have
-touched, and a decaying effect with borrowed demand behind it. No public
-marketing dataset carries a known causal answer, and injecting a lift into real
-data (which the chapter's Dunnhumby section still does) cannot produce the
-carryover-and-payback shape this chapter needs to teach reporting windows.
+The story continues Chapter 3.3: a retailer with 100 stores and a new in-store
+display for one product category. In Chapter 3.3 the sales team installs it in
+50 pilot stores. Here the retailer skips the pilot and installs it in all 100
+stores on the same day, so no store is left to compare against. The controls
+are series the display could not have reached: a market demand index for the
+category (other retailers included) and the chain's own sales of a category
+that is not on the display.
 
-The story: a national CPG brand runs an eight-week TV and PR burst. Because the
-flight is national there is no untreated market to compare against, so the
-controls are series the campaign could not have reached: a syndicated category
-demand index and a sibling product line that received no media.
+Why synthetic: the chapter needs a dated chain-wide change whose true effect is
+known to the dollar, four years of pre-period so annual seasonality can be
+learned and validated, and control series the change provably could not have
+touched. No public marketing dataset carries a known causal answer.
 
-Design notes (fixed on realism grounds BEFORE any model was run; do not tune
-these to make chapter results look better):
+Design notes (fixed on realism and consistency grounds BEFORE any model was
+run; do not tune these to make chapter results look better):
 
+- The effect is the one Chapter 3.3 plants: +$3k of category sales per store
+  per month. Across 100 stores that is $300k a month, or $69,231 a week
+  (x 12 / 52), from the first week with the display and for as long as it
+  stays. The post-period is 13 weeks, one quarter, so the true total is $900k.
+- The pre-display level matches Chapter 3.3 as well: about $43k per store per
+  month, close to $1.0M a week across the chain.
 - All three series share one AR(1) demand factor, one annual seasonal shape,
   and their own gentle growth. That shared structure is exactly why the
   controls are predictive, and it is what lets them absorb a market-wide shock.
 - Each series carries its own AR(1) idiosyncratic noise, so the controls are
   informative but never sufficient.
-- The effect ramps over two weeks to +12%, holds for the rest of the flight,
-  decays over ``len(CARRYOVER_EFFECT)`` weeks after it ends, and is then partly
-  paid back over ``len(PAYBACK_EFFECT)`` weeks of borrowed demand. Reading the
-  campaign at the flight window, at flight-plus-carryover, and over the full
-  post window therefore gives three different answers, and only the last one is
-  the number to report.
-- ``brand_sales`` equals ``brand_counterfactual`` plus ``true_effect`` exactly,
-  so recovery can be graded without reconstructing the generator.
+- The display goes in on the first Monday of September, ahead of the
+  category's autumn peak, so a before-and-after reading mixes the season into
+  the effect.
+- ``category_sales`` equals ``sales_without_display`` plus ``true_effect``
+  exactly, so recovery can be graded without reconstructing the generator.
 
 Regenerate by running this file directly. ``generate_dataset(seed=42)``
 reproduces the bundled CSVs exactly.
@@ -45,7 +48,6 @@ reproduces the bundled CSVs exactly.
 Author-generated data: no third-party rights attach, released under CC BY 4.0
 with the rest of this repository's data.
 """
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -57,40 +59,38 @@ from msbook.paths import DATA_DIR
 
 SEED = 42
 
-START_DATE = "2021-09-06"  # a Monday; the flight then starts 2025-09-01
+START_DATE = "2021-09-06"  # a Monday; the display then goes in on 2025-09-01
 PRE_WEEKS = 208  # four years of pre-period
-CAMPAIGN_WEEKS = 8
-POST_WEEKS = 20  # observed weeks after the flight ends
-N_WEEKS = PRE_WEEKS + CAMPAIGN_WEEKS + POST_WEEKS
+POST_WEEKS = 13  # one quarter with the display in every store
+N_WEEKS = PRE_WEEKS + POST_WEEKS
+
+# The effect Chapter 3.3 plants, carried to the whole chain
+N_STORES = 100
+EFFECT_PER_STORE_MONTH = 3_000.0
+WEEKLY_EFFECT = N_STORES * EFFECT_PER_STORE_MONTH * 12.0 / 52.0
 
 # Levels and growth (per year, applied linearly)
-BRAND_BASE = 1_150_000.0
-BRAND_GROWTH = 0.05
-CATEGORY_BASE = 100.0
-CATEGORY_GROWTH = 0.02
-SIBLING_BASE = 420_000.0
-SIBLING_GROWTH = 0.01
+CATEGORY_BASE = 850_000.0
+CATEGORY_GROWTH = 0.04
+MARKET_BASE = 100.0
+MARKET_GROWTH = 0.02
+OTHER_BASE = 620_000.0
+OTHER_GROWTH = 0.02
 
 # One annual shape, scaled per series
 SEASON_AMPLITUDE = 0.11
 SEASON_HARMONIC_2 = 0.35  # second harmonic as a share of the first
 SEASON_PHASE = 0.019  # puts the annual peak in late November
-SEASON_SCALE = {"brand": 1.00, "category": 0.95, "sibling": 0.85}
+SEASON_SCALE = {"category": 1.00, "market": 0.95, "other": 0.85}
 
-# Shared demand factor (macro, weather, category-wide promotion)
+# Shared demand factor (macro, weather, store traffic)
 COMMON_RHO = 0.80
 COMMON_SD = 0.050
-COMMON_LOADING = {"brand": 1.00, "category": 1.00, "sibling": 0.90}
+COMMON_LOADING = {"category": 1.00, "market": 1.00, "other": 0.90}
 
 # Series-specific noise
 IDIO_RHO = 0.30
-IDIO_SD = {"brand": 0.022, "category": 0.012, "sibling": 0.035}
-
-# Campaign effect as a share of the untreated baseline.
-FLIGHT_EFFECT = (0.06, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12)
-CARRYOVER_EFFECT = (0.075, 0.050, 0.030, 0.015)
-PAYBACK_EFFECT = (-0.030,) * 10
-
+IDIO_SD = {"category": 0.015, "market": 0.012, "other": 0.030}
 
 def _ar1(rng: np.random.Generator, n: int, sd: float, rho: float) -> np.ndarray:
     """Return a stationary AR(1) path whose marginal standard deviation is ``sd``."""
@@ -107,17 +107,6 @@ def _seasonal_shape(n: int) -> np.ndarray:
     t = np.arange(n, dtype=float)
     angle = 2.0 * np.pi * (t / 52.0 + SEASON_PHASE)
     return SEASON_AMPLITUDE * (np.sin(angle) + SEASON_HARMONIC_2 * np.sin(2.0 * angle))
-
-
-def effect_profile() -> np.ndarray:
-    """Weekly effect as a share of the untreated baseline, length ``N_WEEKS``."""
-    profile = np.zeros(N_WEEKS, dtype=float)
-    start = PRE_WEEKS
-    profile[start : start + CAMPAIGN_WEEKS] = FLIGHT_EFFECT
-    after = start + CAMPAIGN_WEEKS
-    tail = np.array(CARRYOVER_EFFECT + PAYBACK_EFFECT, dtype=float)
-    profile[after : after + len(tail)] = tail
-    return profile
 
 
 def generate_dataset(seed: int = SEED) -> dict[str, pd.DataFrame]:
@@ -141,36 +130,32 @@ def generate_dataset(seed: int = SEED) -> dict[str, pd.DataFrame]:
             * (1.0 + COMMON_LOADING[name] * common)
         )
 
-    brand_cf = series("brand", BRAND_BASE, BRAND_GROWTH)
-    category = series("category", CATEGORY_BASE, CATEGORY_GROWTH)
-    sibling = series("sibling", SIBLING_BASE, SIBLING_GROWTH)
+    without_display = series("category", CATEGORY_BASE, CATEGORY_GROWTH)
+    market = series("market", MARKET_BASE, MARKET_GROWTH)
+    other = series("other", OTHER_BASE, OTHER_GROWTH)
 
-    effect_pct = effect_profile()
-    true_effect = brand_cf * effect_pct
-    brand_observed = brand_cf + true_effect
-
-    campaign = np.zeros(N_WEEKS, dtype=int)
-    campaign[PRE_WEEKS : PRE_WEEKS + CAMPAIGN_WEEKS] = 1
+    display = np.zeros(N_WEEKS, dtype=int)
+    display[PRE_WEEKS:] = 1
+    true_effect = WEEKLY_EFFECT * display
+    observed = without_display + true_effect
 
     panel = pd.DataFrame(
         {
             "week": weeks,
-            "brand_sales": np.round(brand_observed, 2),
-            "category_index": np.round(category, 4),
-            "sibling_line": np.round(sibling, 2),
-            "campaign": campaign,
+            "category_sales": np.round(observed, 2),
+            "market_index": np.round(market, 4),
+            "other_category_sales": np.round(other, 2),
+            "display": display,
         }
     )
     truth = pd.DataFrame(
         {
             "week": weeks,
-            "brand_counterfactual": np.round(brand_cf, 2),
+            "sales_without_display": np.round(without_display, 2),
             "true_effect": np.round(true_effect, 2),
-            "effect_pct": np.round(effect_pct, 6),
         }
     )
     return {"panel": panel, "truth": truth}
-
 
 def write_dataset(output_dir: str | Path | None = None, seed: int = SEED) -> None:
     """Write the synthetic sales and ground-truth CSVs."""
@@ -184,14 +169,12 @@ def write_dataset(output_dir: str | Path | None = None, seed: int = SEED) -> Non
     tables["panel"].to_csv(target / "weekly_sales.csv", index=False)
     tables["truth"].to_csv(target / "ground_truth.csv", index=False)
 
-    truth = tables["truth"]
-    flight = truth.loc[truth["effect_pct"] > 0].head(CAMPAIGN_WEEKS)
-    full = truth.iloc[PRE_WEEKS:]
+    post = tables["truth"].iloc[PRE_WEEKS:]
     print(f"Wrote {len(tables['panel']):,} weeks to {target / 'weekly_sales.csv'}")
     print(f"Wrote ground truth to {target / 'ground_truth.csv'}")
     print(
-        f"True effect: flight window ${flight['true_effect'].sum():,.0f}, "
-        f"full post window ${full['true_effect'].sum():,.0f}"
+        f"True effect: ${WEEKLY_EFFECT:,.0f} a week, "
+        f"${post['true_effect'].sum():,.0f} over {POST_WEEKS} weeks"
     )
 
 
