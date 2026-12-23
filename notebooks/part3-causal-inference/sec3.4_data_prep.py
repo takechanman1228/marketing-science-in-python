@@ -57,13 +57,13 @@ CONFIG = {
     "reference_date": pd.Timestamp("2012-01-02"),
 }
 
-# EDA figures are scratch, not chapter assets: they go to gitignored artifacts/.
+# Exploratory figures are saved under artifacts/.
 _FIG_DIR = chapter_artifacts(part="3", chapter="sec3.4-causal-impact") / "figures"
 _FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def dual_savefig(fig, name, **kw):
-    """Single-saver shim for the scratch EDA figures."""
+    """Save an exploratory figure under artifacts/."""
     kw.setdefault("dpi", 150)
     kw.setdefault("bbox_inches", "tight")
     fig.savefig(_FIG_DIR / name, **kw)

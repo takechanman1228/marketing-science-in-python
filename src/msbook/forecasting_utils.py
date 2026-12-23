@@ -1,6 +1,6 @@
 """Shared helpers for the Chapter 5.3 sales-forecasting workflow.
 
-Numeric building blocks used by the sec5.3 notebook and its tests:
+Numeric building blocks used by the sec5.3 notebook:
 point-forecast and interval metrics plus rolling forecast origins.
 Chapter-specific data assembly, simulation, and plotting stay in the notebook.
 """

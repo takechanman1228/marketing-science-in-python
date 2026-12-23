@@ -46,7 +46,7 @@ ARTIFACTS_DIR = REPO_ROOT / "artifacts"
 
 
 def chapter_images(part: str, chapter: str) -> Path:
-    """Directory for final figures embedded in qmd.
+    """Directory for a chapter's final figures.
 
     Example
     -------
@@ -59,7 +59,7 @@ def chapter_images(part: str, chapter: str) -> Path:
 
 
 def chapter_tables(part: str, chapter: str) -> Path:
-    """Directory for final summary tables embedded in qmd (small, human-readable)."""
+    """Directory for a chapter's final summary tables (small, human-readable)."""
     out = TABLES_DIR / f"part{part}" / chapter
     out.mkdir(parents=True, exist_ok=True)
     return out
@@ -68,9 +68,8 @@ def chapter_tables(part: str, chapter: str) -> Path:
 def chapter_generated(part: str, chapter: str) -> Path:
     """Directory for generated datasets (derived-from-raw or synthetic).
 
-    Contents are gitignored by default; individual files can be un-ignored
-    in .gitignore when re-generation is expensive or the data is canonical
-    (e.g. the bundled synthetic MMM dataset).
+    Selected files are included in the repository (e.g. the bundled synthetic
+    MMM dataset) so the notebooks run without rebuilding them.
     """
     out = DATA_DIR / "generated" / f"part{part}" / chapter
     out.mkdir(parents=True, exist_ok=True)

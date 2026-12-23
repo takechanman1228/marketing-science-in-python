@@ -1,8 +1,7 @@
-# Chapter 3.4 committed seeds — provenance
+# Chapter 3.4 datasets
 
-Three files, two sources. Both are committed so the chapter notebook runs with
-no downloads, and both are RNG/logic canaries: regenerating them must leave the
-working tree clean.
+Three files, two sources. They are included so the chapter notebook runs with
+no downloads.
 
 ## `weekly_sales.csv` and `ground_truth.csv` — author-generated
 
@@ -31,10 +30,9 @@ Regenerate by running the generator directly:
 PYTHONPATH=src python notebooks/part3-causal-inference/causal_impact_data_generation.py
 ```
 
-`generate_dataset(seed=42)` must reproduce both files byte for byte. The
-`PYTHONPATH` matters: `msbook` resolves paths from its own location, so without
-it a second clone or worktree writes into whichever checkout `pip install -e .`
-last pointed at. Rebuilding the Dunnhumby seed below is a separate step.
+`generate_dataset(seed=42)` reproduces both files exactly. Run it from the
+repository root so it writes into this copy of the repository. Rebuilding the
+Dunnhumby file below is a separate step.
 
 ## `dunnhumby_store_daily.parquet` — derived from raw
 

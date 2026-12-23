@@ -10,7 +10,7 @@ Generates the committed seeds under ``data/generated/part5/sec5.3-sales-forecast
   experiment or a calibrated MMM would deliver them).
 - ``ground_truth.csv``       — the generator's noise-free expected sales and
   the true campaign counterfactual. Never used to fit or tune the chapter's
-  models; only the companion notebook's closing section and the tests read it.
+  models.
 
 Why synthetic: the chapter needs several years of real-calendar history with a
 repeatable holiday peak, multiple late-September forecast origins, AND a known
@@ -41,8 +41,7 @@ these to make chapter results look better):
   the truth (0.07): measurements are noisy.
 
 Regenerate with:  python sales_forecast_data_generation.py
-``generate_dataset(seed=42)`` must reproduce the committed CSVs exactly; the
-test suite treats any drift as an RNG/logic regression (part6 MMM precedent).
+``generate_dataset(seed=42)`` reproduces the bundled CSVs exactly.
 
 Author-generated data: no third-party rights attach. Reuse freely with
 attribution (CC BY 4.0); the generator itself is covered by the repo's MIT

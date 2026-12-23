@@ -9,9 +9,9 @@ pins as ``GOOGLE_PULLBACK_ROAS``; the two must agree. The panel ends
 six weeks after the sec6.2 modeling period, so the experiment can calibrate that
 model without a recency gap.
 
-Running this file rewrites the two committed seed CSVs under
+Running this file rewrites the two bundled CSVs under
 ``data/generated/part6/sec6.3-geo/``. The generation and assignment are fully
-seeded so the fast regression tests can detect accidental drift.
+seeded, so every run produces the same files.
 """
 
 from __future__ import annotations
@@ -31,8 +31,7 @@ N_PAIRS = 8
 TEST_WEEKS = 8
 START_DATE = "2022-04-04"
 SPEND_MULTIPLIER = 0.70
-#: iROAS of the 30% cut. Keep equal to GOOGLE_PULLBACK_ROAS in
-#: mmm_data_generation.py; test_geo_experiment.py checks the committed CSVs agree.
+#: iROAS of the 30% cut. Equal to GOOGLE_PULLBACK_ROAS in mmm_data_generation.py.
 TRUE_PULLBACK_ROAS = 1.50
 
 
@@ -226,7 +225,7 @@ def generate_dataset(seed: int = SEED) -> tuple[pd.DataFrame, pd.DataFrame, pd.D
 
 
 def write_dataset(output_dir: str | Path | None = None, seed: int = SEED) -> None:
-    """Regenerate the canonical CSVs in their committed location."""
+    """Write the synthetic geo panel and ground truth to CSV."""
     target = Path(output_dir) if output_dir is not None else (
         DATA_DIR / "generated" / "part6" / "sec6.3-geo"
     )

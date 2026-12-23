@@ -50,8 +50,7 @@ from pysimmmulator import Simulate
 # is a function of K alone -- a 1-D root find, then beta closes the average.
 # ---------------------------------------------------------------------------
 
-#: Adstock half-life in weeks. These are the values sec6.2 already states as
-#: priors, so the prose and the data now agree.
+#: Adstock half-life in weeks, matching the priors stated in Section 6.2.
 TRUE_HALF_LIFE_WEEKS = {
     "TV_CTV": 6.0, "OOH": 6.0, "Google": 1.0, "Meta": 3.0, "TikTok": 3.0,
 }
@@ -490,8 +489,7 @@ def generate_dataset(
     # On this panel the unmodelled baseline swing is about twice the media swing,
     # which inflates every channel's ROI roughly threefold. Shrinking the residual
     # to a quarter puts the demo back in the regime where the media coefficients
-    # are identified, and matches the identifiability the linear version happened
-    # to have. Production data is noisier; sec6.2 says so.
+    # are identified. Production data is noisier; Section 6.2 says so.
     _t = np.arange(len(df), dtype=float)
     _doy = df["week_start"].dt.dayofyear.to_numpy(dtype=float)
     _control_basis = np.column_stack([
@@ -602,11 +600,9 @@ def generate_dataset(
         new_spend[:, _others] += _shares * _delta[:, None]
         new_spend = np.clip(new_spend, 0.0, None)
 
-    # Recompute the identifiability metrics on the spend matrix that actually
-    # ships. The flattening above changes every channel's OFF rate and share
-    # variance, so the metrics computed before it describe a matrix no consumer
-    # ever sees. Google Search is expected to fail the variation check by design;
-    # the QC print says so rather than hiding it behind a stale average.
+    # Recompute the identifiability metrics on the final spend matrix, because
+    # the flattening above changes every channel's OFF rate and share variance.
+    # Google Search is expected to fail the variation check by design.
     qc_metrics = compute_identifiability_metrics(
         pd.DataFrame(new_spend, columns=spend_cols)
     )
@@ -623,11 +619,9 @@ def generate_dataset(
         noise = rng.lognormal(mean=0.0, sigma=exposure_noise_std, size=len(df))
         df[exp_col] = df[spend_col] * ratio * noise
 
-    # Recompute sales through adstock + Hill saturation, so the dataset has the
-    # response curves that Chapters 6.2 and 6.4 talk about. The previous version
-    # of this block added `spend * true_roi` directly, which made the true
-    # marginal ROI identical to the true average ROI and left the data with no
-    # carryover at all.
+    # Recompute sales through adstock + Hill saturation, so the dataset has
+    # carryover and the response curves that Chapters 6.2 and 6.4 talk about,
+    # with a marginal ROI that differs from the average ROI.
     curve_params: dict[str, tuple[float, float, float]] = {}
     incremental_new = np.zeros(len(df), dtype=float)
     for ch, spend_col, exp_col in zip(CHANNELS, spend_cols, exposure_cols):
@@ -699,9 +693,8 @@ def generate_dataset(
 
     df = df[output_cols]
 
-    # Ground truth response-curve table. `true_roi` stays the average ROI so the
-    # existing data contract holds; the marginal columns are what Chapter 6.4
-    # calibrates against.
+    # Ground truth response-curve table. `true_roi` is the average ROI; the
+    # marginal columns are what Chapter 6.4 calibrates against.
     roi_rows = []
     for ch, spend_col, exp_col in zip(CHANNELS, spend_cols, exposure_cols):
         decay, beta, half_sat = curve_params[ch]

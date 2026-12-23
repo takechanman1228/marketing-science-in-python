@@ -2,7 +2,7 @@
 name: "Dunnhumby — The Complete Journey"
 source: Dunnhumby via Kaggle
 url: https://www.kaggle.com/datasets/frtgnn/dunnhumby-the-complete-journey
-license: Open (Kaggle)
+license: "Kaggle mirror listing: ODbL 1.0 (database), DbCL 1.0 (contents)"
 domain: Grocery retail loyalty card
 format: CSV (8 files)
 total_size: "~847 MB"

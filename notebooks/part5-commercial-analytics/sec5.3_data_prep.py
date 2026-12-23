@@ -21,9 +21,9 @@ Two choices are made here, before any model sees the data:
 
 Sales are what the panel households bought, not the chain's total sales.
 
-Run deliberately (the output is committed):
+To rebuild the CSV from the raw files, run from the repository root:
 
-    make prep-part5-forecast-real
+    PYTHONPATH=src python notebooks/part5-commercial-analytics/sec5.3_data_prep.py
 """
 from __future__ import annotations
 

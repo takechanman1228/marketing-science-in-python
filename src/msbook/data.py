@@ -3,7 +3,7 @@
   - **raw**:       external datasets under ``data/raw/`` (gitignored; fetched on
                    demand or placed manually — see ``data/raw/README.md``)
   - **generated**: derived-from-raw and synthetic data under ``data/generated/``
-                   (gitignored by default; canonical/expensive outputs committed)
+                   (selected files are included in the repository)
 
 For raw datasets where automatic fetching is impractical or licensing is
 unclear, readers must place files manually — see ``data/raw/README.md``.
@@ -106,6 +106,9 @@ _MINETHATDATA_URL = (
     "http://www.minethatdata.com/"
     "Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv"
 )
+# The host serves this file over plain HTTP only (its HTTPS certificate does not
+# verify), so the download is checked against the known-good file instead.
+_MINETHATDATA_SHA256 = "0e5893329d8b93cefecc571777672028290ab69865718020c78c7284f291aece"
 
 
 def load_minethatdata() -> pd.DataFrame:
@@ -145,6 +148,16 @@ def load_minethatdata() -> pd.DataFrame:
                 f"CSV manually to {cache_path}. This loader does not fall back "
                 "to any substitute dataset."
             ) from e
+        import hashlib
+
+        digest = hashlib.sha256(raw).hexdigest()
+        if digest != _MINETHATDATA_SHA256:
+            raise RuntimeError(
+                f"The MineThatData file downloaded from {_MINETHATDATA_URL} does "
+                f"not match the expected SHA-256 ({digest} != "
+                f"{_MINETHATDATA_SHA256}). It was not saved. The source may have "
+                "changed; check the file before using it."
+            )
         cache_path.write_bytes(raw)
 
     return pd.read_csv(cache_path)

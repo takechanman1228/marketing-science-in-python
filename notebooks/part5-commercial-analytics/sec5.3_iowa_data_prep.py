@@ -30,10 +30,9 @@ Three choices are made here, before any model sees the data:
 suppliers for the same bottles, so `1 - cost / sales` is the gross margin.
 
 Place the raw file at `data/raw/Iowa_Liquor_Sales/Iowa_Liquor_Sales.csv`
-(or pass its path as the first argument) and run deliberately, because the
-output is committed:
+(or pass its path as the first argument) and run from the repository root:
 
-    make prep-part5-forecast-iowa
+    PYTHONPATH=src python notebooks/part5-commercial-analytics/sec5.3_iowa_data_prep.py
 """
 from __future__ import annotations
 

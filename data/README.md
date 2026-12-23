@@ -23,7 +23,6 @@ from msbook.data import (
 df = load_online_retail_ii()                          # reads data/raw/...
 ```
 
-Raw datasets are gitignored (large / license-restricted) — see
-[`raw/README.md`](raw/README.md) for how to obtain each. Generated data is
-gitignored by default; canonical or expensive-to-regenerate outputs are
-re-included explicitly in `.gitignore`.
+Raw datasets are not included (they are large or license-restricted). See
+[`raw/README.md`](raw/README.md) for how to obtain each. Selected generated
+datasets are included so the notebooks run without rebuilding them.

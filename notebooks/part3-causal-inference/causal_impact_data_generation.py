@@ -39,8 +39,8 @@ these to make chapter results look better):
 - ``brand_sales`` equals ``brand_counterfactual`` plus ``true_effect`` exactly,
   so recovery can be graded without reconstructing the generator.
 
-Regenerate by running this file directly. ``generate_dataset(seed=42)`` must
-reproduce the committed CSVs exactly; any drift is an RNG or logic regression.
+Regenerate by running this file directly. ``generate_dataset(seed=42)``
+reproduces the bundled CSVs exactly.
 
 Author-generated data: no third-party rights attach, released under CC BY 4.0
 with the rest of this repository's data.
@@ -173,7 +173,7 @@ def generate_dataset(seed: int = SEED) -> dict[str, pd.DataFrame]:
 
 
 def write_dataset(output_dir: str | Path | None = None, seed: int = SEED) -> None:
-    """Regenerate the canonical CSVs in their committed location."""
+    """Write the synthetic sales and ground-truth CSVs."""
     target = (
         Path(output_dir)
         if output_dir is not None
