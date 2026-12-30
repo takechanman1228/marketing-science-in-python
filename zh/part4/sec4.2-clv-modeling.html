@@ -2,24 +2,18 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.10">
+<meta name="generator" content="quarto-1.8.27">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="使用 PyMC-Marketing 中的 BG/NBD 与 Gamma-Gamma 框架进行 CLV 建模：传统公式为何不够用，以及如何让 CLV 发挥作用。">
+<meta name="description" content="使用 PyMC-Marketing 中的 BG/NBD 与 Gamma-Gamma 框架进行 CLV 建模：传统公式为何不够用，以及如何将 CLV 用于预算决策。">
 
 <title>用 Python 建模客户终身价值 – Marketing Science in Python</title>
 <style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
+code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -66,6 +60,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 div.csl-bib-body { }
 div.csl-entry {
   clear: both;
+  margin-bottom: 0em;
 }
 .hanging-indent div.csl-entry {
   margin-left:2em;
@@ -96,19 +91,19 @@ div.csl-indent {
 <link href="../assets/favicon.png" rel="icon" type="image/png">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-4d9afe2b8d18ee9fa5d0d57b5ed4214d.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-f7376b93a251db4e3db6f0b62b113b25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-fcd71bd00704aee177d378bbef782ec6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-f7376b93a251db4e3db6f0b62b113b25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-7eda61f48dec6be6d902340207953ed6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-5e5eacc9c5c9156534b9e49cd4e7e79b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-7eda61f48dec6be6d902340207953ed6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -147,7 +142,7 @@ gtag('config', 'G-YY0LCGYER5', { 'anonymize_ip': true});
 </script>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
 
 <script type="text/javascript">
 const typesetMath = (el) => {
@@ -178,12 +173,12 @@ window.Quarto = {
 
 <link rel="stylesheet" href="../custom.css">
 <meta property="og:title" content="用 Python 建模客户终身价值">
-<meta property="og:description" content="使用 PyMC-Marketing 中的 BG/NBD 与 Gamma-Gamma 框架进行 CLV 建模：传统公式为何不够用，以及如何让 CLV 发挥作用。">
+<meta property="og:description" content="使用 PyMC-Marketing 中的 BG/NBD 与 Gamma-Gamma 框架进行 CLV 建模：传统公式为何不够用，以及如何将 CLV 用于预算决策。">
 <meta property="og:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
 <meta property="og:site_name" content="Marketing Science in Python">
 <meta property="og:image:alt" content="抽象数据流汇聚成几何网络的封面">
 <meta name="twitter:title" content="用 Python 建模客户终身价值">
-<meta name="twitter:description" content="使用 PyMC-Marketing 中的 BG/NBD 与 Gamma-Gamma 框架进行 CLV 建模：传统公式为何不够用，以及如何让 CLV 发挥作用。">
+<meta name="twitter:description" content="使用 PyMC-Marketing 中的 BG/NBD 与 Gamma-Gamma 框架进行 CLV 建模：传统公式为何不够用，以及如何将 CLV 用于预算决策。">
 <meta name="twitter:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
 <meta name="twitter:image:alt" content="抽象数据流汇聚成几何网络的封面">
 <meta name="twitter:card" content="summary_large_image">
@@ -203,7 +198,7 @@ window.Quarto = {
 <!-- msbook-i18n-head:end -->
 </head>
 
-<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+<body class="nav-sidebar floating quarto-light"><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
       const mode = bsSheetEl.getAttribute("data-mode");
       const bodyEl = window.document.querySelector("body");
@@ -226,7 +221,6 @@ window.Quarto = {
       for (let i=0; i < toggles.length; i++) {
         const toggle = toggles[i];
         if (toggle) {
-          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
           if (alternate) {
             toggle.classList.add("alternate");
           } else {
@@ -256,19 +250,13 @@ window.Quarto = {
       manageTransitions('#quarto-margin-sidebar .nav-link', true);
       // Switch the toggles
       setColorSchemeToggle(alternate)
-    }
-    // Hack to workaround the fact that safari doesn't
-    // properly recolor the scrollbar when toggling (#1455).
-    // Not run on load: stylesheets are set before first paint there, and
-    // scrolling would undo the scroll to a URL fragment (#14973).
-    // The one pixel nudge keeps the reader where they were.
-    const refreshSafariScrollbar = () => {
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
       if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
         manageTransitions("body", false);
-        const scrollY = window.scrollY;
-        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        window.scrollTo(0, 1);
         setTimeout(() => {
-          window.scrollTo(0, scrollY);
+          window.scrollTo(0, 0);
           manageTransitions("body", true);
         }, 40);
       }
@@ -362,7 +350,6 @@ window.Quarto = {
       // Read the current dark / light value
       let toAlternate = !hasAlternateSentinel();
       toggleColorMode(toAlternate);
-      refreshSafariScrollbar();
       setStyleSentinel(toAlternate);
       toggleGiscusIfUsed(toAlternate, darkModeDefault);
       window.dispatchEvent(new Event('resize'));
@@ -377,13 +364,13 @@ window.Quarto = {
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-  <nav class="quarto-secondary-nav" aria-label="工具栏">
+  <nav class="quarto-secondary-nav">
     <div class="container-fluid d-flex">
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">第 4 部分：客户分析</a></li><li class="breadcrumb-item"><a href="../part4/sec4.2-clv-modeling.html"><span class="chapter-title">4.2 客户终身价值建模</span></a></li></ol></nav>
-        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">第 4 部分：客户分析</a></li><li class="breadcrumb-item"><a href="../part4/sec4.2-clv-modeling.html"><span class="chapter-title">4.2 客户终身价值建模</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <!-- msbook-language-switch-mobile:start -->
 <details class="msbook-language-switch-mobile"><summary aria-label="简体中文, 更改语言" title="更改语言"><i class="bi bi-globe2" aria-hidden="true"></i><span class="msbook-current-language">简体中文</span></summary><ul><li><a lang="en" hreflang="en" href="../../part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><span lang="zh-Hans" aria-current="page">简体中文</span></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><a lang="ko" hreflang="ko" href="../../ko/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">한국어</a></li><li><a lang="es" hreflang="es" href="../../es/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Español</a></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
@@ -397,7 +384,7 @@ window.Quarto = {
 <!-- content -->
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
     <div class="pt-lg-2 mt-2 text-left sidebar-header">
     <div class="sidebar-title mb-0 py-0">
       <a href="../">Marketing Science in Python</a> 
@@ -420,7 +407,7 @@ window.Quarto = {
           </li>
       </ul>
     </div>
-  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式"><i class="bi"></i></a>
 </div>
     </div>
       </div>
@@ -440,12 +427,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part1/_part1.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分：引言</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true" aria-label="展开或折叠此栏: 第 1 部分：引言">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">第 1 部分：引言</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="展开或折叠此栏">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part1/sec1.1-what-is-marketing-science.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 什么是营销科学？</span></a>
@@ -461,12 +448,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part2/_part2.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分：为更好的决策而分析</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true" aria-label="展开或折叠此栏: 第 2 部分：为更好的决策而分析">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">第 2 部分：为更好的决策而分析</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="展开或折叠此栏">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part2/sec2.1-right-question.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 界定正确的问题</span></a>
@@ -487,12 +474,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part3/_part3.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分：面向营销的因果推断</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true" aria-label="展开或折叠此栏: 第 3 部分：面向营销的因果推断">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">第 3 部分：面向营销的因果推断</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="展开或折叠此栏">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part3/sec3.1-thinking-causally.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 因果思维</span></a>
@@ -528,12 +515,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part4/_part4.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分：客户分析</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true" aria-label="展开或折叠此栏: 第 4 部分：客户分析">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">第 4 部分：客户分析</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="展开或折叠此栏">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part4/sec4.1-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 客户细分</span></a>
@@ -549,12 +536,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part5/_part5.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分：商业分析</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true" aria-label="展开或折叠此栏: 第 5 部分：商业分析">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">第 5 部分：商业分析</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="展开或折叠此栏">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 价格弹性</span></a>
@@ -575,12 +562,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part6/_part6.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-6-label">第 6 部分：媒体投资与优化</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true" aria-label="展开或折叠此栏: 第 6 部分：媒体投资与优化">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">第 6 部分：媒体投资与优化</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="展开或折叠此栏">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part6/sec6.1-media-measurement-problem.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 媒体测量问题</span></a>
@@ -631,44 +618,35 @@ window.Quarto = {
 <details class="msbook-language-switch"><summary aria-label="简体中文, 更改语言" title="更改语言"><i class="bi bi-globe2" aria-hidden="true"></i><span class="msbook-current-language">简体中文</span></summary><ul><li><a lang="en" hreflang="en" href="../../part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><span lang="zh-Hans" aria-current="page">简体中文</span></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><a lang="ko" hreflang="ko" href="../../ko/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">한국어</a></li><li><a lang="es" hreflang="es" href="../../es/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Español</a></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
 <!-- msbook-language-switch:end -->
 
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+        <nav id="TOC" role="doc-toc" class="toc-active">
     <h2 id="toc-title">目录</h2>
    
   <ul>
   <li><a href="#what-is-clv" id="toc-what-is-clv" class="nav-link active" data-scroll-target="#what-is-clv">什么是 CLV？</a></li>
   <li><a href="#business-context" id="toc-business-context" class="nav-link" data-scroll-target="#business-context">业务背景</a></li>
   <li><a href="#required-data" id="toc-required-data" class="nav-link" data-scroll-target="#required-data">所需数据</a></li>
-  <li><a href="#sec-limitations" id="toc-sec-limitations" class="nav-link" data-scroll-target="#sec-limitations">传统 CLV 公式</a></li>
-  <li><a href="#sec-btyd" id="toc-sec-btyd" class="nav-link" data-scroll-target="#sec-btyd">BTYD：BG/NBD + Gamma-Gamma 框架</a>
+  <li><a href="#traditional-clv-formula" id="toc-traditional-clv-formula" class="nav-link" data-scroll-target="#traditional-clv-formula">传统 CLV 公式</a></li>
+  <li><a href="#btyd-the-bgnbd-gamma-gamma-framework" id="toc-btyd-the-bgnbd-gamma-gamma-framework" class="nav-link" data-scroll-target="#btyd-the-bgnbd-gamma-gamma-framework">BTYD：BG/NBD + Gamma-Gamma 框架</a>
   <ul class="collapse">
   <li><a href="#bgnbd-model" id="toc-bgnbd-model" class="nav-link" data-scroll-target="#bgnbd-model">BG/NBD 模型</a></li>
   <li><a href="#gamma-gamma-model" id="toc-gamma-gamma-model" class="nav-link" data-scroll-target="#gamma-gamma-model">Gamma-Gamma 模型</a></li>
   </ul></li>
-  <li><a href="#sec-clv-routing" id="toc-sec-clv-routing" class="nav-link" data-scroll-target="#sec-clv-routing">何时 BTYD 不是合适的工具</a></li>
-  <li><a href="#sec-implementation" id="toc-sec-implementation" class="nav-link" data-scroll-target="#sec-implementation">使用 PyMC-Marketing 实现</a>
+  <li><a href="#sample-code" id="toc-sample-code" class="nav-link" data-scroll-target="#sample-code">示例代码</a>
   <ul class="collapse">
   <li><a href="#data-and-rfm-t-summary" id="toc-data-and-rfm-t-summary" class="nav-link" data-scroll-target="#data-and-rfm-t-summary">数据与 RFM-T 汇总</a></li>
-  <li><a href="#fitting-and-estimating-clv" id="toc-fitting-and-estimating-clv" class="nav-link" data-scroll-target="#fitting-and-estimating-clv">拟合与估计 CLV</a></li>
-  <li><a href="#probability-alive-matrix" id="toc-probability-alive-matrix" class="nav-link" data-scroll-target="#probability-alive-matrix">存活概率矩阵</a></li>
-  <li><a href="#revenue-clv-profit-clv" id="toc-revenue-clv-profit-clv" class="nav-link" data-scroll-target="#revenue-clv-profit-clv">营收 CLV → 利润 CLV</a></li>
-  <li><a href="#combining-segments-and-clv" id="toc-combining-segments-and-clv" class="nav-link" data-scroll-target="#combining-segments-and-clv">结合细分群体与 CLV</a></li>
+  <li><a href="#bgnbd-and-the-probability-alive-matrix" id="toc-bgnbd-and-the-probability-alive-matrix" class="nav-link" data-scroll-target="#bgnbd-and-the-probability-alive-matrix">BG/NBD 与存活概率矩阵</a></li>
+  <li><a href="#gamma-gamma-and-estimating-clv" id="toc-gamma-gamma-and-estimating-clv" class="nav-link" data-scroll-target="#gamma-gamma-and-estimating-clv">Gamma-Gamma 与估计 CLV</a></li>
   </ul></li>
-  <li><a href="#sec-using-clv" id="toc-sec-using-clv" class="nav-link" data-scroll-target="#sec-using-clv">用 CLV 做营销决策</a>
-  <ul class="collapse">
-  <li><a href="#cpa-ceilings-for-ad-bidding" id="toc-cpa-ceilings-for-ad-bidding" class="nav-link" data-scroll-target="#cpa-ceilings-for-ad-bidding">用于广告出价的 CPA 上限</a></li>
-  <li><a href="#churn-alerts-for-crm" id="toc-churn-alerts-for-crm" class="nav-link" data-scroll-target="#churn-alerts-for-crm">用于 CRM 的流失预警</a></li>
-  <li><a href="#cohort-forecasts-for-finance" id="toc-cohort-forecasts-for-finance" class="nav-link" data-scroll-target="#cohort-forecasts-for-finance">用于财务部门的群组预测</a></li>
-  <li><a href="#monitoring" id="toc-monitoring" class="nav-link" data-scroll-target="#monitoring">监控</a></li>
-  </ul></li>
+  <li><a href="#action-and-expected-impact" id="toc-action-and-expected-impact" class="nav-link" data-scroll-target="#action-and-expected-impact">行动与预期效果</a></li>
   <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">要点</a></li>
   </ul>
 <div class="quarto-code-links"><h2>代码链接</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.2_clv_pymc_marketing.ipynb"><i class="bi bi-github"></i>sec4.2_clv_pymc_marketing.ipynb</a></li></ul></div></nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content" tabindex="-1">
+<main class="content" id="quarto-document-content">
 
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">第 4 部分：客户分析</a></li><li class="breadcrumb-item"><a href="../part4/sec4.2-clv-modeling.html"><span class="chapter-title">4.2 客户终身价值建模</span></a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">第 4 部分：客户分析</a></li><li class="breadcrumb-item"><a href="../part4/sec4.2-clv-modeling.html"><span class="chapter-title">4.2 客户终身价值建模</span></a></li></ol></nav>
 <div class="quarto-title">
 <h1 class="title"><span id="sec-clv-modeling" class="quarto-section-identifier"><span class="chapter-title">4.2 客户终身价值建模</span></span></h1>
 </div>
@@ -691,21 +669,19 @@ window.Quarto = {
 <p><strong>关于中文版</strong><br>
 本页由 AI 从英文翻译而来，以英文原版为准。</p>
 </div>
-<p>本章介绍如何用概率型 Buy-Till-You-Die（BTYD）模型（通过 PyMC-Marketing 实现 BG/NBD 和 Gamma-Gamma）预测每位客户的客户终身价值（CLV），以及如何根据预测结果分配预算。</p>
-<p><strong>配套 Notebook</strong>：<code>sec4.2_clv_pymc_marketing.ipynb</code> 在 Dunnhumby 数据集上拟合 BG/NBD 和 Gamma-Gamma 模型，估计 CLV，并分析人口统计细分群体。<br>
-<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.2_clv_pymc_marketing.ipynb">在 GitHub 上查看</a></p>
+<p>本章介绍如何根据购买历史预测每位客户的客户终身价值（CLV），以及如何将这些预测用于预算决策。</p>
 <section id="what-is-clv" class="level2">
 <h2 class="anchored" data-anchor-id="what-is-clv">什么是 CLV？</h2>
-<p>客户终身价值（CLV）估计的是在整个客户关系存续期间，一位客户对企业有多大价值。在数据分析和 SaaS 领域，也常用 LTV（Lifetime Value，终身价值）这个名称。CLV 和 LTV 可以互换使用。</p>
-<p>CLV 模型有三个目标：（1）预测每位客户的未来价值，（2）找出高 CLV 客户有何不同，（3）将这两方面的信息用于营销预算决策。</p>
+<p>客户终身价值（CLV）估计的是在整个客户关系存续期间，一位客户对企业有多大价值。在数据分析和 SaaS 领域，它也常被称为 LTV（Lifetime Value，终身价值）。CLV 和 LTV 可以互换使用。</p>
+<p>CLV 模型有三个目标：（1）在个体层面预测未来价值，（2）找出高 CLV 客户有何不同，（3）将这两者用于营销预算决策。</p>
 </section>
 <section id="business-context" class="level2">
 <h2 class="anchored" data-anchor-id="business-context">业务背景</h2>
-<p><span id="why-clv-changes-the-decision"></span>大多数营销团队关注的是单次获客成本（CPA），这个词常与客户获取成本（CAC）互换使用：CPA 越低，活动效果越好。CLV 问的是另一个问题：从长远看，每位客户值多少钱？答案决定了 CPA 的上限，也就是企业为获取这位客户最多应当花费的金额。</p>
-<p>设想一个通过广告和优惠券获客的时尚电商品牌。假设漏斗中有两个细分群体占主导：大学生和职场人士。首次购买的情况如下：</p>
+<p><span id="why-clv-changes-the-decision"></span>大多数营销团队关注的是单次获客成本（CPA），这个词常与客户获取成本（CAC）互换使用：CPA 越低，说明营销活动效果越好。CLV 问的是另一个问题：从长期来看，每位客户值多少钱？答案决定了 CPA 上限，也就是企业为获取这位客户最多应当支付的金额。</p>
+<p>设想一个通过广告和优惠券获客的时尚电商品牌。假设转化漏斗中有两个细分群体占主导：大学生和职场人士。首次购买的情况如下：</p>
 <ul>
-<li>大学生：获客成本 $10，购买 $100 → ROAS 10×。</li>
-<li>职场人士：获客成本 $20，购买 $100 → ROAS 5×。</li>
+<li>大学生：获客成本 $10，购买 $100 → 10× ROAS。</li>
+<li>职场人士：获客成本 $20，购买 $100 → 5× ROAS。</li>
 </ul>
 <div id="fig-first-purchase" class="fig-sm quarto-float quarto-figure quarto-figure-center anchored" alt="学生的获客成本低于职场人士，且产生相同的首购价值，因此首单 ROAS 偏向学生。">
 <figure class="quarto-float quarto-float-fig figure">
@@ -717,19 +693,19 @@ window.Quarto = {
 </figcaption>
 </figure>
 </div>
-<p>首日 ROAS 偏向学生，但终身消费把排名倒了过来。大学生在第一笔交易后就流失，因此其终身消费停留在 $100 附近。职场人士会回头并随时间花得更多，平均终身消费为 $400。</p>
+<p>首日 ROAS 偏向学生，但终身消费把排名倒了过来。大学生在第一笔交易后就流失了，因此其终身消费停留在 $100 附近。职场人士会回头购买，并随时间推移花得更多，平均终身消费为 $400。</p>
 <div id="fig-long-term-comparison" class="fig-sm quarto-float quarto-figure quarto-figure-center anchored" alt="计入复购后，职场人士带来两倍的广告支出回报，而学生客户则流失了。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-long-term-comparison-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="../images/part4/sec4.2/long_term_comparison.png" class="fig-sm img-fluid figure-img" alt="计入复购后，职场人士带来两倍的广告支出回报，而学生客户则流失了。">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-long-term-comparison-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;2: 计入复购之后的盈利能力。
+图&nbsp;2: 计入复购之后的回报。
 </figcaption>
 </figure>
 </div>
-<p>这就是 CLV 建模要解决的问题。没有 CLV 时，所有客户的 CPA 上限相同。企业因此在低价值客户身上花得过多，在高价值客户身上花得过少。利用 CLV，就可以根据每位客户的预测价值设定上限，让同样的预算获得更多高价值客户。</p>
-<p><a href="#fig-cpa-adjustment" class="quarto-xref">图&nbsp;<span>3</span></a> 展示了两者的区别。每根灰色柱子是一位客户的预期 CLV，红线是 CPA 上限。左图中所有客户的上限相同。右图中，高价值客户的上限更高，低价值客户的上限更低。</p>
+<p>这就是 CLV 建模要解决的问题。没有 CLV 时，每位客户适用同一个 CPA 上限。企业因此在低价值客户身上花得过多，在高价值客户身上花得过少。有了 CLV，上限随每位客户的预测价值而定，同样的预算就能获取更多高价值客户。</p>
+<p><a href="#fig-cpa-adjustment" class="quarto-xref">图&nbsp;<span>3</span></a> 展示了两者的区别。每根灰色柱子是一位客户的预期 CLV，红线是 CPA 上限。左图中，所有客户的上限相同。右图中，高价值客户的上限更高，低价值客户的上限更低。</p>
 <div id="fig-cpa-adjustment" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="没有 CLV 时，固定的 CPA 会过度投资于低价值客户；有了 CLV，CPA 会随每位客户的终身价值而伸缩。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cpa-adjustment-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -740,11 +716,11 @@ window.Quarto = {
 </figcaption>
 </figure>
 </div>
-<p>CLV 在客户关系的每个阶段都有用。获客时，可以在高价值群体上投入更多预算。客户成长时，可以优先为高价值客户提供服务和专属优惠。留存时，则把营销活动集中在预测价值值得这笔投入的客户身上。</p>
+<p>CLV 在客户关系的每个阶段都有用。在客户获取（吸引新客户）阶段，你可以对高价值细分群体投入更多预算。在成长阶段，你可以优先为高价值客户提供服务和专属优惠。在客户留存（留住现有客户）阶段，你可以把营销活动集中在预测价值足以支撑成本的客户身上。</p>
 </section>
 <section id="required-data" class="level2">
 <h2 class="anchored" data-anchor-id="required-data">所需数据</h2>
-<p>本章的 CLV 模型只需要销售交易数据，用到三列：客户 ID、交易日期和交易金额。通常有两到三年的历史记录就够了。</p>
+<p>本章的 CLV 模型只需要销售交易数据。它用到三列：客户 ID、交易日期和交易金额。通常有两到三年的历史记录就够了。</p>
 <div id="fig-required-data" class="fig-sm quarto-float quarto-figure quarto-figure-center anchored" alt="CLV 建模始于包含客户标识、交易日期和交易金额的交易级记录。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-required-data-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -756,13 +732,13 @@ window.Quarto = {
 </figure>
 </div>
 </section>
-<section id="sec-limitations" class="level2">
-<h2 class="anchored" data-anchor-id="sec-limitations">传统 CLV 公式</h2>
-<p>传统 CLV 公式由三部分组成：</p>
+<section id="traditional-clv-formula" class="level2">
+<h2 class="anchored" data-anchor-id="traditional-clv-formula">传统 CLV 公式</h2>
+<p><span id="sec-limitations"></span>传统 CLV 公式由三部分组成：</p>
 <p><span class="math display">\[
 \text{CLV} = \text{Average Order Value} \times \text{Purchase Frequency} \times \text{Customer Lifespan}
 \]</span></p>
-<p>对于一个客户每单消费 $100、每年购物 4 次、保持忠诚 3 年的时尚品牌：<span class="math inline">\(\text{CLV} = 100 \times 4 \times 3 = \$1{,}200\)</span>。这对粗略估算业务规模很有用，但对客户层面的决策来说太粗糙了，原因有三。</p>
+<p>对于一个客户每单消费 $100、每年购物 4 次、保持忠诚 3 年的时尚品牌：<span class="math inline">\(\text{CLV} = 100 \times 4 \times 3 = \$1{,}200\)</span>。这对粗略估算业务规模很有用，但用于客户层面的决策就太粗糙了，原因有三。</p>
 <div id="fig-limitations" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="传统 CLV 公式的三个局限：客户异质性、首次购买时间的差异，以及“死或活”的模糊性。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-limitations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -773,11 +749,11 @@ window.Quarto = {
 </figcaption>
 </figure>
 </div>
-<p>局限 1：客户并非人人相同。对整个客户群取平均，会同时歪曲分布的两端：</p>
+<p>局限 1：并非所有客户都一样。对整个客户群取平均，会掩盖小额买家与大额买家之间的差异：</p>
 <div id="tbl-heterogeneity" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-heterogeneity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;1: $1,090 的平均 CLV 对两个群体都是歪曲。
+表&nbsp;1: $1,090 的平均 CLV 无法代表任何一个群体。
 </figcaption>
 <div aria-describedby="tbl-heterogeneity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -813,8 +789,8 @@ window.Quarto = {
 </div>
 </figure>
 </div>
-<p>$1,090 的总体平均值掩盖了两个群体之间的差异。你需要个体层面的 CLV。</p>
-<p>局限 2：客户首次购买的时间不同。一年前首次购买的客户有整整一年的可观察记录，三个月前才开始购买的客户则短得多。如果只看购买次数，新客户和参与度低的客户看起来没有区别。因此，模型必须考虑在册时长，也就是每位客户自首次购买以来经过的时间。</p>
+<p>你需要个体层面的 CLV。</p>
+<p>局限 2：首次购买时间不同。一年前开始购买的客户有整整一年的可观测数据，三个月前才开始购买的客户则少得多。如果只统计购买次数，新客户看起来和参与度低的客户一样。因此，模型必须针对在册时长（即每位客户自首次购买以来的时间）进行调整。</p>
 <div id="fig-tenure" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="在不同时间开始购买的客户拥有不同的可观测窗口，使得原始频率计数具有误导性。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-tenure-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -825,7 +801,7 @@ window.Quarto = {
 </figcaption>
 </figure>
 </div>
-<p>局限 3：无法直接观察流失。在订阅业务中，客户取消订阅时，就能观察到流失。零售和电商没有这样的信号。客户是否仍然“活跃”取决于其自身的购买习惯。比如，一个通常每月购买的人连续三个月没买，是个警讯。如果一个人通常每半年才买一次，那么三个月没买很正常。</p>
+<p>局限 3：无法观测流失。在订阅业务中，流失是可以观测到的：客户取消了订阅。在零售和电商中则不然。一位客户是否算“活跃”，取决于其自身的购买模式。例如，一个通常每月购买的人连续三个月没买，这就是个危险信号；如果一个人每六个月才买一次，三个月没买就很正常。</p>
 <div id="fig-dead-or-alive" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="距客户上次购买的同样间隔，既可能表示暂时不活跃，也可能表示永久离开，而这无法直接观测到。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-dead-or-alive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -836,16 +812,16 @@ window.Quarto = {
 </figcaption>
 </figure>
 </div>
-<p>模型既要考虑客户之间购买行为的差异，也要考虑每位客户自首次购买以来的时间，以及客户已经停止购买的可能性。下一节的 Buy-Till-You-Die（BTYD）模型将这三点纳入同一个个体层面的模型。</p>
+<p>模型必须同时考虑客户之间购买行为的差异、每位客户自首次购买以来的时间，以及客户已经停止购买的可能性。下一节的 Buy-Till-You-Die（BTYD）模型把这三点都纳入同一个个体层面的模型中。</p>
 </section>
-<section id="sec-btyd" class="level2">
-<h2 class="anchored" data-anchor-id="sec-btyd">BTYD：BG/NBD + Gamma-Gamma 框架</h2>
-<p>Buy-Till-You-Die（BTYD）建模结合了两个概率模型：</p>
+<section id="btyd-the-bgnbd-gamma-gamma-framework" class="level2">
+<h2 class="anchored" data-anchor-id="btyd-the-bgnbd-gamma-gamma-framework">BTYD：BG/NBD + Gamma-Gamma 框架</h2>
+<p><span id="sec-btyd"></span>Buy-Till-You-Die（BTYD）建模结合了两个概率模型：</p>
 <ol type="1">
-<li>BG/NBD 预测客户仍然活跃的概率及其未来交易次数。</li>
-<li>Gamma-Gamma 估计其平均订单金额。</li>
+<li>BG/NBD 预测客户仍然活跃的概率，以及他们未来会购买多少次。</li>
+<li>Gamma-Gamma 估计他们的平均订单金额。</li>
 </ol>
-<p>我们将预期交易次数乘以预期订单金额，并将未来金额折现。这样就得到每位客户的 CLV，每个估计值都有一个可信区间。</p>
+<p>我们将预期购买次数乘以预期订单金额，并对未来金额进行折现。结果就是每位客户的 CLV，每个估计值周围都带有可信区间。</p>
 <div id="fig-btyd-overview" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="BTYD 框架：BG/NBD 预测 P(alive) 和未来交易，Gamma-Gamma 预测订单金额；两者合起来给出 CLV。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-btyd-overview-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -858,11 +834,7 @@ window.Quarto = {
 </div>
 <section id="bgnbd-model" class="level3">
 <h3 class="anchored" data-anchor-id="bgnbd-model">BG/NBD 模型</h3>
-<p>BG/NBD 模型 <span class="citation" data-cites="fader2005counting">(<a href="../appendix/further-reading.html#ref-fader2005counting" role="doc-biblioref">Fader 等 2005年</a>)</span> 假设客户生命周期中存在两个潜在过程：</p>
-<ul>
-<li>购买过程。客户活跃期间，购买遵循速率为 <span class="math inline">\(\lambda\)</span> 的泊松过程。</li>
-<li>退出过程。每次购买之后，客户有概率 <span class="math inline">\(p\)</span> 永久转为不活跃。</li>
-</ul>
+<p>BG/NBD 模型 <span class="citation" data-cites="fader2005counting">(<a href="../appendix/further-reading.html#ref-fader2005counting" role="doc-biblioref">Fader, Hardie, 和 Lee 2005</a>)</span> 用两个无法直接观测的过程来描述每位客户。第一个是购买过程：只要客户仍然活跃，就会按其自身的速率 <span class="math inline">\(\lambda\)</span> 购买，购买遵循泊松过程。第二个是退出过程：每次购买之后，客户都有概率 <span class="math inline">\(p\)</span> 永久转为不活跃。</p>
 <div id="fig-bgnbd-assumptions" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="BG/NBD 把观测到的购买建模为一个持续进行的交易过程，直到一个不可观测的退出过程使客户转为不活跃。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-bgnbd-assumptions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -873,8 +845,8 @@ window.Quarto = {
 </figcaption>
 </figure>
 </div>
-<p><span class="math inline">\(\lambda\)</span> 和 <span class="math inline">\(p\)</span> 都因客户而异。贝叶斯层次结构处理了这一点：<span class="math inline">\(\lambda\)</span> 的值在整个客户群上服从 Gamma 分布，<span class="math inline">\(p\)</span> 的值服从 Beta 分布。模型学习总体层面的模式，同时仍然给出个体估计。</p>
-<p>一个有用的推论：客户活着的概率会随时间演变。距上次购买的间隔越长，它就越低；而新购买一到来，它又立刻跳回去。</p>
+<p><span class="math inline">\(\lambda\)</span> 和 <span class="math inline">\(p\)</span> 都因客户而异。模型用贝叶斯层次结构来处理这一点：在整个客户群中，<span class="math inline">\(\lambda\)</span> 服从 Gamma 分布，<span class="math inline">\(p\)</span> 服从 Beta 分布。这样，模型既能学到整个客户群的模式，又能为每位客户给出合理的估计，即使某位客户只买过寥寥几次。</p>
+<p>根据这两个过程，模型计算出客户仍然活跃的概率，记为 P(alive)。这个概率会随时间变化（<a href="#fig-prob-alive-time" class="quarto-xref">图&nbsp;<span>10</span></a>）：随着距上次购买的间隔拉长而下降，而在新购买到来时又跳回高位。</p>
 <div id="fig-prob-alive-time" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="客户活跃的概率随无购买时间的推移而下降，然后在再次购买时急剧上升。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-prob-alive-time-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -888,64 +860,21 @@ window.Quarto = {
 </section>
 <section id="gamma-gamma-model" class="level3">
 <h3 class="anchored" data-anchor-id="gamma-gamma-model">Gamma-Gamma 模型</h3>
-<p>Gamma-Gamma 模型 <span class="citation" data-cites="fader2013gammagamma">(<a href="../appendix/further-reading.html#ref-fader2013gammagamma" role="doc-biblioref">Fader 和 Hardie 2013年</a>)</span> 估计平均订单金额。它使用两层贝叶斯层次结构：每位客户一个 Gamma 分布（其自身的消费模式），再在整个客户群上套一个 Gamma 分布（客户之间的差异）。</p>
+<p>Gamma-Gamma 模型 <span class="citation" data-cites="fader2013gammagamma">(<a href="../appendix/further-reading.html#ref-fader2013gammagamma" role="doc-biblioref">Fader 和 Hardie 2013</a>)</span> 估计每位客户的平均订单金额。它同样有两层：一个 Gamma 分布描述单名客户的订单金额如何围绕其自身均值波动，第二个 Gamma 分布描述该均值如何在整个客户群之间变化。</p>
+<p><span id="sec-clv-routing"></span>这两个模型都只需要交易日志，适用于无法观测流失的零售和电商。如果还想纳入网站行为或客户人口统计等特征，可以改用 ML 回归模型，例如以固定预测期内的消费额为目标的 LightGBM。在能够直接观测到取消的订阅业务中，则应改用契约型模型。</p>
 </section>
 </section>
-<section id="sec-clv-routing" class="level2">
-<h2 class="anchored" data-anchor-id="sec-clv-routing">何时 BTYD 不是合适的工具</h2>
-<p>BTYD 假设的是非契约型场景：流失从未被观测到，因此模型从购买间隔中推断它。<a href="#tbl-clv-routing" class="quarto-xref">表&nbsp;<span>2</span></a> 列出了其他模型更适合的场景。</p>
-<div id="tbl-clv-routing" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-clv-routing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;2: 不同场景下的客户终身价值模型。
-</figcaption>
-<div aria-describedby="tbl-clv-routing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th style="text-align: left;">场景</th>
-<th style="text-align: left;">流失</th>
-<th style="text-align: left;">模型</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">零售与电商（非契约型）</td>
-<td style="text-align: left;">从购买间隔推断</td>
-<td style="text-align: left;">BG/NBD + Gamma-Gamma</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">SaaS 与订阅（契约型）</td>
-<td style="text-align: left;">明确的取消事件</td>
-<td style="text-align: left;">偏移 Beta-几何（sBG）</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">用随时间变化的协变量解释流失驱动因素</td>
-<td style="text-align: left;">可观测，或按规则定义</td>
-<td style="text-align: left;">生存分析（Cox 比例风险模型）</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">丰富的行为特征和生产级 ML 流水线</td>
-<td style="text-align: left;">两者均可</td>
-<td style="text-align: left;">针对固定预测期目标的 ML 回归（例如 LightGBM）</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
-</section>
-<section id="sec-implementation" class="level2">
-<h2 class="anchored" data-anchor-id="sec-implementation">使用 PyMC-Marketing 实现</h2>
-<p><a href="https://github.com/pymc-labs/pymc-marketing">PyMC-Marketing</a> 构建在 <a href="https://www.pymc.io/">PyMC</a> 之上，取代了 <code>lifetimes</code> 库（现已进入维护模式）。你可以用最高密度区间（HDI）来概括模型的后验抽样，从而看到每位客户的估计值周围有多大的不确定性。</p>
+<section id="sample-code" class="level2">
+<h2 class="anchored" data-anchor-id="sample-code">示例代码</h2>
+<p><span id="sec-implementation"></span><a href="https://github.com/pymc-labs/pymc-marketing">PyMC-Marketing</a> 构建在 <a href="https://www.pymc.io/">PyMC</a> 之上，支持贝叶斯 CLV 建模。我们使用其中的 BG/NBD 和 Gamma-Gamma 模型。</p>
 <section id="data-and-rfm-t-summary" class="level3">
 <h3 class="anchored" data-anchor-id="data-and-rfm-t-summary">数据与 RFM-T 汇总</h3>
-<p>我们使用 <a href="https://www.kaggle.com/datasets/frtgnn/dunnhumby-the-complete-journey">Dunnhumby 的“The Complete Journey”</a> 食品杂货零售数据集，与传统客户细分 Notebook（<code>sec4.1_traditional_segmentation.ipynb</code>）使用的是同一份数据。因此，可以将传统细分分析中的约 2,500 户家庭继续用于 CLV 建模。经过常规清理（删除交易金额为负的记录和数量为零的行）后，配套 Notebook 使用全部 2,500 户家庭拟合 BG/NBD。Gamma-Gamma 消费金额模型则使用其中至少复购过一次的 2,497 户家庭。</p>
-<p>这些模型不直接读取交易记录，而是使用一张汇总表。表中每位客户有四项指标，合称 RFM-T：最近购买时间、购买频率、消费金额和在册时长（<a href="#tbl-rfmt" class="quarto-xref">表&nbsp;<span>3</span></a>）。</p>
+<p>数据采用 <a href="https://www.kaggle.com/datasets/frtgnn/dunnhumby-the-complete-journey">Dunnhumby “The Complete Journey”</a> 数据集，记录了 2,500 户家庭约两年的食品杂货购买情况。</p>
+<p>这些模型不直接读取交易日志，而是使用一张每位客户四项指标的汇总表，称为 RFM-T：最近购买时间（Recency）、购买频率（Frequency）、消费金额（Monetary）和在册时长（Tenure）（<a href="#tbl-rfmt" class="quarto-xref">表&nbsp;<span>2</span></a>）。</p>
 <div id="tbl-rfmt" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-rfmt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;3: BTYD 模型使用的 RFM-T 指标。
+表&nbsp;2: BTYD 模型使用的 RFM-T 指标。
 </figcaption>
 <div aria-describedby="tbl-rfmt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -987,10 +916,10 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>在<a href="sec4.1-segmentation.html">第 4.1 节</a>中，最近购买时间指距上次购买的天数。在 BTYD 惯例下（PyMC-Marketing 的 <code>rfm_summary</code> 遵循这一惯例），它是客户首次购买到最近一次购买之间的时间跨度。对于在册时长相同的客户，BTYD 最近购买时间越高，意味着上次购买越近。</p>
+<p>在<a href="sec4.1-segmentation.html">第 4.1 节</a>中，最近购买时间指距上次购买的天数。在 BTYD 惯例下（PyMC-Marketing 的 <code>rfm_summary</code> 遵循这一惯例），它是从客户首次购买到最近一次购买的时间跨度。对于在册时长相同的客户，BTYD 最近购买时间越高，意味着上次购买越近。</p>
 </div>
 </div>
-<p><code>rfm_summary</code> 函数从交易记录生成这张汇总表：</p>
+<p><code>rfm_summary</code> 函数从交易日志构建这张表：</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pymc_marketing <span class="im">import</span> clv</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>data_summary <span class="op">=</span> clv.utils.rfm_summary(</span>
@@ -1001,33 +930,13 @@ window.Quarto = {
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    time_unit<span class="op">=</span><span class="st">"D"</span>,</span>
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="fitting-and-estimating-clv" class="level3">
-<h3 class="anchored" data-anchor-id="fitting-and-estimating-clv">拟合与估计 CLV</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># BG/NBD: purchase frequency and P(alive)</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>bgm <span class="op">=</span> clv.BetaGeoModel()</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>bgm.fit(data<span class="op">=</span>data_summary)</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Gamma-Gamma: average order value, fit on repeat customers only</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>repeat <span class="op">=</span> data_summary.query(<span class="st">"frequency &gt; 0 and monetary_value &gt; 0"</span>)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>gg <span class="op">=</span> clv.GammaGammaModel()</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>gg.fit(data<span class="op">=</span>repeat)</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co"># CLV: expected purchases times expected spend, discounted at 1% a month</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>clv_estimate <span class="op">=</span> gg.expected_customer_lifetime_value(</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    transaction_model<span class="op">=</span>bgm,</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    data<span class="op">=</span>data_summary,</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    future_t<span class="op">=</span><span class="dv">120</span>,       <span class="co"># 120 months = 10 years</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    discount_rate<span class="op">=</span><span class="fl">0.01</span>,</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    time_unit<span class="op">=</span><span class="st">"D"</span>,</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
-<p>该调用返回每位客户预期 CLV 的后验抽样。配套 Notebook 从这些抽样中计算均值和 HDI。在此 API 中，<code>future_t</code> 以月为单位，而 <code>time_unit="D"</code> 告诉模型 RFM-T 输入以天为单位。这些区间只量化购买时间的不确定性。模型在折现前已将消费金额的后验分布简化为均值。因此，区间中不包含消费金额的不确定性。</p>
-<p>应明确选择预测期，不要直接沿用 <code>future_t=120</code>。这个数据集覆盖约 23 个月，120 个月的预测期约为观测期的五倍。由于 BG/NBD 在预测中考虑了客户流失，估计值不会无限增长。不过，流失率本身也是用这 23 个月的数据估计出来的。</p>
-<p>配套 Notebook 使用同一后验分布，分别按 3 年、5 年和 10 年的预测期重新折现。在这份数据上，有两项结果值得注意。第一，三种预测期下的客户排名几乎不变，因此按排名选择目标客户时，结果对这几个预测期不敏感。第二，金额变化很大：10 年期估计值的中位数约为 3 年期的 2.23 倍。因此，凡是用 CLV 设定金额上限，都必须说明采用的预测期。</p>
-</section>
-<section id="probability-alive-matrix" class="level3">
-<h3 class="anchored" data-anchor-id="probability-alive-matrix">存活概率矩阵</h3>
-<p>想快速了解 BG/NBD 模型从数据中学到了什么，可以看活跃概率矩阵（<a href="#fig-prob-alive-matrix" class="quarto-xref">图&nbsp;<span>11</span></a>）。横轴是购买频率，纵轴是最近购买时间，颜色表示活跃概率 P(alive)。这里的最近购买时间采用上表中的 BTYD 定义，即从首次购买到最近一次购买的时间跨度。对于在册时长相同的两位客户，BTYD 最近购买时间越高，表示上次购买越近。用在册时长减去 BTYD 最近购买时间，就得到距上次购买的天数。</p>
-<p>可以分别看矩阵的四个角。忠诚复购客户（高频率、高最近购买时间值）购买频繁，而且仍然活跃。有流失风险的忠诚客户（高频率、低最近购买时间值）过去常买，最近却没再购买。短暂停留的客户（低频率、低最近购买时间值）刚成为客户时买过一两次，之后便不再购买。记录较少的客户（低频率、高最近购买时间值）购买次数太少，难以确定其状态，但上一次购买离现在很近，因此 P(alive) 较高。图中将这个角标为“新客户”。</p>
+<section id="bgnbd-and-the-probability-alive-matrix" class="level3">
+<h3 class="anchored" data-anchor-id="bgnbd-and-the-probability-alive-matrix">BG/NBD 与存活概率矩阵</h3>
+<p>首先，在全部 2,500 户家庭上拟合 BG/NBD 模型。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>bgm <span class="op">=</span> clv.BetaGeoModel()</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>bgm.fit(data<span class="op">=</span>data_summary)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>p_alive <span class="op">=</span> bgm.expected_probability_alive(data<span class="op">=</span>data_summary)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>存活概率矩阵（<a href="#fig-prob-alive-matrix" class="quarto-xref">图&nbsp;<span>11</span></a>）展示了模型学到的结果。横轴是购买频率，颜色表示从 0（紫色）到 1（黄色）的 P(alive)。纵轴是以天为单位的 BTYD 最近购买时间，从顶部的 0 到最底部的 365，因此靠近底部的客户近期买过东西。</p>
 <div id="fig-prob-alive-matrix" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="按购买频率（x）和最近购买时间（y）绘制的存活概率矩阵；颜色表示每个客户位置的 P(alive)。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-prob-alive-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1038,113 +947,229 @@ window.Quarto = {
 </figcaption>
 </figure>
 </div>
-</section>
-<section id="revenue-clv-profit-clv" class="level3">
-<h3 class="anchored" data-anchor-id="revenue-clv-profit-clv">营收 CLV → 利润 CLV</h3>
-<p>Gamma-Gamma 模型估计的是每笔交易的营收。要让 CLV 对预算决策有用，需要把营收换算成利润：</p>
-<p><span class="math display">\[
-\text{CLV}_{\text{profit}} = \text{CLV}_{\text{revenue}} \times \text{Gross Margin}
-\]</span></p>
-<p>如果各产品品类的利润率差异很大，就根据购买历史计算客户专属的利润率，而不是使用一个统一的比率。</p>
-</section>
-<section id="combining-segments-and-clv" class="level3">
-<h3 class="anchored" data-anchor-id="combining-segments-and-clv">结合细分群体与 CLV</h3>
-<p>将每位客户的细分群体标签与该客户的 CLV 估计值关联起来。这样只用一张表就能回答三个问题：这是什么类型的客户、这位客户价值多少，以及企业应该为其采取什么行动。</p>
-<p><a href="#tbl-segment-clv" class="quarto-xref">表&nbsp;<span>4</span></a> 是食品杂货零售客户的这张汇总表。<a href="sec4.1-segmentation.html">第 4.1 节</a>的 Notebook <code>sec4.1_traditional_segmentation.ipynb</code> 用 K-means 构建了这五个行为细分群体。该表按照 CLV Notebook 假设的 28% 毛利率，列出十年期的利润 CLV。保守一列是各家庭可信区间下限的平均值。</p>
-<div id="tbl-segment-clv" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="tbl-prob-alive-areas" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-segment-clv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;4: 行为细分群体 × 预测价值，来自配套 Notebook。
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-prob-alive-areas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;3: 存活概率矩阵上标出的四个群体。
 </figcaption>
-<div aria-describedby="tbl-segment-clv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-prob-alive-areas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
 <thead>
 <tr class="header">
-<th style="text-align: left;">细分群体</th>
-<th style="text-align: right;">客户数</th>
-<th style="text-align: right;">平均利润 CLV</th>
-<th style="text-align: right;">保守利润 CLV</th>
+<th style="text-align: left;">图中的群体</th>
+<th style="text-align: left;">购买频率</th>
+<th style="text-align: left;">最近购买时间</th>
+<th style="text-align: left;">含义</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">重度忠诚客户</td>
-<td style="text-align: right;">478</td>
-<td style="text-align: right;">$5,214</td>
-<td style="text-align: right;">$4,885</td>
+<td style="text-align: left;">忠诚客户（Loyal Customers）</td>
+<td style="text-align: left;">高</td>
+<td style="text-align: left;">高（右下）</td>
+<td style="text-align: left;">购买频繁且近期买过，因此 P(alive) 很高</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">大篮常客</td>
-<td style="text-align: right;">540</td>
-<td style="text-align: right;">$4,164</td>
-<td style="text-align: right;">$4,046</td>
+<td style="text-align: left;">有流失风险的忠诚客户（Loyal but At Risk）</td>
+<td style="text-align: left;">高</td>
+<td style="text-align: left;">低（右上）</td>
+<td style="text-align: left;">过去经常购买，但已停买很久，因此 P(alive) 接近于零</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">高频小篮客户</td>
-<td style="text-align: right;">636</td>
-<td style="text-align: right;">$1,373</td>
-<td style="text-align: right;">$1,336</td>
+<td style="text-align: left;">新客户（New Customers）</td>
+<td style="text-align: left;">低</td>
+<td style="text-align: left;">高（左下）</td>
+<td style="text-align: left;">目前购买次数不多，但最近一次购买很近，因此 P(alive) 很高</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">偶发大篮客户</td>
-<td style="text-align: right;">503</td>
-<td style="text-align: right;">$1,084</td>
-<td style="text-align: right;">$1,072</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">休眠客户</td>
-<td style="text-align: right;">324</td>
-<td style="text-align: right;">$287</td>
-<td style="text-align: right;">$283</td>
+<td style="text-align: left;">过客（Passersby）</td>
+<td style="text-align: left;">低</td>
+<td style="text-align: left;">低（左上）</td>
+<td style="text-align: left;">早期买过一两次，此后未再购买，因此 P(alive) 很低</td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>重度忠诚客户的价值约为休眠客户家庭的十八倍，因此，统一的每客支出上限对下方各行来说过高，对最上方一行来说又过低。在这一上限之内实际花多少，取决于营销活动的增量效果。</p>
-<p>用购买行为和预测价值来决定花多少钱。在创意和渠道的决策上，收入等人口统计信息有助于描述和触达一个细分群体。配套 Notebook 把 CLV 估计值与 Dunnhumby 的 <code>hh_demographic.csv</code> 中的这些信息关联起来。</p>
+</section>
+<section id="gamma-gamma-and-estimating-clv" class="level3">
+<h3 class="anchored" data-anchor-id="gamma-gamma-and-estimating-clv">Gamma-Gamma 与估计 CLV</h3>
+<p>接下来，在复购客户上拟合 Gamma-Gamma 模型，并将两个模型结合起来估计每户家庭的 CLV。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Gamma-Gamma: average order value, fit on repeat customers only</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>repeat <span class="op">=</span> data_summary.query(<span class="st">"frequency &gt; 0 and monetary_value &gt; 0"</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>gg <span class="op">=</span> clv.GammaGammaModel()</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>gg.fit(data<span class="op">=</span>repeat)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co"># CLV: expected purchases times expected spend, discounted at 1% a month</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>clv_estimate <span class="op">=</span> gg.expected_customer_lifetime_value(</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    transaction_model<span class="op">=</span>bgm,</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    data<span class="op">=</span>data_summary,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    future_t<span class="op">=</span><span class="dv">120</span>,       <span class="co"># 120 months = 10 years</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    discount_rate<span class="op">=</span><span class="fl">0.01</span>,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    time_unit<span class="op">=</span><span class="st">"D"</span>,</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>这次调用有两个需要你自行设定的参数。<code>future_t=120</code> 是以月为单位的预测期，因此我们估计每位客户在未来 10 年内的营收。<code>discount_rate=0.01</code> 按每月 1% 对未来营收折现，做法与现金流折现（DCF）计算相同：按每月 1% 折现，下个月的 $100 在今天大约值 $99。<code>time_unit="D"</code> 告诉函数 RFM-T 表是以天为单位的。</p>
+<p>该函数返回每户家庭的 CLV 分布。<a href="#tbl-clv-output" class="quarto-xref">表&nbsp;<span>4</span></a> 展示了 2,500 户家庭输出表的前五行，包括每户家庭的 RFM-T 输入、P(alive) 和预测 10 年 CLV。</p>
+<div id="tbl-clv-output" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-clv-output-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;4: 前五户家庭的 RFM-T 输入、P(alive) 和预测 10 年 CLV。
+</figcaption>
+<div aria-describedby="tbl-clv-output-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">家庭 ID</th>
+<th style="text-align: right;">购买频率</th>
+<th style="text-align: right;">最近购买时间（天）</th>
+<th style="text-align: right;">在册时长（天）</th>
+<th style="text-align: right;">消费金额</th>
+<th style="text-align: right;">P(alive)</th>
+<th style="text-align: right;">10 年 CLV</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1</td>
+<td style="text-align: right;">77</td>
+<td style="text-align: right;">655</td>
+<td style="text-align: right;">660</td>
+<td style="text-align: right;">$55</td>
+<td style="text-align: right;">1.00</td>
+<td style="text-align: right;">$12,768</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2</td>
+<td style="text-align: right;">44</td>
+<td style="text-align: right;">565</td>
+<td style="text-align: right;">608</td>
+<td style="text-align: right;">$44</td>
+<td style="text-align: right;">0.99</td>
+<td style="text-align: right;">$6,443</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">3</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">590</td>
+<td style="text-align: right;">598</td>
+<td style="text-align: right;">$58</td>
+<td style="text-align: right;">1.00</td>
+<td style="text-align: right;">$8,877</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">4</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">523</td>
+<td style="text-align: right;">607</td>
+<td style="text-align: right;">$37</td>
+<td style="text-align: right;">0.96</td>
+<td style="text-align: right;">$3,609</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">5</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">618</td>
+<td style="text-align: right;">626</td>
+<td style="text-align: right;">$24</td>
+<td style="text-align: right;">1.00</td>
+<td style="text-align: right;">$2,653</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>每户家庭都会根据购买频率、购物篮金额和近期活跃情况得到各自的估计值。家庭 1 在首单之后又购买了 77 次，每次 $55，10 年 CLV 为 $12,768，接近家庭 5（$2,653）的五倍。家庭 2 和家庭 3 的复购次数几乎相同（44 次和 45 次），但家庭 3 的购物篮金额更大，为 $58，因此其 CLV 从 $6,443 提高到 $8,877。常购客户沉寂的时间一旦变长，P(alive) 就会急剧下降：家庭 144 同样购买了 77 次，但在 62 天没有购买之后，其 P(alive) 为 0.39，10 年 CLV 降至 $2,633。</p>
+<p>在所有家庭中，10 年 CLV 的中位数为 $6,214，均值为 $9,000。如果改用 3 年预测期，中位数为 $2,787，因此 10 年估计值是 3 年的 2.23 倍，而客户排名几乎不变。凡是以金额汇报 CLV，都应注明预测期。</p>
 </section>
 </section>
-<section id="sec-using-clv" class="level2">
-<h2 class="anchored" data-anchor-id="sec-using-clv">用 CLV 做营销决策</h2>
-<p>拟合好的模型给出每位客户的 <code>clv_estimate</code> 和 P(alive)。设定 CPA 上限时，先把营收 CLV 换算成利润 CLV，并说明预测期。发出流失预警时，按客户 ID 关联 CRM 数据，并跟踪 P(alive)。预测某一批客户的价值时，使用客户的获客日期，以及财务团队做规划的周期。</p>
-<section id="cpa-ceilings-for-ad-bidding" class="level3">
-<h3 class="anchored" data-anchor-id="cpa-ceilings-for-ad-bidding">用于广告出价的 CPA 上限</h3>
-<p>把最大 CPA 设为预测利润 CLV 的一个比例：</p>
-<p><span class="math display">\[
-\text{Allowable CPA} = \text{CLV}_{\text{profit}} \times \text{Target acquisition ratio}
-\]</span></p>
-<p>如果一个细分群体的预测利润 CLV 为 $200，而你的目标获客比率是 33%，那么最大 CPA 就是 $66。在不确定性下出价时，使用预测利润 CLV 的保守下界而不是均值。许多广告平台可以接收价值信号用于基于价值的出价或受众规则，但具体实现取决于平台。</p>
-</section>
-<section id="churn-alerts-for-crm" class="level3">
-<h3 class="anchored" data-anchor-id="churn-alerts-for-crm">用于 CRM 的流失预警</h3>
-<p>标记 P(alive) 在 30 天内下降超过 30 个百分点的客户。这里关注的是变化速度。一位客户的 P(alive) 在一个月内从 0.85 降到 0.40，比另一位连续六个月稳定在 0.35 的客户更需要及时关注。前者原本参与度很高，现在正逐渐疏远；后者一直就是低频买家。</p>
-</section>
-<section id="cohort-forecasts-for-finance" class="level3">
-<h3 class="anchored" data-anchor-id="cohort-forecasts-for-finance">用于财务部门的群组预测</h3>
-<p>财务部门按预算周期而不是按客户生命周期做规划，因此要按获客群组（cohort）汇总个体 CLV 估计值，并预测 12、24 和 36 个月的营收。附上 HDI 区间，让财务部门知道这些是概率性估计，而不是固定目标。这回答了财务部门关于一个季度获客支出预期回报的问题，而且用的是财务部门做规划时所用的单位和时间框架。</p>
-</section>
-<section id="monitoring" class="level3">
-<h3 class="anchored" data-anchor-id="monitoring">监控</h3>
-<p>按群组比较 3、6 和 12 个月时的预测营收与实际营收。如果比率偏离超过 ±20%，就重新训练。同时检查 CLV 预测是否对受保护群体存在偏差：在服务不足的细分群体上训练出的模型会通过预测更低的 CLV、设定更低的获客出价而延续这种偏差。</p>
-</section>
+<section id="action-and-expected-impact" class="level2">
+<h2 class="anchored" data-anchor-id="action-and-expected-impact">行动与预期效果</h2>
+<p><span id="sec-using-clv"></span>模型为每户家庭给出预测 10 年营收 CLV 和 P(alive) 分数，用于指导两项决策：客户获取（吸引新客户）与客户留存（留住现有客户）。把 2,481 户已评分的家庭分为四个 CLV 层级，可以看出未来营收有多集中，以及团队如何按层级调整支出（<a href="#tbl-segment-clv" class="quarto-xref">表&nbsp;<span>5</span></a>）。</p>
+<div id="tbl-segment-clv" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-segment-clv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;5: 根据预测 10 年 CLV 划分的客户层级、CPA 上限和行动。
+</figcaption>
+<div aria-describedby="tbl-segment-clv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">预测 10 年 CLV</th>
+<th style="text-align: right;">家庭数</th>
+<th style="text-align: right;">营收占比</th>
+<th style="text-align: right;">平均 CLV</th>
+<th style="text-align: right;">CPA 上限</th>
+<th style="text-align: left;">行动</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">$20,000 及以上</td>
+<td style="text-align: right;">264 (11%)</td>
+<td style="text-align: right;">35%</td>
+<td style="text-align: right;">$29,549</td>
+<td style="text-align: right;">$2,730</td>
+<td style="text-align: left;">提高上限，用作相似受众种子</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">$10,000–$20,000</td>
+<td style="text-align: right;">519 (21%)</td>
+<td style="text-align: right;">33%</td>
+<td style="text-align: right;">$14,228</td>
+<td style="text-align: right;">$1,315</td>
+<td style="text-align: left;">出价高于平均水平</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">$3,000–$10,000</td>
+<td style="text-align: right;">1,016 (41%)</td>
+<td style="text-align: right;">28%</td>
+<td style="text-align: right;">$6,067</td>
+<td style="text-align: right;">$561</td>
+<td style="text-align: left;">维持标准上限</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">低于 $3,000</td>
+<td style="text-align: right;">682 (27%)</td>
+<td style="text-align: right;">4%</td>
+<td style="text-align: right;">$1,437</td>
+<td style="text-align: right;">$133</td>
+<td style="text-align: left;">限制出价，仅用低成本 CRM</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>最高的两个层级占家庭数的 32%，贡献了 68% 的预测营收，而最低的 27% 只贡献 4%。在 <a href="#tbl-segment-clv" class="quarto-xref">表&nbsp;<span>5</span></a> 中，CPA 上限设为毛利的 33%，并假设毛利率为 28%。这相当于终身价值与获客成本之间常用的 3:1 比例，约为预测营收的 9%。这两个百分比都是假设：请代入你自己的毛利率；如果需要更快回本，就采用更低的比例或更短的 CLV 预测期。</p>
+<p>在客户获取方面，新潜在客户还没有购买历史，因此模型无法在首单之前为个人评分。替代做法是，对每个营销活动、渠道或地区所获取客户的预测 CLV 取平均，据此设定各自的 CPA 上限，并把最高层级的客户作为相似受众种子或价值信号传给广告平台。正如“业务背景”中的时尚品牌示例，把 $10,000 的广告支出从 CLV 为 $100 的学生（CPA $10）转向 CLV 为 $400 的职场人士（CPA $20），终身营收就会从 $100,000 翻倍到 $200,000。</p>
+<p>在客户留存方面，CRM 团队按预测 CLV 从高到低，联系那些 P(alive) 开始下降的常购客户。在 Dunnhumby 数据中，如果再过 30 天没有购买，2,500 户家庭中有 551 户的 P(alive) 会至少下降 0.30。优先触达这一群体中 CLV 最高的家庭，就能把留存优惠投向那些既对营收重要、近期又反常沉寂的客户。</p>
 </section>
 <section id="key-takeaways" class="level2">
 <h2 class="anchored" data-anchor-id="key-takeaways">要点</h2>
 <ul>
-<li>CLV 用与每位客户价值成比例的支出取代了统一的 CPA 目标；单一的上限会为低价值客户付得太多，为高价值客户付得太少。</li>
-<li>在非契约型场景中，BG/NBD 仅凭交易数据对未来购买建模，Gamma-Gamma 对消费建模。每位客户都得到一个可信区间，因此请根据该区间保守的下界来设定出价。</li>
-<li>在 CLV 用于设定 CPA 上限之前，先把营收 CLV 换算成利润 CLV，并说明预测期：十年估计值的中位数约为三年估计值的 2.23 倍，尽管排名几乎不动。</li>
+<li>单一的 CPA 上限会为低价值客户付得太多，为高价值客户付得太少。估计每位客户的 CLV，并将客户获取支出向高 CLV 细分群体倾斜。</li>
+<li>BG/NBD 和 Gamma-Gamma 只需要每笔交易的客户 ID、日期和金额。两者结合起来，可以预测每位客户的未来营收以及客户仍然活跃的概率。</li>
+<li>凡是以金额汇报 CLV，都应注明预测期：在本章数据中，10 年估计值的中位数（$6,214）是 3 年估计值（$2,787）的 2.23 倍，而客户排名几乎不变。</li>
 </ul>
 
 
-<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">
 <div id="ref-fader2013gammagamma" class="csl-entry" role="listitem">
-Fader, Peter S, 和 Bruce GS Hardie. 2013年. <em>The Gamma-Gamma Model of Monetary Value</em>. Wharton School, University of Pennsylvania. <a href="https://www.brucehardie.com/notes/025/gamma_gamma.pdf">https://www.brucehardie.com/notes/025/gamma_gamma.pdf</a>.
+Fader, Peter S, 和 Bruce GS Hardie. 2013. <span>《The Gamma-Gamma Model of Monetary Value》</span>. Wharton School, University of Pennsylvania. <a href="https://www.brucehardie.com/notes/025/gamma_gamma.pdf">https://www.brucehardie.com/notes/025/gamma_gamma.pdf</a>.
 </div>
 <div id="ref-fader2005counting" class="csl-entry" role="listitem">
-Fader, Peter S, Bruce GS Hardie, 和 Ka Lok Lee. 2005年. <span>《Counting Your Customers the Easy Way: An Alternative to the Pareto/NBD Model》</span>. <em>Marketing Science</em> 24 (2): 275～84.
+Fader, Peter S, Bruce GS Hardie, 和 Ka Lok Lee. 2005. <span>《Counting Your Customers the Easy Way: An Alternative to the Pareto/NBD Model》</span>. <em>Marketing Science</em> 24 (2): 275–84.
 </div>
 </div>
 </section>
@@ -1177,50 +1202,15 @@ Fader, Peter S, Bruce GS Hardie, 和 Ka Lok Lee. 2005年. <span>《Counting Your
   window.document.addEventListener("DOMContentLoaded", function (event) {
     // Ensure there is a toggle, if there isn't float one in the top right
     if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
-      const toggle = window.document.createElement('button');
-      toggle.type = "button";
-      toggle.setAttribute("role", "switch");
-      toggle.setAttribute("aria-checked", "false");
-      toggle.classList.add('top-right');
-      toggle.classList.add('quarto-color-scheme-toggle');
-      toggle.setAttribute("aria-label", "切换深色模式");
-      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
       const i = window.document.createElement("i");
       i.classList.add('bi');
-      toggle.appendChild(i);
-      // Put the toggle in a landmark of its own, so that landmark navigation
-      // can reach it.
-      //
-      // The container is always a fresh direct child of body, and the toggle is
-      // never moved into page furniture that the theme or the author controls.
-      // The toggle is positioned against the page, so any ancestor that
-      // establishes a containing block captures it: a positioned element or a
-      // grid for position: absolute, and transform, filter, will-change or
-      // contain for position: fixed. A direct child of body has none of these
-      // to inherit, and the shift when one appears is silent and visual.
-      //
-      // ARIA says a document should have at most one banner, and axe reports a
-      // duplicate whether or not the banners carry distinct labels. So use a
-      // header when the page has no banner yet, and a named region otherwise.
-      //
-      // A header is a banner wherever it sits, unless it is inside sectioning
-      // content, so this cannot just look at the children of body: a custom
-      // page layout wraps the title block header in a plain div. An explicit
-      // role="banner" always counts.
-      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
-      const hasBanner = Array.from(
-        window.document.querySelectorAll('header:not([role]), [role="banner"]')
-      ).some(function(el) {
-        return el.hasAttribute("role") || el.closest(sectioning) === null;
-      });
-      const container = window.document.createElement(hasBanner ? "div" : "header");
-      if (hasBanner) {
-        container.setAttribute("role", "region");
-        container.setAttribute("aria-label", "切换深色模式");
-      }
-      container.classList.add('quarto-color-scheme-toggle-container');
-      container.appendChild(toggle);
-      window.document.body.appendChild(container);
+      a.appendChild(i);
+      window.document.body.appendChild(a);
     }
     setColorSchemeToggle(hasAlternateSentinel())
     const icon = "";
@@ -1299,8 +1289,7 @@ Fader, Peter S, Bruce GS Hardie, 和 Ka Lok Lee. 2005年. <span>《Counting Your
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -1309,69 +1298,8 @@ Fader, Peter S, Bruce GS Hardie, 和 Ka Lok Lee. 2005年. <span>《Counting Your
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
-          if (!link.classList.contains('no-external-icon')) {
-          }
         }
       }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -1385,7 +1313,6 @@ Fader, Peter S, Bruce GS Hardie, 和 Ka Lok Lee. 2005年. <span>《Counting Your
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -1548,54 +1475,44 @@ Fader, Peter S, Bruce GS Hardie, 和 Ka Lok Lee. 2005年. <span>《Counting Your
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
+          let top = null;
+          let height = null;
+          let parent = null;
           if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
             }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
             }
-            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -1694,10 +1611,7 @@ Fader, Peter S, Bruce GS Hardie, 和 Ka Lok Lee. 2005年. <span>《Counting Your
     }
   });
   </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
-  </script>
-<nav class="page-navigation" aria-label="页面">
+<nav class="page-navigation">
   <div class="nav-page nav-page-previous">
       <a href="../part4/sec4.1-segmentation.html" class="pagination-link" aria-label="4.1 客户细分">
         <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">4.1 客户细分</span></span>

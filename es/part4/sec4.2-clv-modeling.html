@@ -2,24 +2,18 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.10">
+<meta name="generator" content="quarto-1.8.27">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="Modelado del CLV con BG/NBD y Gamma-Gamma en PyMC-Marketing: por qué la fórmula tradicional se queda corta y cómo aplicar el CLV.">
+<meta name="description" content="Modelado del CLV con el marco BG/NBD y Gamma-Gamma en PyMC-Marketing: por qué la fórmula tradicional se queda corta y cómo usar el CLV en decisiones de presupuesto.">
 
 <title>Valor del cliente a lo largo del tiempo en Python – Marketing Science in Python</title>
 <style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
+code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -66,6 +60,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 div.csl-bib-body { }
 div.csl-entry {
   clear: both;
+  margin-bottom: 0em;
 }
 .hanging-indent div.csl-entry {
   margin-left:2em;
@@ -96,19 +91,19 @@ div.csl-indent {
 <link href="../assets/favicon.png" rel="icon" type="image/png">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-4d9afe2b8d18ee9fa5d0d57b5ed4214d.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-f7376b93a251db4e3db6f0b62b113b25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-fcd71bd00704aee177d378bbef782ec6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-f7376b93a251db4e3db6f0b62b113b25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-7eda61f48dec6be6d902340207953ed6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-5e5eacc9c5c9156534b9e49cd4e7e79b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-7eda61f48dec6be6d902340207953ed6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -147,7 +142,7 @@ gtag('config', 'G-YY0LCGYER5', { 'anonymize_ip': true});
 </script>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
 
 <script type="text/javascript">
 const typesetMath = (el) => {
@@ -178,12 +173,12 @@ window.Quarto = {
 
 <link rel="stylesheet" href="../custom.css">
 <meta property="og:title" content="Valor del cliente a lo largo del tiempo en Python">
-<meta property="og:description" content="Modelado del CLV con BG/NBD y Gamma-Gamma en PyMC-Marketing: por qué la fórmula tradicional se queda corta y cómo aplicar el CLV.">
+<meta property="og:description" content="Modelado del CLV con el marco BG/NBD y Gamma-Gamma en PyMC-Marketing: por qué la fórmula tradicional se queda corta y cómo usar el CLV en decisiones de presupuesto.">
 <meta property="og:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
 <meta property="og:site_name" content="Marketing Science in Python">
 <meta property="og:image:alt" content="Portada con flujos de datos abstractos que convergen en una red geométrica">
 <meta name="twitter:title" content="Valor del cliente a lo largo del tiempo en Python">
-<meta name="twitter:description" content="Modelado del CLV con BG/NBD y Gamma-Gamma en PyMC-Marketing: por qué la fórmula tradicional se queda corta y cómo aplicar el CLV.">
+<meta name="twitter:description" content="Modelado del CLV con el marco BG/NBD y Gamma-Gamma en PyMC-Marketing: por qué la fórmula tradicional se queda corta y cómo usar el CLV en decisiones de presupuesto.">
 <meta name="twitter:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
 <meta name="twitter:image:alt" content="Portada con flujos de datos abstractos que convergen en una red geométrica">
 <meta name="twitter:card" content="summary_large_image">
@@ -203,7 +198,7 @@ window.Quarto = {
 <!-- msbook-i18n-head:end -->
 </head>
 
-<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Saltar al contenido principal</a><script id="quarto-html-before-body" type="application/javascript">
+<body class="nav-sidebar floating quarto-light"><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
       const mode = bsSheetEl.getAttribute("data-mode");
       const bodyEl = window.document.querySelector("body");
@@ -226,7 +221,6 @@ window.Quarto = {
       for (let i=0; i < toggles.length; i++) {
         const toggle = toggles[i];
         if (toggle) {
-          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
           if (alternate) {
             toggle.classList.add("alternate");
           } else {
@@ -256,19 +250,13 @@ window.Quarto = {
       manageTransitions('#quarto-margin-sidebar .nav-link', true);
       // Switch the toggles
       setColorSchemeToggle(alternate)
-    }
-    // Hack to workaround the fact that safari doesn't
-    // properly recolor the scrollbar when toggling (#1455).
-    // Not run on load: stylesheets are set before first paint there, and
-    // scrolling would undo the scroll to a URL fragment (#14973).
-    // The one pixel nudge keeps the reader where they were.
-    const refreshSafariScrollbar = () => {
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
       if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
         manageTransitions("body", false);
-        const scrollY = window.scrollY;
-        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        window.scrollTo(0, 1);
         setTimeout(() => {
-          window.scrollTo(0, scrollY);
+          window.scrollTo(0, 0);
           manageTransitions("body", true);
         }, 40);
       }
@@ -362,7 +350,6 @@ window.Quarto = {
       // Read the current dark / light value
       let toAlternate = !hasAlternateSentinel();
       toggleColorMode(toAlternate);
-      refreshSafariScrollbar();
       setStyleSentinel(toAlternate);
       toggleGiscusIfUsed(toAlternate, darkModeDefault);
       window.dispatchEvent(new Event('resize'));
@@ -377,13 +364,13 @@ window.Quarto = {
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-  <nav class="quarto-secondary-nav" aria-label="Barra de herramientas">
+  <nav class="quarto-secondary-nav">
     <div class="container-fluid d-flex">
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="Hilo de Ariadna"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">Parte 4. Analítica de clientes</a></li><li class="breadcrumb-item"><a href="../part4/sec4.2-clv-modeling.html"><span class="chapter-title">4.2 Modelado del valor del cliente a lo largo del tiempo</span></a></li></ol></nav>
-        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">Parte 4. Analítica de clientes</a></li><li class="breadcrumb-item"><a href="../part4/sec4.2-clv-modeling.html"><span class="chapter-title">4.2 Modelado del valor del cliente a lo largo del tiempo</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <!-- msbook-language-switch-mobile:start -->
 <details class="msbook-language-switch-mobile"><summary aria-label="Español, Cambiar de idioma" title="Cambiar de idioma"><i class="bi bi-globe2" aria-hidden="true"></i><span class="msbook-current-language">Español</span></summary><ul><li><a lang="en" hreflang="en" href="../../part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><a lang="ko" hreflang="ko" href="../../ko/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">한국어</a></li><li><span lang="es" aria-current="page">Español</span></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
@@ -397,7 +384,7 @@ window.Quarto = {
 <!-- content -->
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Sitio web">
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
     <div class="pt-lg-2 mt-2 text-left sidebar-header">
     <div class="sidebar-title mb-0 py-0">
       <a href="../">Marketing Science in Python</a> 
@@ -420,7 +407,7 @@ window.Quarto = {
           </li>
       </ul>
     </div>
-  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Alternar modo oscuro" aria-label="Alternar modo oscuro"><i class="bi"></i></button>
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Alternar modo oscuro"><i class="bi"></i></a>
 </div>
     </div>
       </div>
@@ -440,12 +427,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part1/_part1.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-1-label">Parte 1. Introducción</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true" aria-label="Alternar sección: Parte 1. Introducción">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">Parte 1. Introducción</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part1/sec1.1-what-is-marketing-science.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 ¿Qué es la ciencia del marketing?</span></a>
@@ -461,12 +448,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part2/_part2.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-2-label">Parte 2. Análisis para tomar mejores decisiones</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true" aria-label="Alternar sección: Parte 2. Análisis para tomar mejores decisiones">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">Parte 2. Análisis para tomar mejores decisiones</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part2/sec2.1-right-question.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 Formular la pregunta adecuada</span></a>
@@ -487,12 +474,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part3/_part3.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-3-label">Parte 3. Inferencia causal para marketing</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true" aria-label="Alternar sección: Parte 3. Inferencia causal para marketing">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">Parte 3. Inferencia causal para marketing</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part3/sec3.1-thinking-causally.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 Pensamiento causal</span></a>
@@ -528,12 +515,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part4/_part4.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-4-label">Parte 4. Analítica de clientes</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true" aria-label="Alternar sección: Parte 4. Analítica de clientes">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">Parte 4. Analítica de clientes</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part4/sec4.1-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 Segmentación de clientes</span></a>
@@ -549,12 +536,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part5/_part5.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-5-label">Parte 5. Analítica comercial</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true" aria-label="Alternar sección: Parte 5. Analítica comercial">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">Parte 5. Analítica comercial</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 Elasticidad precio</span></a>
@@ -575,12 +562,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part6/_part6.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-6-label">Parte 6. Inversión y optimización de medios</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true" aria-label="Alternar sección: Parte 6. Inversión y optimización de medios">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">Parte 6. Inversión y optimización de medios</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part6/sec6.1-media-measurement-problem.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 El problema de la medición de medios</span></a>
@@ -631,44 +618,35 @@ window.Quarto = {
 <details class="msbook-language-switch"><summary aria-label="Español, Cambiar de idioma" title="Cambiar de idioma"><i class="bi bi-globe2" aria-hidden="true"></i><span class="msbook-current-language">Español</span></summary><ul><li><a lang="en" hreflang="en" href="../../part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><a lang="ko" hreflang="ko" href="../../ko/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">한국어</a></li><li><span lang="es" aria-current="page">Español</span></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
 <!-- msbook-language-switch:end -->
 
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+        <nav id="TOC" role="doc-toc" class="toc-active">
     <h2 id="toc-title">Tabla de contenidos</h2>
    
   <ul>
   <li><a href="#what-is-clv" id="toc-what-is-clv" class="nav-link active" data-scroll-target="#what-is-clv">¿Qué es el CLV?</a></li>
   <li><a href="#business-context" id="toc-business-context" class="nav-link" data-scroll-target="#business-context">Contexto de negocio</a></li>
   <li><a href="#required-data" id="toc-required-data" class="nav-link" data-scroll-target="#required-data">Datos necesarios</a></li>
-  <li><a href="#sec-limitations" id="toc-sec-limitations" class="nav-link" data-scroll-target="#sec-limitations">Fórmula tradicional del CLV</a></li>
-  <li><a href="#sec-btyd" id="toc-sec-btyd" class="nav-link" data-scroll-target="#sec-btyd">BTYD: el marco BG/NBD + Gamma-Gamma</a>
+  <li><a href="#traditional-clv-formula" id="toc-traditional-clv-formula" class="nav-link" data-scroll-target="#traditional-clv-formula">Fórmula tradicional del CLV</a></li>
+  <li><a href="#btyd-the-bgnbd-gamma-gamma-framework" id="toc-btyd-the-bgnbd-gamma-gamma-framework" class="nav-link" data-scroll-target="#btyd-the-bgnbd-gamma-gamma-framework">BTYD: el marco BG/NBD + Gamma-Gamma</a>
   <ul class="collapse">
   <li><a href="#bgnbd-model" id="toc-bgnbd-model" class="nav-link" data-scroll-target="#bgnbd-model">Modelo BG/NBD</a></li>
   <li><a href="#gamma-gamma-model" id="toc-gamma-gamma-model" class="nav-link" data-scroll-target="#gamma-gamma-model">Modelo Gamma-Gamma</a></li>
   </ul></li>
-  <li><a href="#sec-clv-routing" id="toc-sec-clv-routing" class="nav-link" data-scroll-target="#sec-clv-routing">Cuándo conviene usar otro modelo en lugar de BTYD</a></li>
-  <li><a href="#sec-implementation" id="toc-sec-implementation" class="nav-link" data-scroll-target="#sec-implementation">Implementación con PyMC-Marketing</a>
+  <li><a href="#sample-code" id="toc-sample-code" class="nav-link" data-scroll-target="#sample-code">Código de ejemplo</a>
   <ul class="collapse">
   <li><a href="#data-and-rfm-t-summary" id="toc-data-and-rfm-t-summary" class="nav-link" data-scroll-target="#data-and-rfm-t-summary">Datos y resumen RFM-T</a></li>
-  <li><a href="#fitting-and-estimating-clv" id="toc-fitting-and-estimating-clv" class="nav-link" data-scroll-target="#fitting-and-estimating-clv">Ajuste y estimación del CLV</a></li>
-  <li><a href="#probability-alive-matrix" id="toc-probability-alive-matrix" class="nav-link" data-scroll-target="#probability-alive-matrix">Matriz de probabilidad de seguir activo</a></li>
-  <li><a href="#revenue-clv-profit-clv" id="toc-revenue-clv-profit-clv" class="nav-link" data-scroll-target="#revenue-clv-profit-clv">Del CLV de ingresos al CLV de beneficio</a></li>
-  <li><a href="#combining-segments-and-clv" id="toc-combining-segments-and-clv" class="nav-link" data-scroll-target="#combining-segments-and-clv">Combinación de segmentos y CLV</a></li>
+  <li><a href="#bgnbd-and-the-probability-alive-matrix" id="toc-bgnbd-and-the-probability-alive-matrix" class="nav-link" data-scroll-target="#bgnbd-and-the-probability-alive-matrix">BG/NBD y la matriz de probabilidad de seguir activo</a></li>
+  <li><a href="#gamma-gamma-and-estimating-clv" id="toc-gamma-gamma-and-estimating-clv" class="nav-link" data-scroll-target="#gamma-gamma-and-estimating-clv">Gamma-Gamma y estimación del CLV</a></li>
   </ul></li>
-  <li><a href="#sec-using-clv" id="toc-sec-using-clv" class="nav-link" data-scroll-target="#sec-using-clv">Uso del CLV en decisiones de marketing</a>
-  <ul class="collapse">
-  <li><a href="#cpa-ceilings-for-ad-bidding" id="toc-cpa-ceilings-for-ad-bidding" class="nav-link" data-scroll-target="#cpa-ceilings-for-ad-bidding">Límites de CPA para pujas publicitarias</a></li>
-  <li><a href="#churn-alerts-for-crm" id="toc-churn-alerts-for-crm" class="nav-link" data-scroll-target="#churn-alerts-for-crm">Alertas de abandono para el CRM</a></li>
-  <li><a href="#cohort-forecasts-for-finance" id="toc-cohort-forecasts-for-finance" class="nav-link" data-scroll-target="#cohort-forecasts-for-finance">Pronósticos por cohorte para finanzas</a></li>
-  <li><a href="#monitoring" id="toc-monitoring" class="nav-link" data-scroll-target="#monitoring">Seguimiento</a></li>
-  </ul></li>
+  <li><a href="#action-and-expected-impact" id="toc-action-and-expected-impact" class="nav-link" data-scroll-target="#action-and-expected-impact">Acción e impacto esperado</a></li>
   <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">Conclusiones clave</a></li>
   </ul>
 <div class="quarto-code-links"><h2>Enlaces de código</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.2_clv_pymc_marketing.ipynb"><i class="bi bi-github"></i>sec4.2_clv_pymc_marketing.ipynb</a></li></ul></div></nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content" tabindex="-1">
+<main class="content" id="quarto-document-content">
 
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Hilo de Ariadna"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">Parte 4. Analítica de clientes</a></li><li class="breadcrumb-item"><a href="../part4/sec4.2-clv-modeling.html"><span class="chapter-title">4.2 Modelado del valor del cliente a lo largo del tiempo</span></a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">Parte 4. Analítica de clientes</a></li><li class="breadcrumb-item"><a href="../part4/sec4.2-clv-modeling.html"><span class="chapter-title">4.2 Modelado del valor del cliente a lo largo del tiempo</span></a></li></ol></nav>
 <div class="quarto-title">
 <h1 class="title"><span id="sec-clv-modeling" class="quarto-section-identifier"><span class="chapter-title">4.2 Modelado del valor del cliente a lo largo del tiempo</span></span></h1>
 </div>
@@ -691,18 +669,16 @@ window.Quarto = {
 <p><strong>Acerca de la edición en español</strong><br>
 Esta página se ha traducido con IA. La edición en inglés es la versión de referencia.</p>
 </div>
-<p>Este capítulo muestra cómo predecir el valor del cliente a lo largo del tiempo (CLV) a nivel individual con modelos probabilísticos Buy-Till-You-Die (BTYD) (BG/NBD + Gamma-Gamma con PyMC-Marketing) y cómo convertir esas predicciones en decisiones de presupuesto.</p>
-<p><strong>Cuaderno complementario:</strong> <code>sec4.2_clv_pymc_marketing.ipynb</code> ajusta los modelos BG/NBD y Gamma-Gamma, estima el CLV y analiza segmentos demográficos en el conjunto de datos de Dunnhumby.<br>
-<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.2_clv_pymc_marketing.ipynb">Ver en GitHub</a></p>
+<p>Este capítulo muestra cómo predecir el valor del cliente a lo largo del tiempo (CLV) de cada cliente a partir del historial de compras y cómo usar esas predicciones en decisiones de presupuesto.</p>
 <section id="what-is-clv" class="level2">
 <h2 class="anchored" data-anchor-id="what-is-clv">¿Qué es el CLV?</h2>
-<p>El valor del cliente a lo largo del tiempo (CLV, por las siglas en inglés de Customer Lifetime Value) estima cuánto vale un cliente para el negocio durante toda la relación. En analítica y SaaS suele llamarse LTV (Lifetime Value). CLV y LTV se usan de forma indistinta.</p>
+<p>El valor del cliente a lo largo del tiempo (CLV, por las siglas en inglés de Customer Lifetime Value) es una estimación de cuánto vale un cliente para el negocio durante toda la relación. En analítica y SaaS suele llamarse LTV (Lifetime Value). CLV y LTV se usan de forma indistinta.</p>
 <p>Un modelo de CLV tiene tres objetivos: (1) predecir el valor futuro a nivel individual, (2) identificar qué distingue a los clientes con CLV alto y (3) usar ambas cosas en las decisiones sobre el presupuesto de marketing.</p>
 </section>
 <section id="business-context" class="level2">
 <h2 class="anchored" data-anchor-id="business-context">Contexto de negocio</h2>
-<p><span id="why-clv-changes-the-decision"></span>La mayoría de los equipos de marketing se centran en el costo por adquisición (CPA), que a menudo se usa como sinónimo de CAC (costo de adquisición de clientes). Cuanto menor es el CPA, mejor es la campaña. El CLV plantea otra pregunta: ¿cuánto vale cada cliente a lo largo del tiempo? La respuesta fija el límite del CPA, el máximo que el negocio debería pagar para captar a ese cliente.</p>
-<p>Piensa en una marca de moda que vende por internet y capta clientes mediante anuncios y cupones. Supón que dos segmentos dominan el embudo: estudiantes universitarios y profesionales en activo. La primera compra se ve así:</p>
+<p><span id="why-clv-changes-the-decision"></span>La mayoría de los equipos de marketing se centran en el costo por adquisición (CPA), que a menudo se usa como sinónimo de CAC (costo de adquisición de clientes): cuanto menor es el CPA, mejor es la campaña. El CLV plantea otra pregunta: ¿cuánto vale cada cliente a lo largo del tiempo? La respuesta fija el límite del CPA, el máximo que el negocio debería pagar para captar a ese cliente.</p>
+<p>Piensa en una marca de moda de comercio electrónico que capta clientes mediante anuncios y cupones. Supón que dos segmentos dominan el embudo: estudiantes universitarios y profesionales en activo. La primera compra se ve así:</p>
 <ul>
 <li>Estudiante universitario: $10 de costo de adquisición, $100 de compra → ROAS de 10×.</li>
 <li>Profesional en activo: $20 de costo de adquisición, $100 de compra → ROAS de 5×.</li>
@@ -713,7 +689,7 @@ Esta página se ha traducido con IA. La edición en inglés es la versión de re
 <img src="../images/part4/sec4.2/first_purchase.png" class="fig-sm img-fluid figure-img" alt="Captar al estudiante cuesta menos que captar al profesional y ambos generan el mismo valor en la primera compra, por lo que el ROAS del primer pedido favorece al estudiante.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-first-purchase-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figura&nbsp;1: Comparación de la primera compra entre estudiantes y profesionales.
+Figura&nbsp;1: Comparación de la primera compra: estudiantes frente a profesionales.
 </figcaption>
 </figure>
 </div>
@@ -728,56 +704,56 @@ Figura&nbsp;2: Rentabilidad al incluir las compras repetidas.
 </figcaption>
 </figure>
 </div>
-<p>Este es el problema que resuelve el modelado del CLV. Sin CLV, todos los clientes tienen el mismo límite de CPA. El negocio paga entonces demasiado por clientes de bajo valor y demasiado poco por clientes de alto valor. Con el CLV, el límite sigue el valor predicho de cada cliente y el mismo presupuesto permite captar a más clientes de alto valor.</p>
-<p><a href="#fig-cpa-adjustment" class="quarto-xref">Figura&nbsp;<span>3</span></a> muestra la diferencia. Cada barra gris es el CLV esperado de un cliente, y la línea roja es el límite del CPA. A la izquierda, el límite es el mismo para todos. A la derecha, el límite es más alto para el cliente de alto valor y más bajo para el de bajo valor.</p>
-<div id="fig-cpa-adjustment" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="Sin CLV, un CPA fijo destina demasiado a los clientes de bajo valor, mientras que con CLV el CPA se ajusta al valor de cada cliente a lo largo de la relación.">
+<p>Este es el problema que resuelve el modelado del CLV. Sin CLV, todos los clientes tienen el mismo límite de CPA. El negocio paga entonces demasiado por clientes de bajo valor y demasiado poco por clientes de alto valor. Con el CLV, el límite sigue el valor predicho de cada cliente, de modo que el mismo presupuesto permite captar a más clientes de alto valor.</p>
+<p><a href="#fig-cpa-adjustment" class="quarto-xref">Figura&nbsp;<span>3</span></a> muestra la diferencia. Cada barra gris es el CLV esperado de un cliente, y la línea roja es el límite del CPA. A la izquierda, el límite es el mismo para todos los clientes. A la derecha, el límite es más alto para el cliente de alto valor y más bajo para el de bajo valor.</p>
+<div id="fig-cpa-adjustment" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="Sin CLV, un CPA fijo invierte en exceso en clientes de bajo valor; con CLV, el CPA se ajusta al valor de cada cliente a lo largo de la relación.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cpa-adjustment-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/cpa_adjustment.png" class="fig-md img-fluid figure-img" alt="Sin CLV, un CPA fijo destina demasiado a los clientes de bajo valor, mientras que con CLV el CPA se ajusta al valor de cada cliente a lo largo de la relación.">
+<img src="../images/part4/sec4.2/cpa_adjustment.png" class="fig-md img-fluid figure-img" alt="Sin CLV, un CPA fijo invierte en exceso en clientes de bajo valor; con CLV, el CPA se ajusta al valor de cada cliente a lo largo de la relación.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cpa-adjustment-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figura&nbsp;3: CPA fijo (izquierda) y CPA ajustado al CLV (derecha).
+Figura&nbsp;3: CPA fijo (izquierda) frente a CPA ajustado al CLV (derecha).
 </figcaption>
 </figure>
 </div>
-<p>El CLV es útil en todas las etapas de la relación con el cliente. En la adquisición, gastas más en los segmentos de alto valor. En la fase de crecimiento, das prioridad al servicio y a las ofertas exclusivas para los clientes de alto valor. En la retención, centras tus campañas en los clientes cuyo valor predicho justifica el costo.</p>
+<p>El CLV es útil en todas las etapas de la relación con el cliente. En la adquisición de clientes (captar clientes nuevos), gastas más en los segmentos de alto valor. En el crecimiento, das prioridad al servicio y a las ofertas exclusivas para los clientes de alto valor. En la retención de clientes (conservar a los clientes actuales), centras tus campañas en los clientes cuyo valor predicho justifica el costo.</p>
 </section>
 <section id="required-data" class="level2">
 <h2 class="anchored" data-anchor-id="required-data">Datos necesarios</h2>
-<p>El modelo de CLV de este capítulo solo necesita datos de transacciones de venta. Usa tres columnas: identificador de cliente, fecha y valor de la transacción. Dos o tres años de historial suelen bastar.</p>
+<p>El modelo de CLV de este capítulo solo necesita datos de transacciones de venta. Usa tres columnas: identificador de cliente, fecha de la transacción y valor de la transacción. Dos o tres años de historial suelen bastar.</p>
 <div id="fig-required-data" class="fig-sm quarto-float quarto-figure quarto-figure-center anchored" alt="El modelado del CLV empieza con registros a nivel de transacción que contienen un identificador de cliente, la fecha de la transacción y su valor.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-required-data-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="../images/part4/sec4.2/required_data.png" class="fig-sm img-fluid figure-img" alt="El modelado del CLV empieza con registros a nivel de transacción que contienen un identificador de cliente, la fecha de la transacción y su valor.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-required-data-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figura&nbsp;4: Datos necesarios para modelar el CLV.
+Figura&nbsp;4: Datos de entrada necesarios para modelar el CLV.
 </figcaption>
 </figure>
 </div>
 </section>
-<section id="sec-limitations" class="level2">
-<h2 class="anchored" data-anchor-id="sec-limitations">Fórmula tradicional del CLV</h2>
-<p>La fórmula tradicional del CLV tiene tres componentes:</p>
+<section id="traditional-clv-formula" class="level2">
+<h2 class="anchored" data-anchor-id="traditional-clv-formula">Fórmula tradicional del CLV</h2>
+<p><span id="sec-limitations"></span>La fórmula tradicional del CLV tiene tres componentes:</p>
 <p><span class="math display">\[
 \text{CLV} = \text{Average Order Value} \times \text{Purchase Frequency} \times \text{Customer Lifespan}
 \]</span></p>
-<p>Para una marca de moda cuyos clientes gastan $100 por pedido, compran 4 veces al año y mantienen la relación durante 3 años: <span class="math inline">\(\text{CLV} = 100 \times 4 \times 3 = \$1{,}200\)</span>. Esto sirve para estimar a grandes rasgos el tamaño del negocio, pero resulta demasiado general para tomar decisiones a nivel de cliente, por tres razones.</p>
-<div id="fig-limitations" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="Las tres limitaciones de la fórmula tradicional del CLV: heterogeneidad de los clientes, distintas fechas de primera compra y la ambigüedad de si el cliente sigue activo.">
+<p>Para una marca de moda cuyos clientes gastan $100 por pedido, compran 4 veces al año y mantienen su fidelidad durante 3 años: <span class="math inline">\(\text{CLV} = 100 \times 4 \times 3 = \$1{,}200\)</span>. Esto sirve para estimar a grandes rasgos el tamaño del negocio, pero resulta demasiado general para tomar decisiones a nivel de cliente, por tres razones.</p>
+<div id="fig-limitations" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="Las tres limitaciones de la fórmula tradicional del CLV: heterogeneidad de los clientes, distintas fechas de primera compra y la ambigüedad sobre si el cliente sigue activo o inactivo.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-limitations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/limitations.png" class="fig-md img-fluid figure-img" alt="Las tres limitaciones de la fórmula tradicional del CLV: heterogeneidad de los clientes, distintas fechas de primera compra y la ambigüedad de si el cliente sigue activo.">
+<img src="../images/part4/sec4.2/limitations.png" class="fig-md img-fluid figure-img" alt="Las tres limitaciones de la fórmula tradicional del CLV: heterogeneidad de los clientes, distintas fechas de primera compra y la ambigüedad sobre si el cliente sigue activo o inactivo.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-limitations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figura&nbsp;5: Tres limitaciones de la fórmula tradicional del CLV.
 </figcaption>
 </figure>
 </div>
-<p>Limitación 1: los clientes son diferentes. Promediar toda la base distorsiona ambos extremos de la distribución:</p>
+<p>Limitación 1: no todos los clientes son iguales. Promediar toda la base oculta la diferencia entre los compradores pequeños y los grandes:</p>
 <div id="tbl-heterogeneity" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-heterogeneity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabla&nbsp;1: El CLV promedio de $1,090 distorsiona el valor de ambos grupos.
+Tabla&nbsp;1: El CLV promedio de $1,090 representa mal a ambos grupos.
 </figcaption>
 <div aria-describedby="tbl-heterogeneity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -797,7 +773,7 @@ Tabla&nbsp;1: El CLV promedio de $1,090 distorsiona el valor de ambos grupos.
 <td style="text-align: center;">$9,000</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Clientes de alto gasto</td>
+<td style="text-align: left;">Grandes compradores</td>
 <td style="text-align: center;">10</td>
 <td style="text-align: center;">$10,000</td>
 <td style="text-align: center;">$100,000</td>
@@ -813,56 +789,52 @@ Tabla&nbsp;1: El CLV promedio de $1,090 distorsiona el valor de ambos grupos.
 </div>
 </figure>
 </div>
-<p>El promedio general de $1,090 oculta la diferencia entre los dos grupos. Necesitas el CLV individual.</p>
-<p>Limitación 2: las primeras compras ocurren en distintos momentos. Para un cliente que empezó hace un año tienes un año entero de datos observables. Para uno que empezó hace tres meses tienes mucho menos. Si solo cuentas compras, un cliente nuevo se parece a uno poco activo. Por eso el modelo tiene que ajustar por antigüedad, es decir, por el tiempo que pasó desde la primera compra de cada cliente.</p>
-<div id="fig-tenure" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="Los clientes que empiezan a comprar en momentos distintos tienen períodos observables de distinta duración, por lo que los recuentos brutos de frecuencia pueden inducir a error.">
+<p>Necesitas el CLV a nivel individual.</p>
+<p>Limitación 2: distinto momento de la primera compra. Un cliente que empezó hace un año tiene un año completo de datos observables. Uno que empezó hace tres meses tiene mucho menos. Si solo cuentas las compras, un cliente nuevo se parece a uno con poca actividad. Por eso el modelo tiene que ajustar por antigüedad, el tiempo transcurrido desde la primera compra de cada cliente.</p>
+<div id="fig-tenure" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="Los clientes que empiezan a comprar en momentos distintos tienen períodos observables diferentes, por lo que los recuentos brutos de frecuencia resultan engañosos.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-tenure-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/tenure.png" class="fig-md img-fluid figure-img" alt="Los clientes que empiezan a comprar en momentos distintos tienen períodos observables de distinta duración, por lo que los recuentos brutos de frecuencia pueden inducir a error.">
+<img src="../images/part4/sec4.2/tenure.png" class="fig-md img-fluid figure-img" alt="Los clientes que empiezan a comprar en momentos distintos tienen períodos observables diferentes, por lo que los recuentos brutos de frecuencia resultan engañosos.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-tenure-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figura&nbsp;6: Sesgo de antigüedad en los períodos observables para cada cliente.
+Figura&nbsp;6: Sesgo de antigüedad en los períodos observables de los clientes.
 </figcaption>
 </figure>
 </div>
-<p>Limitación 3: el abandono no se observa. En las suscripciones sí es observable: el cliente cancela. En el comercio minorista y en el comercio electrónico, no. Que un cliente siga «activo» depende de su propio patrón. Por ejemplo, si alguien que normalmente compra cada mes pasa tres meses sin comprar, eso es una señal de alerta. Si alguien compra cada seis meses, pasar tres meses sin comprar es normal.</p>
-<div id="fig-dead-or-alive" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="El mismo tiempo desde la última compra puede indicar una inactividad temporal o un abandono definitivo que no se observa directamente.">
+<p>Limitación 3: el abandono no se observa. En las suscripciones, el abandono es observable: el cliente cancela. En el comercio minorista y electrónico, no lo es. Que un cliente cuente como «activo» depende de su propio patrón. Por ejemplo, si alguien que normalmente compra cada mes pasa tres meses sin comprar, es una señal de alerta. Si alguien que compra cada seis meses pasa tres meses sin comprar, es normal.</p>
+<div id="fig-dead-or-alive" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="El mismo intervalo desde la última compra de un cliente puede indicar una inactividad temporal o un abandono definitivo, algo que no se observa directamente.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-dead-or-alive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/dead_or_alive.png" class="fig-md img-fluid figure-img" alt="El mismo tiempo desde la última compra puede indicar una inactividad temporal o un abandono definitivo que no se observa directamente.">
+<img src="../images/part4/sec4.2/dead_or_alive.png" class="fig-md img-fluid figure-img" alt="El mismo intervalo desde la última compra de un cliente puede indicar una inactividad temporal o un abandono definitivo, algo que no se observa directamente.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dead-or-alive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figura&nbsp;7: Abandono no observado en los patrones de compra.
 </figcaption>
 </figure>
 </div>
-<p>El modelo tiene que considerar las diferencias de comportamiento de compra entre clientes, el tiempo desde la primera compra de cada uno y la posibilidad de que el cliente haya dejado de comprar. El modelo Buy-Till-You-Die (BTYD) de la siguiente sección reúne los tres elementos en un solo modelo a nivel individual.</p>
+<p>El modelo tiene que tener en cuenta las diferencias en el comportamiento de compra entre clientes, el tiempo transcurrido desde la primera compra de cada uno y la posibilidad de que un cliente haya dejado de comprar. El modelo Buy-Till-You-Die (BTYD) de la siguiente sección incorpora los tres elementos en un único modelo a nivel individual.</p>
 </section>
-<section id="sec-btyd" class="level2">
-<h2 class="anchored" data-anchor-id="sec-btyd">BTYD: el marco BG/NBD + Gamma-Gamma</h2>
-<p>El modelado Buy-Till-You-Die (BTYD) combina dos modelos probabilísticos:</p>
+<section id="btyd-the-bgnbd-gamma-gamma-framework" class="level2">
+<h2 class="anchored" data-anchor-id="btyd-the-bgnbd-gamma-gamma-framework">BTYD: el marco BG/NBD + Gamma-Gamma</h2>
+<p><span id="sec-btyd"></span>El modelado Buy-Till-You-Die (BTYD) combina dos modelos probabilísticos:</p>
 <ol type="1">
-<li>BG/NBD predice la probabilidad de que un cliente siga activo y su número de transacciones futuras.</li>
+<li>BG/NBD predice la probabilidad de que un cliente siga activo y cuántas compras hará.</li>
 <li>Gamma-Gamma estima el valor promedio de sus pedidos.</li>
 </ol>
-<p>Multiplicamos el número esperado de transacciones por el valor esperado por pedido y descontamos los importes futuros. El resultado es un CLV individual con un intervalo de credibilidad para cada estimación.</p>
-<div id="fig-btyd-overview" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="En BTYD, BG/NBD predice la probabilidad de seguir activo y las transacciones futuras, y Gamma-Gamma predice el valor por pedido. Juntos dan el CLV.">
+<p>Multiplicamos el número esperado de compras por el valor esperado del pedido y descontamos los importes futuros. El resultado es un CLV para cada cliente, con un intervalo de credibilidad en torno a cada estimación.</p>
+<div id="fig-btyd-overview" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="Marco BTYD: BG/NBD predice P(alive) y las transacciones futuras, Gamma-Gamma predice el valor del pedido; juntos dan el CLV.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-btyd-overview-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/btyd_overview.png" class="fig-md img-fluid figure-img" alt="En BTYD, BG/NBD predice la probabilidad de seguir activo y las transacciones futuras, y Gamma-Gamma predice el valor por pedido. Juntos dan el CLV.">
+<img src="../images/part4/sec4.2/btyd_overview.png" class="fig-md img-fluid figure-img" alt="Marco BTYD: BG/NBD predice P(alive) y las transacciones futuras, Gamma-Gamma predice el valor del pedido; juntos dan el CLV.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-btyd-overview-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figura&nbsp;8: El marco BTYD: BG/NBD y Gamma-Gamma.
+Figura&nbsp;8: El marco BTYD: BG/NBD más Gamma-Gamma.
 </figcaption>
 </figure>
 </div>
 <section id="bgnbd-model" class="level3">
 <h3 class="anchored" data-anchor-id="bgnbd-model">Modelo BG/NBD</h3>
-<p>El modelo BG/NBD <span class="citation" data-cites="fader2005counting">(<a href="../appendix/further-reading.html#ref-fader2005counting" role="doc-biblioref">Fader et&nbsp;al. 2005</a>)</span> supone dos procesos latentes en el ciclo de vida del cliente:</p>
-<ul>
-<li>Proceso de compra. Mientras el cliente está activo, las compras siguen un proceso de Poisson con tasa <span class="math inline">\(\lambda\)</span>.</li>
-<li>Proceso de abandono. Después de cada compra hay una probabilidad <span class="math inline">\(p\)</span> de que el cliente pase a estar inactivo de forma permanente.</li>
-</ul>
+<p>El modelo BG/NBD <span class="citation" data-cites="fader2005counting">(<a href="../appendix/further-reading.html#ref-fader2005counting" role="doc-biblioref">Fader, Hardie, y Lee 2005</a>)</span> describe a cada cliente mediante dos procesos que no podemos observar directamente. El primero es el proceso de compra: mientras el cliente sigue activo, compra a su propio ritmo <span class="math inline">\(\lambda\)</span>, y sus compras siguen un proceso de Poisson. El segundo es el proceso de abandono: después de cada compra, existe una probabilidad <span class="math inline">\(p\)</span> de que el cliente pase a estar inactivo de forma permanente.</p>
 <div id="fig-bgnbd-assumptions" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="BG/NBD modela las compras observadas como un proceso de transacciones que continúa hasta que un proceso de abandono no observado vuelve inactivo al cliente.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-bgnbd-assumptions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -873,79 +845,36 @@ Figura&nbsp;9: BG/NBD: un proceso de compra con abandono.
 </figcaption>
 </figure>
 </div>
-<p>Tanto <span class="math inline">\(\lambda\)</span> como <span class="math inline">\(p\)</span> varían entre clientes. Una estructura jerárquica bayesiana se ocupa de esto. Los valores de <span class="math inline">\(\lambda\)</span> siguen una distribución Gamma en toda la base y los de <span class="math inline">\(p\)</span> siguen una distribución Beta. El modelo aprende patrones a nivel de población y, a la vez, produce estimaciones individuales.</p>
-<p>Una consecuencia útil es que la probabilidad de que un cliente siga activo cambia con el tiempo. Baja a medida que pasa más tiempo desde la última compra y vuelve a subir de golpe en cuanto llega una compra nueva.</p>
-<div id="fig-prob-alive-time" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="La probabilidad de que un cliente esté activo cae a medida que pasa el tiempo sin compras y luego sube bruscamente cuando hace otra compra.">
+<p>Tanto <span class="math inline">\(\lambda\)</span> como <span class="math inline">\(p\)</span> cambian de un cliente a otro. El modelo trata esto mediante una jerarquía bayesiana: en toda la base de clientes, <span class="math inline">\(\lambda\)</span> sigue una distribución Gamma y <span class="math inline">\(p\)</span> sigue una distribución Beta. De este modo, el modelo aprende el patrón de toda la base y, aun así, ofrece una estimación razonable para cada cliente, incluso cuando un cliente ha hecho solo unas pocas compras.</p>
+<p>A partir de estos dos procesos, el modelo calcula la probabilidad de que un cliente siga activo, escrita P(alive). Esta probabilidad cambia con el tiempo (<a href="#fig-prob-alive-time" class="quarto-xref">Figura&nbsp;<span>10</span></a>). Baja a medida que crece el intervalo desde la última compra y vuelve a subir de golpe cuando llega una nueva compra.</p>
+<div id="fig-prob-alive-time" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="La probabilidad de que un cliente esté activo cae a medida que pasa el tiempo sin una compra y luego sube bruscamente cuando ocurre otra compra.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-prob-alive-time-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/prob_alive_time.png" class="fig-md img-fluid figure-img" alt="La probabilidad de que un cliente esté activo cae a medida que pasa el tiempo sin compras y luego sube bruscamente cuando hace otra compra.">
+<img src="../images/part4/sec4.2/prob_alive_time.png" class="fig-md img-fluid figure-img" alt="La probabilidad de que un cliente esté activo cae a medida que pasa el tiempo sin una compra y luego sube bruscamente cuando ocurre otra compra.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prob-alive-time-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figura&nbsp;10: La probabilidad de seguir activo cae entre compras y se restablece con una compra.
+Figura&nbsp;10: P(alive) cae entre compras y se restablece.
 </figcaption>
 </figure>
 </div>
 </section>
 <section id="gamma-gamma-model" class="level3">
 <h3 class="anchored" data-anchor-id="gamma-gamma-model">Modelo Gamma-Gamma</h3>
-<p>El modelo Gamma-Gamma <span class="citation" data-cites="fader2013gammagamma">(<a href="../appendix/further-reading.html#ref-fader2013gammagamma" role="doc-biblioref">Fader y Hardie 2013</a>)</span> estima el valor promedio por pedido. Usa una jerarquía bayesiana de dos niveles: una distribución Gamma por cliente, que capta su propio patrón de gasto, y otra Gamma sobre la base de clientes, que capta la variación entre ellos.</p>
+<p>El modelo Gamma-Gamma <span class="citation" data-cites="fader2013gammagamma">(<a href="../appendix/further-reading.html#ref-fader2013gammagamma" role="doc-biblioref">Fader y Hardie 2013</a>)</span> estima el valor promedio de los pedidos de cada cliente. También tiene dos niveles. Una distribución Gamma describe cómo varían los valores de los pedidos de un cliente en torno a su propio promedio, y una segunda distribución Gamma describe cómo cambia ese promedio en toda la base de clientes.</p>
+<p><span id="sec-clv-routing"></span>Ambos modelos solo necesitan el registro de transacciones y son adecuados para el comercio minorista y electrónico, donde el abandono no se observa. Si también quieres incluir variables como la actividad en el sitio web o las características demográficas de los clientes, una alternativa es usar un modelo de regresión de aprendizaje automático, como LightGBM, para predecir el gasto en un horizonte fijo. En un negocio de suscripción, donde las cancelaciones se observan directamente, usa un modelo contractual.</p>
 </section>
 </section>
-<section id="sec-clv-routing" class="level2">
-<h2 class="anchored" data-anchor-id="sec-clv-routing">Cuándo conviene usar otro modelo en lugar de BTYD</h2>
-<p>BTYD supone un contexto sin contrato. El abandono nunca se observa, por lo que el modelo lo infiere de las pausas entre compras. <a href="#tbl-clv-routing" class="quarto-xref">Tabla&nbsp;<span>2</span></a> enumera los contextos en que encajan mejor otros modelos.</p>
-<div id="tbl-clv-routing" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-clv-routing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabla&nbsp;2: Modelos de valor del cliente según el contexto.
-</figcaption>
-<div aria-describedby="tbl-clv-routing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th style="text-align: left;">Contexto</th>
-<th style="text-align: left;">Abandono</th>
-<th style="text-align: left;">Modelo</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">Comercio minorista y electrónico (sin contrato)</td>
-<td style="text-align: left;">Inferido de las pausas entre compras</td>
-<td style="text-align: left;">BG/NBD + Gamma-Gamma</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">SaaS y suscripciones (con contrato)</td>
-<td style="text-align: left;">Evento de cancelación explícito</td>
-<td style="text-align: left;">Beta-geométrico desplazado (sBG)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Explicación de factores de abandono con covariables que cambian en el tiempo</td>
-<td style="text-align: left;">Observado o definido por una regla</td>
-<td style="text-align: left;">Análisis de supervivencia (riesgos proporcionales de Cox)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Variables de comportamiento detalladas y flujo de ML en producción</td>
-<td style="text-align: left;">Cualquiera de los dos</td>
-<td style="text-align: left;">Regresión con ML (p.&nbsp;ej., LightGBM) con variable objetivo de horizonte fijo</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
-</section>
-<section id="sec-implementation" class="level2">
-<h2 class="anchored" data-anchor-id="sec-implementation">Implementación con PyMC-Marketing</h2>
-<p><a href="https://github.com/pymc-labs/pymc-marketing">PyMC-Marketing</a> está construido sobre <a href="https://www.pymc.io/">PyMC</a> y sustituye a la biblioteca <code>lifetimes</code> (ahora en modo de mantenimiento). Puedes resumir las muestras de la distribución posterior del modelo con un intervalo de máxima densidad (HDI) para ver cuánta incertidumbre tiene la estimación de cada cliente.</p>
+<section id="sample-code" class="level2">
+<h2 class="anchored" data-anchor-id="sample-code">Código de ejemplo</h2>
+<p><span id="sec-implementation"></span><a href="https://github.com/pymc-labs/pymc-marketing">PyMC-Marketing</a> está construido sobre <a href="https://www.pymc.io/">PyMC</a> y permite el modelado bayesiano del CLV. Usamos sus modelos BG/NBD y Gamma-Gamma.</p>
 <section id="data-and-rfm-t-summary" class="level3">
 <h3 class="anchored" data-anchor-id="data-and-rfm-t-summary">Datos y resumen RFM-T</h3>
-<p>Usamos el conjunto de datos de supermercado <a href="https://www.kaggle.com/datasets/frtgnn/dunnhumby-the-complete-journey">Dunnhumby «The Complete Journey»</a>, el mismo que usa el cuaderno de segmentación tradicional (<code>sec4.1_traditional_segmentation.ipynb</code>). Eso permite llevar al CLV los mismos 2500 hogares aproximadamente del flujo de segmentación tradicional. Tras una limpieza habitual (eliminar transacciones de valor negativo y filas con cantidad cero), el cuaderno complementario ajusta BG/NBD en los 2500 hogares. El modelo Gamma-Gamma de gasto usa los 2497 hogares que hicieron al menos una compra repetida.</p>
-<p>Los modelos usan un resumen del registro de transacciones, con cuatro métricas por cliente. El resumen se llama RFM-T: recencia, frecuencia, valor monetario y antigüedad (<a href="#tbl-rfmt" class="quarto-xref">Tabla&nbsp;<span>3</span></a>).</p>
+<p>Los datos corresponden al conjunto <a href="https://www.kaggle.com/datasets/frtgnn/dunnhumby-the-complete-journey">Dunnhumby «The Complete Journey»</a>. Registra unos dos años de compras de supermercado de 2500 hogares.</p>
+<p>Los modelos no leen el registro de transacciones directamente. Usan una tabla resumen con cuatro métricas por cliente, llamada RFM-T: recencia, frecuencia, valor monetario y antigüedad (<a href="#tbl-rfmt" class="quarto-xref">Tabla&nbsp;<span>2</span></a>).</p>
 <div id="tbl-rfmt" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-rfmt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabla&nbsp;3: Métricas RFM-T que usa el modelo BTYD.
+Tabla&nbsp;2: Métricas RFM-T utilizadas en el modelo BTYD.
 </figcaption>
 <div aria-describedby="tbl-rfmt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -958,7 +887,7 @@ Tabla&nbsp;3: Métricas RFM-T que usa el modelo BTYD.
 <tbody>
 <tr class="odd">
 <td style="text-align: center;">Recencia</td>
-<td style="text-align: left;">Tiempo entre la primera y la más reciente compra del cliente</td>
+<td style="text-align: left;">Tiempo entre la primera compra del cliente y la más reciente</td>
 </tr>
 <tr class="even">
 <td style="text-align: center;">Frecuencia</td>
@@ -966,7 +895,7 @@ Tabla&nbsp;3: Métricas RFM-T que usa el modelo BTYD.
 </tr>
 <tr class="odd">
 <td style="text-align: center;">Valor monetario</td>
-<td style="text-align: left;">Valor promedio de las compras repetidas del cliente (se excluye la primera)</td>
+<td style="text-align: left;">Valor promedio de las compras repetidas del cliente (se excluye la primera compra)</td>
 </tr>
 <tr class="even">
 <td style="text-align: center;">Antigüedad</td>
@@ -983,11 +912,11 @@ Tabla&nbsp;3: Métricas RFM-T que usa el modelo BTYD.
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Nota</span>La recencia aquí difiere de la recencia de RFM
+<span class="screen-reader-only">Nota</span>La recencia aquí no es la recencia de RFM
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>En la <a href="sec4.1-segmentation.html">sección 4.1</a>, recencia era el número de días desde la última compra. En la convención de BTYD, que sigue <code>rfm_summary</code> de PyMC-Marketing, es el intervalo entre la primera compra del cliente y la más reciente. Para clientes con la misma antigüedad, una recencia BTYD mayor significa que la última compra fue más reciente.</p>
+<p>En la <a href="sec4.1-segmentation.html">sección 4.1</a>, recencia significaba los días transcurridos desde la última compra. En la convención de BTYD, que sigue <code>rfm_summary</code> de PyMC-Marketing, es el intervalo desde la primera compra del cliente hasta la más reciente. Para clientes con la misma antigüedad, una mayor recencia BTYD significa que la última compra fue más reciente.</p>
 </div>
 </div>
 <p>La función <code>rfm_summary</code> construye esta tabla a partir del registro de transacciones:</p>
@@ -1001,147 +930,243 @@ Tabla&nbsp;3: Métricas RFM-T que usa el modelo BTYD.
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    time_unit<span class="op">=</span><span class="st">"D"</span>,</span>
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="fitting-and-estimating-clv" class="level3">
-<h3 class="anchored" data-anchor-id="fitting-and-estimating-clv">Ajuste y estimación del CLV</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># BG/NBD: purchase frequency and P(alive)</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>bgm <span class="op">=</span> clv.BetaGeoModel()</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>bgm.fit(data<span class="op">=</span>data_summary)</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Gamma-Gamma: average order value, fit on repeat customers only</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>repeat <span class="op">=</span> data_summary.query(<span class="st">"frequency &gt; 0 and monetary_value &gt; 0"</span>)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>gg <span class="op">=</span> clv.GammaGammaModel()</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>gg.fit(data<span class="op">=</span>repeat)</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co"># CLV: expected purchases times expected spend, discounted at 1% a month</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>clv_estimate <span class="op">=</span> gg.expected_customer_lifetime_value(</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    transaction_model<span class="op">=</span>bgm,</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    data<span class="op">=</span>data_summary,</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    future_t<span class="op">=</span><span class="dv">120</span>,       <span class="co"># 120 months = 10 years</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    discount_rate<span class="op">=</span><span class="fl">0.01</span>,</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    time_unit<span class="op">=</span><span class="st">"D"</span>,</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
-<p>La llamada devuelve muestras de la distribución posterior del CLV esperado de cada cliente. El cuaderno complementario toma la media y el HDI de esas muestras. En esta API, <code>future_t</code> se mide en meses, mientras que <code>time_unit="D"</code> indica al modelo que las entradas RFM-T se miden en días. Los límites cuantifican solamente la incertidumbre en el momento de las compras. La distribución posterior del gasto se resume en su media antes de aplicar el descuento. Esto deja la incertidumbre del gasto fuera del intervalo.</p>
-<p>Elige el horizonte de forma explícita, en lugar de reutilizar <code>future_t=120</code> por defecto. Este conjunto de datos cubre unos 23 meses, así que una proyección de 120 meses es unas cinco veces más larga que el período observado. La estimación se mantiene acotada porque BG/NBD incorpora el abandono del cliente a la proyección. Sin embargo, la propia tasa de abandono se estima con esos 23 meses.</p>
-<p>El cuaderno complementario aplica el descuento a la misma distribución posterior para horizontes de 3, 5 y 10 años. Dos resultados importan con estos datos. Primero, el orden de los clientes apenas cambia entre los tres horizontes, por lo que la selección de destinatarios por posición en la lista es poco sensible a los horizontes probados. Segundo, el importe en dólares cambia mucho. La mediana de las estimaciones a 10 años es unas 2,23 veces la de las estimaciones a 3 años. Así que cualquier uso del CLV para fijar un límite en dólares tiene que indicar el horizonte utilizado.</p>
-</section>
-<section id="probability-alive-matrix" class="level3">
-<h3 class="anchored" data-anchor-id="probability-alive-matrix">Matriz de probabilidad de seguir activo</h3>
-<p>Una forma rápida de ver qué aprendió BG/NBD es la matriz de probabilidad de seguir activo (<a href="#fig-prob-alive-matrix" class="quarto-xref">Figura&nbsp;<span>11</span></a>). El eje x es la frecuencia, el eje y es la recencia y el color muestra P(alive). Recuerda que aquí la recencia sigue la definición BTYD de la tabla de arriba: el intervalo entre la primera y la última compra. Para dos clientes con la misma antigüedad, una recencia BTYD mayor significa que la última compra fue más reciente. Resta la recencia BTYD de la antigüedad para obtener los días desde la última compra.</p>
-<p>Lee las cuatro esquinas por separado. Los fieles recurrentes (frecuencia alta y recencia alta) compran a menudo y siguen activos. Los fieles en riesgo (frecuencia alta y recencia baja) solían comprar mucho y no compraron recientemente. Los compradores de paso (frecuencia baja y recencia baja) hicieron una o dos compras nada más ser captados y luego dejaron de comprar. Los clientes con poco historial (frecuencia baja y recencia alta) han comprado demasiado pocas veces para tener certeza, pero su compra más reciente fue hace poco, así que P(alive) sale alta. La figura llama «clientes nuevos» a esta esquina.</p>
-<div id="fig-prob-alive-matrix" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Matriz de probabilidad de seguir activo sobre la frecuencia de compra (x) y la recencia (y), con un color que muestra P(alive) para cada posición de cliente.">
+<section id="bgnbd-and-the-probability-alive-matrix" class="level3">
+<h3 class="anchored" data-anchor-id="bgnbd-and-the-probability-alive-matrix">BG/NBD y la matriz de probabilidad de seguir activo</h3>
+<p>Primero, ajusta el modelo BG/NBD con los 2500 hogares.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>bgm <span class="op">=</span> clv.BetaGeoModel()</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>bgm.fit(data<span class="op">=</span>data_summary)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>p_alive <span class="op">=</span> bgm.expected_probability_alive(data<span class="op">=</span>data_summary)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La matriz de probabilidad de seguir activo (<a href="#fig-prob-alive-matrix" class="quarto-xref">Figura&nbsp;<span>11</span></a>) muestra lo que aprendió el modelo. El eje x es la frecuencia de compra, y el color muestra P(alive) de 0 (morado) a 1 (amarillo). El eje y es la recencia BTYD en días, de 0 arriba a 365 abajo, de modo que los clientes situados cerca de la parte inferior compraron hace poco.</p>
+<div id="fig-prob-alive-matrix" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="Matriz de probabilidad de seguir activo sobre la frecuencia de compra (x) y la recencia (y); el color muestra P(alive) para cada posición de cliente.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-prob-alive-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/prob_alive_matrix.png" class="fig-lg img-fluid figure-img" alt="Matriz de probabilidad de seguir activo sobre la frecuencia de compra (x) y la recencia (y), con un color que muestra P(alive) para cada posición de cliente.">
+<img src="../images/part4/sec4.2/prob_alive_matrix.png" class="fig-lg img-fluid figure-img" alt="Matriz de probabilidad de seguir activo sobre la frecuencia de compra (x) y la recencia (y); el color muestra P(alive) para cada posición de cliente.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prob-alive-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figura&nbsp;11: Matriz de probabilidad de seguir activo.
+Figura&nbsp;11: La matriz de probabilidad de seguir activo.
 </figcaption>
 </figure>
 </div>
-</section>
-<section id="revenue-clv-profit-clv" class="level3">
-<h3 class="anchored" data-anchor-id="revenue-clv-profit-clv">Del CLV de ingresos al CLV de beneficio</h3>
-<p>Gamma-Gamma estima ingresos por transacción. Para usar el CLV en decisiones de presupuesto, convierte los ingresos en beneficio:</p>
-<p><span class="math display">\[
-\text{CLV}_{\text{profit}} = \text{CLV}_{\text{revenue}} \times \text{Gross Margin}
-\]</span></p>
-<p>Si los márgenes varían mucho por categoría de producto, calcula márgenes específicos por cliente con el historial de compra en vez de aplicar una tasa uniforme.</p>
-</section>
-<section id="combining-segments-and-clv" class="level3">
-<h3 class="anchored" data-anchor-id="combining-segments-and-clv">Combinación de segmentos y CLV</h3>
-<p>Combina una etiqueta de segmento de cada cliente con su estimación de CLV. Así obtienes una tabla que responde tres preguntas: qué tipo de cliente es, cuánto vale y qué debería hacer el negocio por él.</p>
-<p><a href="#tbl-segment-clv" class="quarto-xref">Tabla&nbsp;<span>4</span></a> es esa tabla para los hogares del supermercado. El cuaderno <code>sec4.1_traditional_segmentation.ipynb</code> de la <a href="sec4.1-segmentation.html">sección 4.1</a> usa K-means para construir estos cinco segmentos de comportamiento. La tabla muestra el CLV de beneficio a diez años, con el margen bruto del 28% que supone el cuaderno de CLV. La columna conservadora promedia los extremos inferiores de los intervalos creíbles de los hogares.</p>
-<div id="tbl-segment-clv" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="tbl-prob-alive-areas" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-segment-clv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabla&nbsp;4: Segmento de comportamiento × valor predicho, a partir del cuaderno complementario.
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-prob-alive-areas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;3: Los cuatro grupos señalados en la matriz de probabilidad de seguir activo.
 </figcaption>
-<div aria-describedby="tbl-segment-clv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-prob-alive-areas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
 <thead>
 <tr class="header">
-<th style="text-align: left;">Segmento</th>
-<th style="text-align: right;">Clientes</th>
-<th style="text-align: right;">CLV de beneficio medio</th>
-<th style="text-align: right;">CLV de beneficio conservador</th>
+<th style="text-align: left;">Grupo en la figura</th>
+<th style="text-align: left;">Frecuencia</th>
+<th style="text-align: left;">Recencia</th>
+<th style="text-align: left;">Qué significa</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">Fieles de alto gasto</td>
-<td style="text-align: right;">478</td>
-<td style="text-align: right;">$5,214</td>
-<td style="text-align: right;">$4,885</td>
+<td style="text-align: left;">Loyal Customers (clientes fieles)</td>
+<td style="text-align: left;">Alta</td>
+<td style="text-align: left;">Alta (abajo a la derecha)</td>
+<td style="text-align: left;">Compran a menudo y compraron hace poco, por lo que P(alive) es alta</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Habituales de cesta grande</td>
-<td style="text-align: right;">540</td>
-<td style="text-align: right;">$4,164</td>
-<td style="text-align: right;">$4,046</td>
+<td style="text-align: left;">Loyal but At Risk (fieles pero en riesgo)</td>
+<td style="text-align: left;">Alta</td>
+<td style="text-align: left;">Baja (arriba a la derecha)</td>
+<td style="text-align: left;">Solían comprar a menudo y luego dejaron de hacerlo durante mucho tiempo, por lo que P(alive) está cerca de cero</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Frecuentes de cesta pequeña</td>
-<td style="text-align: right;">636</td>
-<td style="text-align: right;">$1,373</td>
-<td style="text-align: right;">$1,336</td>
+<td style="text-align: left;">New Customers (clientes nuevos)</td>
+<td style="text-align: left;">Baja</td>
+<td style="text-align: left;">Alta (abajo a la izquierda)</td>
+<td style="text-align: left;">Pocas compras hasta ahora, con la última reciente, por lo que P(alive) es alta</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Ocasionales de cesta grande</td>
-<td style="text-align: right;">503</td>
-<td style="text-align: right;">$1,084</td>
-<td style="text-align: right;">$1,072</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Inactivos</td>
-<td style="text-align: right;">324</td>
-<td style="text-align: right;">$287</td>
-<td style="text-align: right;">$283</td>
+<td style="text-align: left;">Passersby (compradores de paso)</td>
+<td style="text-align: left;">Baja</td>
+<td style="text-align: left;">Baja (arriba a la izquierda)</td>
+<td style="text-align: left;">Una o dos compras al principio y ninguna desde entonces, por lo que P(alive) es baja</td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>Un cliente fiel de alto gasto vale unas dieciocho veces lo que vale un hogar inactivo. Por eso, un límite de gasto uniforme por cliente es demasiado alto para las últimas filas y demasiado bajo para la primera. Cuánto gastar por debajo de ese límite depende del efecto incremental de la campaña.</p>
-<p>Usa el comportamiento de compra y el valor predicho para decidir cuánto gastar. En las decisiones sobre creatividad y canales, los datos demográficos, como los ingresos, pueden ayudarte a describir un segmento y llegar a él. El cuaderno complementario combina las estimaciones de CLV con esos datos de <code>hh_demographic.csv</code> de Dunnhumby.</p>
+</section>
+<section id="gamma-gamma-and-estimating-clv" class="level3">
+<h3 class="anchored" data-anchor-id="gamma-gamma-and-estimating-clv">Gamma-Gamma y estimación del CLV</h3>
+<p>A continuación, ajusta el modelo Gamma-Gamma con los compradores recurrentes y combina ambos modelos para estimar el CLV de cada hogar.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Gamma-Gamma: average order value, fit on repeat customers only</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>repeat <span class="op">=</span> data_summary.query(<span class="st">"frequency &gt; 0 and monetary_value &gt; 0"</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>gg <span class="op">=</span> clv.GammaGammaModel()</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>gg.fit(data<span class="op">=</span>repeat)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co"># CLV: expected purchases times expected spend, discounted at 1% a month</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>clv_estimate <span class="op">=</span> gg.expected_customer_lifetime_value(</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    transaction_model<span class="op">=</span>bgm,</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    data<span class="op">=</span>data_summary,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    future_t<span class="op">=</span><span class="dv">120</span>,       <span class="co"># 120 months = 10 years</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    discount_rate<span class="op">=</span><span class="fl">0.01</span>,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    time_unit<span class="op">=</span><span class="st">"D"</span>,</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La llamada tiene dos parámetros que tú eliges. <code>future_t=120</code> es el horizonte en meses, así que estimamos los ingresos de cada cliente durante los próximos 10 años. <code>discount_rate=0.01</code> descuenta los ingresos futuros un 1% al mes, igual que en un cálculo de flujo de caja descontado (DCF): al 1% mensual, $100 el mes que viene valen unos $99 hoy. <code>time_unit="D"</code> indica a la función que la tabla RFM-T está en días.</p>
+<p>La función devuelve una distribución de CLV para cada hogar. <a href="#tbl-clv-output" class="quarto-xref">Tabla&nbsp;<span>4</span></a> muestra las primeras cinco filas de la tabla de resultados de 2500 hogares, con los datos de entrada RFM-T, la P(alive) y el CLV predicho a 10 años de cada hogar.</p>
+<div id="tbl-clv-output" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-clv-output-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;4: Datos de entrada RFM-T, P(alive) y CLV predicho a 10 años de los primeros cinco hogares.
+</figcaption>
+<div aria-describedby="tbl-clv-output-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">ID del hogar</th>
+<th style="text-align: right;">Frecuencia</th>
+<th style="text-align: right;">Recencia (días)</th>
+<th style="text-align: right;">Antigüedad (días)</th>
+<th style="text-align: right;">Valor monetario</th>
+<th style="text-align: right;">P(alive)</th>
+<th style="text-align: right;">CLV a 10 años</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1</td>
+<td style="text-align: right;">77</td>
+<td style="text-align: right;">655</td>
+<td style="text-align: right;">660</td>
+<td style="text-align: right;">$55</td>
+<td style="text-align: right;">1,00</td>
+<td style="text-align: right;">$12,768</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2</td>
+<td style="text-align: right;">44</td>
+<td style="text-align: right;">565</td>
+<td style="text-align: right;">608</td>
+<td style="text-align: right;">$44</td>
+<td style="text-align: right;">0,99</td>
+<td style="text-align: right;">$6,443</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">3</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">590</td>
+<td style="text-align: right;">598</td>
+<td style="text-align: right;">$58</td>
+<td style="text-align: right;">1,00</td>
+<td style="text-align: right;">$8,877</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">4</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">523</td>
+<td style="text-align: right;">607</td>
+<td style="text-align: right;">$37</td>
+<td style="text-align: right;">0,96</td>
+<td style="text-align: right;">$3,609</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">5</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">618</td>
+<td style="text-align: right;">626</td>
+<td style="text-align: right;">$24</td>
+<td style="text-align: right;">1,00</td>
+<td style="text-align: right;">$2,653</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Cada hogar recibe una estimación propia a partir de su frecuencia de compra, el importe de su cesta y su actividad reciente. El hogar 1 hizo 77 compras después del primer pedido, a $55 por compra. Su CLV a 10 años es de $12,768, casi cinco veces el del hogar 5 ($2,653). Los hogares 2 y 3 hicieron casi el mismo número de compras repetidas (44 y 45), pero el hogar 3 gastó más por compra ($58), lo que eleva su CLV de $6,443 a $8,877. Cuando un comprador habitual pasa más tiempo sin comprar, su P(alive) cae con rapidez. El hogar 144 también hizo 77 compras repetidas, pero tras 62 días sin comprar, su P(alive) es de 0,39 y su CLV a 10 años baja a $2,633.</p>
+<p>En el conjunto de todos los hogares, la mediana del CLV a 10 años es de $6,214 y la media es de $9,000. Con un horizonte de 3 años, la mediana es de $2,787, así que la estimación a 10 años es 2,23 veces la de 3 años, mientras que el orden de los clientes se mantiene casi igual. Siempre que informes el CLV en dólares, indica el horizonte.</p>
 </section>
 </section>
-<section id="sec-using-clv" class="level2">
-<h2 class="anchored" data-anchor-id="sec-using-clv">Uso del CLV en decisiones de marketing</h2>
-<p>Los modelos ajustados te dan el <code>clv_estimate</code> y la P(alive) de cada cliente. Para fijar un límite de CPA, convierte el CLV de ingresos en CLV de beneficio e indica el horizonte. Para una alerta de abandono, vincula el identificador de cliente con el CRM y haz seguimiento de la P(alive). Para un pronóstico por cohorte, usa la fecha de adquisición del cliente y el período para el que planifica tu equipo de finanzas.</p>
-<section id="cpa-ceilings-for-ad-bidding" class="level3">
-<h3 class="anchored" data-anchor-id="cpa-ceilings-for-ad-bidding">Límites de CPA para pujas publicitarias</h3>
-<p>Fija el CPA máximo como una fracción del CLV de beneficio predicho:</p>
-<p><span class="math display">\[
-\text{Allowable CPA} = \text{CLV}_{\text{profit}} \times \text{Target acquisition ratio}
-\]</span></p>
-<p>Si el CLV de beneficio predicho para un segmento es de $200 y la proporción objetivo de adquisición es del 33%, el CPA máximo es de $66. Para pujar con incertidumbre, usa un límite inferior conservador del CLV de beneficio predicho en lugar de la media. Muchas plataformas publicitarias pueden recibir señales de valor para pujas basadas en valor o para reglas de audiencia, aunque la implementación exacta depende de la plataforma.</p>
-</section>
-<section id="churn-alerts-for-crm" class="level3">
-<h3 class="anchored" data-anchor-id="churn-alerts-for-crm">Alertas de abandono para el CRM</h3>
-<p>Marca a los clientes cuyo P(alive) caiga más de 30 puntos en 30 días. La señal es la velocidad del cambio. Un cliente cuyo P(alive) cayó de 0,85 a 0,40 en un mes es mucho más urgente que uno que lleva seis meses estable en 0,35. El primero se aleja de un nivel de actividad antes alto. El segundo siempre ha sido un comprador poco frecuente.</p>
-</section>
-<section id="cohort-forecasts-for-finance" class="level3">
-<h3 class="anchored" data-anchor-id="cohort-forecasts-for-finance">Pronósticos por cohorte para finanzas</h3>
-<p>Finanzas planifica por ciclos presupuestarios. Agrupa las estimaciones individuales de CLV por cohorte de adquisición y proyecta los ingresos a 12, 24 y 36 meses. Incluye los límites del HDI para que finanzas sepa que se trata de estimaciones probabilísticas. Esto responde la pregunta sobre el retorno esperado del gasto de adquisición de un trimestre, en las unidades y con los plazos que usa el equipo para planificar.</p>
-</section>
-<section id="monitoring" class="level3">
-<h3 class="anchored" data-anchor-id="monitoring">Seguimiento</h3>
-<p>Compara los ingresos predichos con los reales por cohorte a los 3, 6 y 12 meses. Si la proporción se desvía más de ±20%, vuelve a entrenar el modelo. Comprueba también si las predicciones de CLV están sesgadas contra grupos protegidos. Los modelos entrenados con segmentos insuficientemente atendidos perpetuarán ese sesgo al predecir un CLV inferior y fijar pujas de adquisición más bajas.</p>
-</section>
+<section id="action-and-expected-impact" class="level2">
+<h2 class="anchored" data-anchor-id="action-and-expected-impact">Acción e impacto esperado</h2>
+<p><span id="sec-using-clv"></span>El modelo estima para cada hogar un CLV a 10 años en términos de ingresos y una puntuación P(alive). Estas dos medidas orientan la adquisición de clientes (captar clientes nuevos) y la retención de clientes (conservar a los clientes actuales). Al agrupar los 2481 hogares evaluados en cuatro niveles de CLV, se ve hasta qué punto se concentran los ingresos futuros y cómo puede el equipo ajustar el gasto por nivel (<a href="#tbl-segment-clv" class="quarto-xref">Tabla&nbsp;<span>5</span></a>).</p>
+<div id="tbl-segment-clv" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-segment-clv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;5: Niveles de clientes, límites de CPA y acciones a partir del CLV predicho a 10 años.
+</figcaption>
+<div aria-describedby="tbl-segment-clv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">CLV predicho a 10 años</th>
+<th style="text-align: right;">Hogares</th>
+<th style="text-align: right;">Proporción de los ingresos</th>
+<th style="text-align: right;">CLV promedio</th>
+<th style="text-align: right;">Límite de CPA</th>
+<th style="text-align: left;">Acción</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">$20,000 o más</td>
+<td style="text-align: right;">264 (11%)</td>
+<td style="text-align: right;">35%</td>
+<td style="text-align: right;">$29,549</td>
+<td style="text-align: right;">$2,730</td>
+<td style="text-align: left;">Elevar el límite y usar el grupo como base para públicos similares</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">$10,000–$20,000</td>
+<td style="text-align: right;">519 (21%)</td>
+<td style="text-align: right;">33%</td>
+<td style="text-align: right;">$14,228</td>
+<td style="text-align: right;">$1,315</td>
+<td style="text-align: left;">Pujar por encima del promedio</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">$3,000–$10,000</td>
+<td style="text-align: right;">1016 (41%)</td>
+<td style="text-align: right;">28%</td>
+<td style="text-align: right;">$6,067</td>
+<td style="text-align: right;">$561</td>
+<td style="text-align: left;">Mantener el límite habitual</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Menos de $3,000</td>
+<td style="text-align: right;">682 (27%)</td>
+<td style="text-align: right;">4%</td>
+<td style="text-align: right;">$1,437</td>
+<td style="text-align: right;">$133</td>
+<td style="text-align: left;">Limitar las pujas y usar solo acciones de CRM de bajo costo</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Los dos niveles superiores reúnen al 32% de los hogares y generan el 68% de los ingresos previstos. El 27% de los hogares del nivel inferior genera el 4%. En <a href="#tbl-segment-clv" class="quarto-xref">Tabla&nbsp;<span>5</span></a>, el límite de CPA se fija en el 33% del beneficio bruto, con un margen bruto supuesto del 28%. Esto equivale a la proporción habitual de 3 a 1 entre el valor del cliente a lo largo de la relación y el costo de adquisición, o a cerca del 9% de los ingresos previstos. Ambos porcentajes son supuestos. Usa tu propio margen y aplica una proporción menor o un horizonte de CLV más corto si necesitas recuperar la inversión antes.</p>
+<p>Para la adquisición de clientes, el modelo no puede evaluar a un cliente potencial antes de su primer pedido porque todavía no tiene historial de compras. Calcula el CLV predicho promedio de los clientes captados en cada campaña, canal o región para fijar su límite de CPA. Envía el grupo de mayor CLV a las plataformas publicitarias como base para crear públicos similares o como señal de valor. Como en el ejemplo de la marca de moda del contexto de negocio, trasladar $10,000 de gasto publicitario de los estudiantes con un CLV de $100 (CPA de $10) a los profesionales con un CLV de $400 (CPA de $20) duplica los ingresos a lo largo de la relación, de $100,000 a $200,000.</p>
+<p>Para la retención de clientes, el equipo de CRM contacta a los compradores habituales cuya P(alive) empieza a bajar, por orden de CLV predicho. En los datos de Dunnhumby, la P(alive) de 551 de los 2500 hogares caería al menos 0,30 si pasaran otros 30 días sin comprar. Dar prioridad a los hogares con mayor CLV dentro de ese grupo permite dirigir las ofertas de retención a clientes que aportan ingresos importantes y llevan más tiempo de lo habitual sin comprar.</p>
 </section>
 <section id="key-takeaways" class="level2">
 <h2 class="anchored" data-anchor-id="key-takeaways">Conclusiones clave</h2>
 <ul>
-<li>El CLV sustituye una meta uniforme de CPA por un gasto proporcional a lo que vale cada cliente. Con un límite único, pagas demasiado por los clientes de bajo valor y demasiado poco por los de alto valor.</li>
-<li>En contextos sin contrato, BG/NBD modela las compras futuras y Gamma-Gamma modela el gasto, solo a partir de datos de transacciones. Cada cliente tiene un intervalo de credibilidad, así que fija la puja a partir de un límite inferior conservador del intervalo.</li>
-<li>Convierte el CLV de ingresos en CLV de beneficio antes de usarlo para fijar un límite de CPA e indica el horizonte. La estimación mediana a diez años es unas 2,23 veces la de tres años, aunque el orden de los clientes apenas cambia.</li>
+<li>Un único límite de CPA paga demasiado por los clientes de bajo valor y demasiado poco por los de alto valor. Estima el CLV de cada cliente y orienta el gasto de adquisición de clientes hacia los segmentos con mayor CLV.</li>
+<li>BG/NBD y Gamma-Gamma solo necesitan un identificador de cliente, una fecha y un importe para cada transacción. Juntos predicen los ingresos futuros de cada cliente y la probabilidad de que el cliente siga activo.</li>
+<li>Indica siempre el horizonte cuando informes el CLV en dólares: aquí la estimación mediana a 10 años ($6,214) es 2,23 veces la de 3 años ($2,787), mientras que el orden de los clientes apenas cambia.</li>
 </ul>
 
 
-<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">
 <div id="ref-fader2013gammagamma" class="csl-entry" role="listitem">
-Fader, Peter S, y Bruce GS Hardie. 2013. <em>The Gamma-Gamma Model of Monetary Value</em>. Wharton School, University of Pennsylvania. <a href="https://www.brucehardie.com/notes/025/gamma_gamma.pdf">https://www.brucehardie.com/notes/025/gamma_gamma.pdf</a>.
+Fader, Peter S, y Bruce GS Hardie. 2013. <span>«The Gamma-Gamma Model of Monetary Value»</span>. Wharton School, University of Pennsylvania. <a href="https://www.brucehardie.com/notes/025/gamma_gamma.pdf">https://www.brucehardie.com/notes/025/gamma_gamma.pdf</a>.
 </div>
 <div id="ref-fader2005counting" class="csl-entry" role="listitem">
 Fader, Peter S, Bruce GS Hardie, y Ka Lok Lee. 2005. <span>«Counting Your Customers the Easy Way: An Alternative to the Pareto/NBD Model»</span>. <em>Marketing Science</em> 24 (2): 275-84.
@@ -1177,50 +1202,15 @@ Fader, Peter S, Bruce GS Hardie, y Ka Lok Lee. 2005. <span>«Counting Your Custo
   window.document.addEventListener("DOMContentLoaded", function (event) {
     // Ensure there is a toggle, if there isn't float one in the top right
     if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
-      const toggle = window.document.createElement('button');
-      toggle.type = "button";
-      toggle.setAttribute("role", "switch");
-      toggle.setAttribute("aria-checked", "false");
-      toggle.classList.add('top-right');
-      toggle.classList.add('quarto-color-scheme-toggle');
-      toggle.setAttribute("aria-label", "Alternar modo oscuro");
-      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
       const i = window.document.createElement("i");
       i.classList.add('bi');
-      toggle.appendChild(i);
-      // Put the toggle in a landmark of its own, so that landmark navigation
-      // can reach it.
-      //
-      // The container is always a fresh direct child of body, and the toggle is
-      // never moved into page furniture that the theme or the author controls.
-      // The toggle is positioned against the page, so any ancestor that
-      // establishes a containing block captures it: a positioned element or a
-      // grid for position: absolute, and transform, filter, will-change or
-      // contain for position: fixed. A direct child of body has none of these
-      // to inherit, and the shift when one appears is silent and visual.
-      //
-      // ARIA says a document should have at most one banner, and axe reports a
-      // duplicate whether or not the banners carry distinct labels. So use a
-      // header when the page has no banner yet, and a named region otherwise.
-      //
-      // A header is a banner wherever it sits, unless it is inside sectioning
-      // content, so this cannot just look at the children of body: a custom
-      // page layout wraps the title block header in a plain div. An explicit
-      // role="banner" always counts.
-      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
-      const hasBanner = Array.from(
-        window.document.querySelectorAll('header:not([role]), [role="banner"]')
-      ).some(function(el) {
-        return el.hasAttribute("role") || el.closest(sectioning) === null;
-      });
-      const container = window.document.createElement(hasBanner ? "div" : "header");
-      if (hasBanner) {
-        container.setAttribute("role", "region");
-        container.setAttribute("aria-label", "Alternar modo oscuro");
-      }
-      container.classList.add('quarto-color-scheme-toggle-container');
-      container.appendChild(toggle);
-      window.document.body.appendChild(container);
+      a.appendChild(i);
+      window.document.body.appendChild(a);
     }
     setColorSchemeToggle(hasAlternateSentinel())
     const icon = "";
@@ -1299,8 +1289,7 @@ Fader, Peter S, Bruce GS Hardie, y Ka Lok Lee. 2005. <span>«Counting Your Custo
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -1309,69 +1298,8 @@ Fader, Peter S, Bruce GS Hardie, y Ka Lok Lee. 2005. <span>«Counting Your Custo
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
-          if (!link.classList.contains('no-external-icon')) {
-          }
         }
       }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -1385,7 +1313,6 @@ Fader, Peter S, Bruce GS Hardie, y Ka Lok Lee. 2005. <span>«Counting Your Custo
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -1548,54 +1475,44 @@ Fader, Peter S, Bruce GS Hardie, y Ka Lok Lee. 2005. <span>«Counting Your Custo
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
+          let top = null;
+          let height = null;
+          let parent = null;
           if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
             }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
             }
-            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -1694,10 +1611,7 @@ Fader, Peter S, Bruce GS Hardie, y Ka Lok Lee. 2005. <span>«Counting Your Custo
     }
   });
   </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"Código desplazable","output":"Salida desplazable"};
-  </script>
-<nav class="page-navigation" aria-label="Página">
+<nav class="page-navigation">
   <div class="nav-page nav-page-previous">
       <a href="../part4/sec4.1-segmentation.html" class="pagination-link" aria-label="4.1 Segmentación de clientes">
         <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">4.1 Segmentación de clientes</span></span>

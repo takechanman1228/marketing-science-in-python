@@ -2,24 +2,18 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="ko" xml:lang="ko"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.10">
+<meta name="generator" content="quarto-1.8.27">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="PyMC-Marketing의 BG/NBD와 감마-감마로 CLV를 모델링합니다. 전통적인 공식의 한계와 CLV의 활용법을 다룹니다.">
+<meta name="description" content="PyMC-Marketing의 BG/NBD와 감마-감마 틀로 구현하는 CLV 모델링. 전통적인 공식의 한계와 예산 의사결정에서 CLV를 활용하는 방법을 다룹니다.">
 
 <title>파이썬으로 추정하는 고객 생애 가치 – Marketing Science in Python</title>
 <style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
+code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -66,6 +60,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 div.csl-bib-body { }
 div.csl-entry {
   clear: both;
+  margin-bottom: 0em;
 }
 .hanging-indent div.csl-entry {
   margin-left:2em;
@@ -96,19 +91,19 @@ div.csl-indent {
 <link href="../assets/favicon.png" rel="icon" type="image/png">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-4d9afe2b8d18ee9fa5d0d57b5ed4214d.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-f7376b93a251db4e3db6f0b62b113b25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-fcd71bd00704aee177d378bbef782ec6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-f7376b93a251db4e3db6f0b62b113b25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-7eda61f48dec6be6d902340207953ed6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-5e5eacc9c5c9156534b9e49cd4e7e79b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-7eda61f48dec6be6d902340207953ed6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -147,7 +142,7 @@ gtag('config', 'G-YY0LCGYER5', { 'anonymize_ip': true});
 </script>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
 
 <script type="text/javascript">
 const typesetMath = (el) => {
@@ -178,12 +173,12 @@ window.Quarto = {
 
 <link rel="stylesheet" href="../custom.css">
 <meta property="og:title" content="파이썬으로 추정하는 고객 생애 가치">
-<meta property="og:description" content="PyMC-Marketing의 BG/NBD와 감마-감마로 CLV를 모델링합니다. 전통적인 공식의 한계와 CLV의 활용법을 다룹니다.">
+<meta property="og:description" content="PyMC-Marketing의 BG/NBD와 감마-감마 틀로 구현하는 CLV 모델링. 전통적인 공식의 한계와 예산 의사결정에서 CLV를 활용하는 방법을 다룹니다.">
 <meta property="og:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
 <meta property="og:site_name" content="Marketing Science in Python">
 <meta property="og:image:alt" content="추상적인 데이터 흐름이 기하학적 네트워크로 모이는 표지">
 <meta name="twitter:title" content="파이썬으로 추정하는 고객 생애 가치">
-<meta name="twitter:description" content="PyMC-Marketing의 BG/NBD와 감마-감마로 CLV를 모델링합니다. 전통적인 공식의 한계와 CLV의 활용법을 다룹니다.">
+<meta name="twitter:description" content="PyMC-Marketing의 BG/NBD와 감마-감마 틀로 구현하는 CLV 모델링. 전통적인 공식의 한계와 예산 의사결정에서 CLV를 활용하는 방법을 다룹니다.">
 <meta name="twitter:image" content="https://marketing-science-in-python.com/images/common/book_cover_online.png">
 <meta name="twitter:image:alt" content="추상적인 데이터 흐름이 기하학적 네트워크로 모이는 표지">
 <meta name="twitter:card" content="summary_large_image">
@@ -203,7 +198,7 @@ window.Quarto = {
 <!-- msbook-i18n-head:end -->
 </head>
 
-<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+<body class="nav-sidebar floating quarto-light"><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
       const mode = bsSheetEl.getAttribute("data-mode");
       const bodyEl = window.document.querySelector("body");
@@ -226,7 +221,6 @@ window.Quarto = {
       for (let i=0; i < toggles.length; i++) {
         const toggle = toggles[i];
         if (toggle) {
-          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
           if (alternate) {
             toggle.classList.add("alternate");
           } else {
@@ -256,19 +250,13 @@ window.Quarto = {
       manageTransitions('#quarto-margin-sidebar .nav-link', true);
       // Switch the toggles
       setColorSchemeToggle(alternate)
-    }
-    // Hack to workaround the fact that safari doesn't
-    // properly recolor the scrollbar when toggling (#1455).
-    // Not run on load: stylesheets are set before first paint there, and
-    // scrolling would undo the scroll to a URL fragment (#14973).
-    // The one pixel nudge keeps the reader where they were.
-    const refreshSafariScrollbar = () => {
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
       if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
         manageTransitions("body", false);
-        const scrollY = window.scrollY;
-        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        window.scrollTo(0, 1);
         setTimeout(() => {
-          window.scrollTo(0, scrollY);
+          window.scrollTo(0, 0);
           manageTransitions("body", true);
         }, 40);
       }
@@ -362,7 +350,6 @@ window.Quarto = {
       // Read the current dark / light value
       let toAlternate = !hasAlternateSentinel();
       toggleColorMode(toAlternate);
-      refreshSafariScrollbar();
       setStyleSentinel(toAlternate);
       toggleGiscusIfUsed(toAlternate, darkModeDefault);
       window.dispatchEvent(new Event('resize'));
@@ -377,13 +364,13 @@ window.Quarto = {
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-  <nav class="quarto-secondary-nav" aria-label="도구 모음">
+  <nav class="quarto-secondary-nav">
     <div class="container-fluid d-flex">
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="사이드바 전환" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="사이트 이동 경로"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">4부. 고객 분석</a></li><li class="breadcrumb-item"><a href="../part4/sec4.2-clv-modeling.html"><span class="chapter-title">4.2 고객 생애 가치 모델링</span></a></li></ol></nav>
-        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">4부. 고객 분석</a></li><li class="breadcrumb-item"><a href="../part4/sec4.2-clv-modeling.html"><span class="chapter-title">4.2 고객 생애 가치 모델링</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="사이드바 전환" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <!-- msbook-language-switch-mobile:start -->
 <details class="msbook-language-switch-mobile"><summary aria-label="한국어, 언어 변경" title="언어 변경"><i class="bi bi-globe2" aria-hidden="true"></i><span class="msbook-current-language">한국어</span></summary><ul><li><a lang="en" hreflang="en" href="../../part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><span lang="ko" aria-current="page">한국어</span></li><li><a lang="es" hreflang="es" href="../../es/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Español</a></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
@@ -397,7 +384,7 @@ window.Quarto = {
 <!-- content -->
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="웹사이트">
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
     <div class="pt-lg-2 mt-2 text-left sidebar-header">
     <div class="sidebar-title mb-0 py-0">
       <a href="../">Marketing Science in Python</a> 
@@ -420,7 +407,7 @@ window.Quarto = {
           </li>
       </ul>
     </div>
-  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="다크 모드 전환" aria-label="다크 모드 전환"><i class="bi"></i></button>
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="다크 모드 전환"><i class="bi"></i></a>
 </div>
     </div>
       </div>
@@ -440,12 +427,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part1/_part1.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-1-label">1부. 소개</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true" aria-label="토글 섹션: 1부. 소개">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">1부. 소개</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="토글 섹션">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part1/sec1.1-what-is-marketing-science.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 마케팅 과학이란?</span></a>
@@ -461,12 +448,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part2/_part2.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-2-label">2부. 더 나은 결정을 위한 분석</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true" aria-label="토글 섹션: 2부. 더 나은 결정을 위한 분석">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">2부. 더 나은 결정을 위한 분석</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="토글 섹션">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part2/sec2.1-right-question.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 올바른 질문 설정하기</span></a>
@@ -487,12 +474,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part3/_part3.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-3-label">3부. 마케팅을 위한 인과추론</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true" aria-label="토글 섹션: 3부. 마케팅을 위한 인과추론">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">3부. 마케팅을 위한 인과추론</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="토글 섹션">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part3/sec3.1-thinking-causally.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 인과적으로 생각하기</span></a>
@@ -528,12 +515,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part4/_part4.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-4-label">4부. 고객 분석</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true" aria-label="토글 섹션: 4부. 고객 분석">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">4부. 고객 분석</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="토글 섹션">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part4/sec4.1-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 고객 세분화</span></a>
@@ -549,12 +536,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part5/_part5.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-5-label">5부. 커머스 분석</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true" aria-label="토글 섹션: 5부. 커머스 분석">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">5부. 커머스 분석</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="토글 섹션">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part5/sec5.1-price-elasticity.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 가격 탄력성</span></a>
@@ -575,12 +562,12 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../part6/_part6.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text" id="quarto-sidebar-section-6-label">6부. 미디어 투자와 최적화</span></a>
-            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true" aria-label="토글 섹션: 6부. 미디어 투자와 최적화">
-              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
-            </button> 
+ <span class="menu-text">6부. 미디어 투자와 최적화</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="토글 섹션">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
       </div>
-      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../part6/sec6.1-media-measurement-problem.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 미디어 측정 문제</span></a>
@@ -631,44 +618,35 @@ window.Quarto = {
 <details class="msbook-language-switch"><summary aria-label="한국어, 언어 변경" title="언어 변경"><i class="bi bi-globe2" aria-hidden="true"></i><span class="msbook-current-language">한국어</span></summary><ul><li><a lang="en" hreflang="en" href="../../part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">English</a></li><li><a lang="ja" hreflang="ja" href="../../ja/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">日本語</a></li><li><a lang="fr" hreflang="fr" href="../../fr/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Français</a></li><li><a lang="de" hreflang="de" href="../../de/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Deutsch</a></li><li><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">简体中文</a></li><li><a lang="zh-Hant" hreflang="zh-Hant" href="../../zh-hant/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">繁體中文</a></li><li><span lang="ko" aria-current="page">한국어</span></li><li><a lang="es" hreflang="es" href="../../es/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Español</a></li><li><a lang="pt-BR" hreflang="pt-BR" href="../../pt-br/part4/sec4.2-clv-modeling.html" onclick="this.hash=window.location.hash">Português (Brasil)</a></li></ul></details>
 <!-- msbook-language-switch:end -->
 
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+        <nav id="TOC" role="doc-toc" class="toc-active">
     <h2 id="toc-title">목차</h2>
    
   <ul>
   <li><a href="#what-is-clv" id="toc-what-is-clv" class="nav-link active" data-scroll-target="#what-is-clv">CLV란?</a></li>
   <li><a href="#business-context" id="toc-business-context" class="nav-link" data-scroll-target="#business-context">비즈니스 배경</a></li>
   <li><a href="#required-data" id="toc-required-data" class="nav-link" data-scroll-target="#required-data">필요한 데이터</a></li>
-  <li><a href="#sec-limitations" id="toc-sec-limitations" class="nav-link" data-scroll-target="#sec-limitations">전통적인 CLV 공식</a></li>
-  <li><a href="#sec-btyd" id="toc-sec-btyd" class="nav-link" data-scroll-target="#sec-btyd">BTYD의 BG/NBD와 감마-감마 모형</a>
+  <li><a href="#traditional-clv-formula" id="toc-traditional-clv-formula" class="nav-link" data-scroll-target="#traditional-clv-formula">전통적인 CLV 공식</a></li>
+  <li><a href="#btyd-the-bgnbd-gamma-gamma-framework" id="toc-btyd-the-bgnbd-gamma-gamma-framework" class="nav-link" data-scroll-target="#btyd-the-bgnbd-gamma-gamma-framework">BTYD: BG/NBD + 감마-감마 틀</a>
   <ul class="collapse">
   <li><a href="#bgnbd-model" id="toc-bgnbd-model" class="nav-link" data-scroll-target="#bgnbd-model">BG/NBD 모델</a></li>
   <li><a href="#gamma-gamma-model" id="toc-gamma-gamma-model" class="nav-link" data-scroll-target="#gamma-gamma-model">감마-감마 모델</a></li>
   </ul></li>
-  <li><a href="#sec-clv-routing" id="toc-sec-clv-routing" class="nav-link" data-scroll-target="#sec-clv-routing">BTYD가 적합하지 않은 경우</a></li>
-  <li><a href="#sec-implementation" id="toc-sec-implementation" class="nav-link" data-scroll-target="#sec-implementation">PyMC-Marketing으로 구현하기</a>
+  <li><a href="#sample-code" id="toc-sample-code" class="nav-link" data-scroll-target="#sample-code">예제 코드</a>
   <ul class="collapse">
   <li><a href="#data-and-rfm-t-summary" id="toc-data-and-rfm-t-summary" class="nav-link" data-scroll-target="#data-and-rfm-t-summary">데이터와 RFM-T 요약</a></li>
-  <li><a href="#fitting-and-estimating-clv" id="toc-fitting-and-estimating-clv" class="nav-link" data-scroll-target="#fitting-and-estimating-clv">모델 적합과 CLV 추정</a></li>
-  <li><a href="#probability-alive-matrix" id="toc-probability-alive-matrix" class="nav-link" data-scroll-target="#probability-alive-matrix">고객 활성 확률 행렬</a></li>
-  <li><a href="#revenue-clv-profit-clv" id="toc-revenue-clv-profit-clv" class="nav-link" data-scroll-target="#revenue-clv-profit-clv">매출 기준 CLV를 이익 기준 CLV로 바꾸기</a></li>
-  <li><a href="#combining-segments-and-clv" id="toc-combining-segments-and-clv" class="nav-link" data-scroll-target="#combining-segments-and-clv">세그먼트와 CLV 결합하기</a></li>
+  <li><a href="#bgnbd-and-the-probability-alive-matrix" id="toc-bgnbd-and-the-probability-alive-matrix" class="nav-link" data-scroll-target="#bgnbd-and-the-probability-alive-matrix">BG/NBD와 고객 활성 확률 행렬</a></li>
+  <li><a href="#gamma-gamma-and-estimating-clv" id="toc-gamma-gamma-and-estimating-clv" class="nav-link" data-scroll-target="#gamma-gamma-and-estimating-clv">감마-감마와 CLV 추정</a></li>
   </ul></li>
-  <li><a href="#sec-using-clv" id="toc-sec-using-clv" class="nav-link" data-scroll-target="#sec-using-clv">마케팅 의사결정에 CLV 활용하기</a>
-  <ul class="collapse">
-  <li><a href="#cpa-ceilings-for-ad-bidding" id="toc-cpa-ceilings-for-ad-bidding" class="nav-link" data-scroll-target="#cpa-ceilings-for-ad-bidding">광고 입찰의 CPA 상한</a></li>
-  <li><a href="#churn-alerts-for-crm" id="toc-churn-alerts-for-crm" class="nav-link" data-scroll-target="#churn-alerts-for-crm">CRM의 이탈 경보</a></li>
-  <li><a href="#cohort-forecasts-for-finance" id="toc-cohort-forecasts-for-finance" class="nav-link" data-scroll-target="#cohort-forecasts-for-finance">재무팀을 위한 코호트 예측</a></li>
-  <li><a href="#monitoring" id="toc-monitoring" class="nav-link" data-scroll-target="#monitoring">모니터링</a></li>
-  </ul></li>
+  <li><a href="#action-and-expected-impact" id="toc-action-and-expected-impact" class="nav-link" data-scroll-target="#action-and-expected-impact">실행과 기대 효과</a></li>
   <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">핵심 정리</a></li>
   </ul>
 <div class="quarto-code-links"><h2>코드 링크</h2><ul><li><a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.2_clv_pymc_marketing.ipynb"><i class="bi bi-github"></i>sec4.2_clv_pymc_marketing.ipynb</a></li></ul></div></nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content" tabindex="-1">
+<main class="content" id="quarto-document-content">
 
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="사이트 이동 경로"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">4부. 고객 분석</a></li><li class="breadcrumb-item"><a href="../part4/sec4.2-clv-modeling.html"><span class="chapter-title">4.2 고객 생애 가치 모델링</span></a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/_part4.html">4부. 고객 분석</a></li><li class="breadcrumb-item"><a href="../part4/sec4.2-clv-modeling.html"><span class="chapter-title">4.2 고객 생애 가치 모델링</span></a></li></ol></nav>
 <div class="quarto-title">
 <h1 class="title"><span id="sec-clv-modeling" class="quarto-section-identifier"><span class="chapter-title">4.2 고객 생애 가치 모델링</span></span></h1>
 </div>
@@ -691,9 +669,7 @@ window.Quarto = {
 <p><strong>한국어판 안내</strong><br>
 이 페이지는 영어판의 AI 번역이며, 영어판이 원본입니다.</p>
 </div>
-<p>이 장에서는 확률적 Buy-Till-You-Die(BTYD) 모델(PyMC-Marketing의 BG/NBD와 감마-감마)을 사용해 개인 단위의 고객 생애 가치(CLV)를 예측하고 예측치를 예산 결정으로 연결하는 방법을 보여 줍니다.</p>
-<p><strong>함께 볼 노트북.</strong> <code>sec4.2_clv_pymc_marketing.ipynb</code>에서는 Dunnhumby 데이터셋에 BG/NBD와 감마-감마 모델을 적합해 CLV를 추정하고 인구통계 세그먼트를 분석합니다.<br>
-<a href="https://github.com/takechanman1228/marketing-science-in-python/blob/main/notebooks/part4-customer-analytics/sec4.2_clv_pymc_marketing.ipynb">GitHub에서 보기</a></p>
+<p>이 장에서는 구매 이력으로 각 고객의 고객 생애 가치(CLV)를 예측하고, 그 예측치를 예산 의사결정에 활용하는 방법을 보여 줍니다.</p>
 <section id="what-is-clv" class="level2">
 <h2 class="anchored" data-anchor-id="what-is-clv">CLV란?</h2>
 <p>고객 생애 가치(CLV)는 한 고객이 기업과 관계를 유지하는 동안 그 기업에 얼마나 가치 있는지 추정한 값입니다. 분석과 SaaS에서는 흔히 LTV(생애 가치)라고 부릅니다. CLV와 LTV는 같은 뜻입니다.</p>
@@ -702,10 +678,10 @@ window.Quarto = {
 <section id="business-context" class="level2">
 <h2 class="anchored" data-anchor-id="business-context">비즈니스 배경</h2>
 <p><span id="why-clv-changes-the-decision"></span>대부분의 마케팅팀은 고객 획득당 비용(CPA)에 초점을 맞춥니다. 흔히 고객 획득 비용(CAC)과 같은 뜻으로 쓰이며 CPA가 낮을수록 좋은 캠페인으로 봅니다. CLV는 다른 질문을 던집니다. 시간이 지나면서 각 고객이 얼마나 가치 있는가입니다. 그 답에 따라 고객 한 명을 획득하는 데 지불할 최대 금액인 CPA 상한이 정해집니다.</p>
-<p>광고와 쿠폰으로 고객을 획득하는 패션 전자상거래 브랜드를 생각해 봅시다. 대학생과 직장인 두 세그먼트가 퍼널의 대부분을 차지한다고 합시다. 첫 구매에서 다음과 같은 차이가 나타납니다.</p>
+<p>광고와 쿠폰으로 고객을 획득하는 패션 전자상거래 브랜드를 생각해 봅시다. 대학생과 직장인 두 세그먼트가 퍼널의 대부분을 차지한다고 합시다. 첫 구매는 다음과 같습니다.</p>
 <ul>
-<li>대학생은 획득 비용 $10, 구매액 $100 → ROAS 10배.</li>
-<li>직장인은 획득 비용 $20, 구매액 $100 → ROAS 5배.</li>
+<li>대학생: 획득 비용 $10, 구매액 $100 → ROAS 10배.</li>
+<li>직장인: 획득 비용 $20, 구매액 $100 → ROAS 5배.</li>
 </ul>
 <div id="fig-first-purchase" class="fig-sm quarto-float quarto-figure quarto-figure-center anchored" alt="대학생은 직장인보다 획득 비용이 적게 들고 첫 구매액은 같아 첫 주문의 ROAS가 더 높습니다.">
 <figure class="quarto-float quarto-float-fig figure">
@@ -718,37 +694,37 @@ window.Quarto = {
 </figure>
 </div>
 <p>첫날의 ROAS는 대학생이 앞서지만, 거래 관계 전체의 지출을 보면 순위가 뒤집힙니다. 대학생은 첫 거래 후 이탈해 생애 지출이 $100 정도에 머뭅니다. 직장인은 다시 찾아와 시간이 지나면서 더 많이 쓰며, 생애 지출은 평균 $400입니다.</p>
-<div id="fig-long-term-comparison" class="fig-sm quarto-float quarto-figure quarto-figure-center anchored" alt="재구매까지 보면 직장인의 광고비 대비 매출이 두 배이고 대학생 고객은 이탈합니다.">
+<div id="fig-long-term-comparison" class="fig-sm quarto-float quarto-figure quarto-figure-center anchored" alt="재구매까지 보면 직장인의 광고비 대비 수익이 두 배이고 대학생 고객은 이탈합니다.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-long-term-comparison-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/long_term_comparison.png" class="fig-sm img-fluid figure-img" alt="재구매까지 보면 직장인의 광고비 대비 매출이 두 배이고 대학생 고객은 이탈합니다.">
+<img src="../images/part4/sec4.2/long_term_comparison.png" class="fig-sm img-fluid figure-img" alt="재구매까지 보면 직장인의 광고비 대비 수익이 두 배이고 대학생 고객은 이탈합니다.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-long-term-comparison-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-그림&nbsp;2: 재구매를 포함한 수익성.
+그림&nbsp;2: 재구매를 포함했을 때의 수익성.
 </figcaption>
 </figure>
 </div>
 <p>이것이 CLV 모델링으로 해결하는 문제입니다. CLV를 쓰지 않으면 모든 고객에게 같은 CPA 상한을 적용합니다. 그러면 가치가 낮은 고객에 과도하게 지출하고 가치가 높은 고객에는 충분히 지출하지 못합니다. CLV를 사용하면 고객의 예측 가치에 따라 상한이 달라지므로 같은 예산으로 가치가 높은 고객을 더 많이 획득합니다.</p>
-<p><a href="#fig-cpa-adjustment" class="quarto-xref">그림&nbsp;<span>3</span></a> 에서 차이를 보여 줍니다. 회색 막대는 고객별 기대 CLV이고 빨간 선은 CPA 상한입니다. 왼쪽에서는 모든 고객에게 상한이 같습니다. 오른쪽에서는 고객 가치가 높을수록 상한도 높아집니다.</p>
-<div id="fig-cpa-adjustment" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="CLV 없이 CPA를 고정하면 가치가 낮은 고객에게 과도하게 투자합니다. CLV가 있으면 고객의 생애 가치에 따라 CPA를 조정합니다.">
+<p><a href="#fig-cpa-adjustment" class="quarto-xref">그림&nbsp;<span>3</span></a> 에서 차이를 보여 줍니다. 회색 막대는 고객별 기대 CLV이고 빨간 선은 CPA 상한입니다. 왼쪽에서는 모든 고객에게 상한이 같습니다. 오른쪽에서는 가치가 높은 고객일수록 상한이 높고 가치가 낮은 고객일수록 상한이 낮습니다.</p>
+<div id="fig-cpa-adjustment" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="CLV 없이 CPA를 고정하면 가치가 낮은 고객에게 과도하게 투자합니다. CLV가 있으면 각 고객의 생애 가치에 맞춰 CPA를 조정합니다.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cpa-adjustment-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/cpa_adjustment.png" class="fig-md img-fluid figure-img" alt="CLV 없이 CPA를 고정하면 가치가 낮은 고객에게 과도하게 투자합니다. CLV가 있으면 고객의 생애 가치에 따라 CPA를 조정합니다.">
+<img src="../images/part4/sec4.2/cpa_adjustment.png" class="fig-md img-fluid figure-img" alt="CLV 없이 CPA를 고정하면 가치가 낮은 고객에게 과도하게 투자합니다. CLV가 있으면 각 고객의 생애 가치에 맞춰 CPA를 조정합니다.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cpa-adjustment-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-그림&nbsp;3: 고정 CPA(왼쪽)와 CLV에 따라 달라지는 CPA(오른쪽).
+그림&nbsp;3: 고정 CPA(왼쪽)와 CLV에 맞춰 조정한 CPA(오른쪽).
 </figcaption>
 </figure>
 </div>
-<p>CLV는 고객 관계의 모든 단계에서 유용합니다. 획득 단계에서는 가치가 높은 세그먼트에 더 많이 지출합니다. 성장 단계에서는 가치가 높은 고객에게 서비스와 전용 혜택을 우선 제공합니다. 유지 단계에서는 예측 가치가 캠페인 비용을 정당화하는 고객에게 집중합니다.</p>
+<p>CLV는 고객 관계의 모든 단계에서 유용합니다. 고객 획득(신규 고객 유치) 단계에서는 가치가 높은 세그먼트에 더 많이 지출합니다. 성장 단계에서는 가치가 높은 고객에게 서비스와 전용 혜택을 우선 제공합니다. 고객 유지(기존 고객과의 관계 유지) 단계에서는 예측 가치가 캠페인 비용을 정당화하는 고객에게 집중합니다.</p>
 </section>
 <section id="required-data" class="level2">
 <h2 class="anchored" data-anchor-id="required-data">필요한 데이터</h2>
 <p>이 장의 CLV 모델에는 판매 거래 데이터만 있으면 됩니다. 고객 ID, 거래일, 거래 금액의 세 열을 사용합니다. 일반적으로 2~3년의 거래 기록이면 충분합니다.</p>
-<div id="fig-required-data" class="fig-sm quarto-float quarto-figure quarto-figure-center anchored" alt="CLV 모델링에는 고객 식별자, 거래일, 거래 금액을 담은 거래 단위 기록이 필요합니다.">
+<div id="fig-required-data" class="fig-sm quarto-float quarto-figure quarto-figure-center anchored" alt="CLV 모델링은 고객 식별자, 거래일, 거래 금액을 담은 거래 단위 기록에서 출발합니다.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-required-data-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/required_data.png" class="fig-sm img-fluid figure-img" alt="CLV 모델링에는 고객 식별자, 거래일, 거래 금액을 담은 거래 단위 기록이 필요합니다.">
+<img src="../images/part4/sec4.2/required_data.png" class="fig-sm img-fluid figure-img" alt="CLV 모델링은 고객 식별자, 거래일, 거래 금액을 담은 거래 단위 기록에서 출발합니다.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-required-data-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 그림&nbsp;4: CLV 모델링에 필요한 입력 데이터.
@@ -756,24 +732,24 @@ window.Quarto = {
 </figure>
 </div>
 </section>
-<section id="sec-limitations" class="level2">
-<h2 class="anchored" data-anchor-id="sec-limitations">전통적인 CLV 공식</h2>
-<p>전통적인 CLV 공식에는 세 가지 요소가 있습니다.</p>
+<section id="traditional-clv-formula" class="level2">
+<h2 class="anchored" data-anchor-id="traditional-clv-formula">전통적인 CLV 공식</h2>
+<p><span id="sec-limitations"></span>전통적인 CLV 공식에는 세 가지 요소가 있습니다.</p>
 <p><span class="math display">\[
 \text{CLV} = \text{Average Order Value} \times \text{Purchase Frequency} \times \text{Customer Lifespan}
 \]</span></p>
 <p>고객이 주문당 $100를 쓰고 1년에 4번 구매하며 3년간 충성 고객으로 남는 패션 브랜드라면 <span class="math inline">\(\text{CLV} = 100 \times 4 \times 3 = \$1{,}200\)</span>입니다. 사업 규모를 대략 파악하기에는 유용하지만, 세 가지 이유로 고객 단위 의사결정에 쓰기에는 너무 거칩니다.</p>
-<div id="fig-limitations" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="고객마다 구매 행동이 다르고 첫 구매 시점이 다르며, 고객이 여전히 활성 상태인지 확실하지 않습니다.">
+<div id="fig-limitations" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="전통적인 CLV 공식의 세 가지 한계인 고객 이질성, 첫 구매 시점의 차이, ‘활성 또는 이탈’ 여부의 모호함을 보여 줍니다.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-limitations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/limitations.png" class="fig-md img-fluid figure-img" alt="고객마다 구매 행동이 다르고 첫 구매 시점이 다르며, 고객이 여전히 활성 상태인지 확실하지 않습니다.">
+<img src="../images/part4/sec4.2/limitations.png" class="fig-md img-fluid figure-img" alt="전통적인 CLV 공식의 세 가지 한계인 고객 이질성, 첫 구매 시점의 차이, ‘활성 또는 이탈’ 여부의 모호함을 보여 줍니다.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-limitations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 그림&nbsp;5: 전통적인 CLV 공식의 세 가지 한계.
 </figcaption>
 </figure>
 </div>
-<p>첫째, 고객이 모두 같지 않습니다. 전체 고객의 평균을 내면 분포 양쪽 끝을 모두 잘못 나타냅니다.</p>
+<p>한계 1: 모든 고객이 같지는 않습니다. 전체 고객층의 평균을 내면 소액 구매 고객과 대량 구매 고객의 차이가 가려집니다.</p>
 <div id="tbl-heterogeneity" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-heterogeneity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -813,139 +789,92 @@ window.Quarto = {
 </div>
 </figure>
 </div>
-<p>전체 평균인 $1,090는 두 집단의 차이를 가립니다. 개인 단위의 CLV가 필요합니다.</p>
-<p>둘째, 첫 구매 시점이 다릅니다. 1년 전에 구매를 시작한 고객은 1년치 데이터를 관찰할 수 있지만, 3개월 전부터 구매한 고객은 관찰할 수 있는 기간이 훨씬 짧습니다. 구매 횟수만 세면 신규 고객은 참여도가 낮은 고객처럼 보입니다. 따라서 모델은 첫 구매 이후의 경과 기간을 고려해야 합니다.</p>
-<div id="fig-tenure" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="고객마다 구매를 시작한 시점이 다르면 관찰할 수 있는 기간도 달라 단순 구매 횟수를 해석하기 어렵습니다.">
+<p>개인 단위의 CLV가 필요합니다.</p>
+<p>한계 2: 첫 구매 시점이 다릅니다. 1년 전에 구매를 시작한 고객은 1년치 데이터를 관찰할 수 있습니다. 3개월 전에 시작한 고객은 관찰할 수 있는 데이터가 훨씬 적습니다. 구매 횟수만 세면 신규 고객은 참여도가 낮은 고객과 같아 보입니다. 따라서 모델은 각 고객의 첫 구매 이후 경과 시간인 경과 기간(tenure)을 보정해야 합니다.</p>
+<div id="fig-tenure" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="고객마다 구매를 시작한 시점이 다르면 관찰할 수 있는 기간도 달라 단순 구매 횟수는 오해를 부릅니다.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-tenure-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/tenure.png" class="fig-md img-fluid figure-img" alt="고객마다 구매를 시작한 시점이 다르면 관찰할 수 있는 기간도 달라 단순 구매 횟수를 해석하기 어렵습니다.">
+<img src="../images/part4/sec4.2/tenure.png" class="fig-md img-fluid figure-img" alt="고객마다 구매를 시작한 시점이 다르면 관찰할 수 있는 기간도 달라 단순 구매 횟수는 오해를 부릅니다.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-tenure-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-그림&nbsp;6: 관찰 기간이 달라 생기는 편향.
+그림&nbsp;6: 관찰 가능한 고객 기간의 경과 기간 편향.
 </figcaption>
 </figure>
 </div>
-<p>셋째, 이탈을 관찰할 수 없습니다. 구독 서비스에서는 고객이 해지할 때 이탈을 알 수 있습니다. 소매업이나 전자상거래에서는 그렇지 않습니다. 고객이 ‘활성’ 상태인지는 각자의 구매 패턴에 달려 있습니다. 예를 들어 평소 매달 구매하던 사람이 3개월 동안 구매하지 않으면 주의해야 합니다. 6개월에 한 번 구매하는 사람이 3개월간 구매하지 않은 것은 평소와 같습니다.</p>
-<div id="fig-dead-or-alive" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="마지막 구매 이후 경과 기간이 같아도 일시적인 비활동이나 영구 이탈을 의미할 수 있으며, 이탈 여부는 직접 관찰할 수 없습니다.">
+<p>한계 3: 이탈을 관찰할 수 없습니다. 구독 서비스에서는 고객이 해지하므로 이탈을 관찰할 수 있습니다. 소매업과 전자상거래에서는 그렇지 않습니다. 고객을 ‘활성’ 상태로 볼지는 각자의 패턴에 달려 있습니다. 예를 들어 평소 매달 구매하던 사람이 3개월 동안 구매하지 않으면 경고 신호입니다. 6개월마다 구매하는 사람이 3개월 동안 구매하지 않는 것은 정상입니다.</p>
+<div id="fig-dead-or-alive" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="고객의 마지막 구매 이후 같은 기간이 지났더라도 일시적인 비활동이나 영구 이탈을 뜻할 수 있으며, 이는 직접 관찰되지 않습니다.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-dead-or-alive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/dead_or_alive.png" class="fig-md img-fluid figure-img" alt="마지막 구매 이후 경과 기간이 같아도 일시적인 비활동이나 영구 이탈을 의미할 수 있으며, 이탈 여부는 직접 관찰할 수 없습니다.">
+<img src="../images/part4/sec4.2/dead_or_alive.png" class="fig-md img-fluid figure-img" alt="고객의 마지막 구매 이후 같은 기간이 지났더라도 일시적인 비활동이나 영구 이탈을 뜻할 수 있으며, 이는 직접 관찰되지 않습니다.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dead-or-alive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 그림&nbsp;7: 구매 패턴에서 관찰되지 않는 이탈.
 </figcaption>
 </figure>
 </div>
-<p>모델은 고객 간 구매 행동의 차이, 첫 구매 후 경과 기간, 고객이 구매를 중단했을 가능성을 고려해야 합니다. 다음 절의 Buy-Till-You-Die(BTYD) 모델은 세 가지를 하나의 개인 단위 모델에 담습니다.</p>
+<p>모델은 고객 간 구매 행동의 차이, 각 고객의 첫 구매 후 경과 시간, 고객이 구매를 중단했을 가능성을 모두 반영해야 합니다. 다음 절의 Buy-Till-You-Die(BTYD) 모델은 세 가지를 하나의 개인 단위 모델에 담습니다.</p>
 </section>
-<section id="sec-btyd" class="level2">
-<h2 class="anchored" data-anchor-id="sec-btyd">BTYD의 BG/NBD와 감마-감마 모형</h2>
-<p>Buy-Till-You-Die(BTYD) 모델링은 두 확률 모델을 결합합니다.</p>
+<section id="btyd-the-bgnbd-gamma-gamma-framework" class="level2">
+<h2 class="anchored" data-anchor-id="btyd-the-bgnbd-gamma-gamma-framework">BTYD: BG/NBD + 감마-감마 틀</h2>
+<p><span id="sec-btyd"></span>Buy-Till-You-Die(BTYD) 모델링은 두 확률 모델을 결합합니다.</p>
 <ol type="1">
-<li>BG/NBD는 고객이 여전히 활성 상태일 확률과 향후 거래 횟수를 예측합니다.</li>
+<li>BG/NBD는 고객이 여전히 활동 중일 확률과 앞으로 몇 번 구매할지를 예측합니다.</li>
 <li>감마-감마는 고객의 평균 주문 금액을 추정합니다.</li>
 </ol>
-<p>기대 거래 횟수에 기대 주문 금액을 곱하고 미래 금액을 할인합니다. 그 결과 각 추정치에 신용구간이 따른 개인 단위 CLV를 얻습니다.</p>
-<div id="fig-btyd-overview" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="BG/NBD는 P(alive)와 향후 거래 횟수를, 감마-감마는 주문 금액을 예측합니다. 둘을 결합해 CLV를 구합니다.">
+<p>기대 구매 횟수에 기대 주문 금액을 곱하고 미래 금액을 할인합니다. 그 결과 모든 추정치에 신용구간이 함께 붙는 고객별 CLV를 얻습니다.</p>
+<div id="fig-btyd-overview" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="BTYD 틀: BG/NBD는 P(alive)와 향후 거래 횟수를 예측하고, 감마-감마는 주문 금액을 예측하며, 둘을 결합해 CLV를 구합니다.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-btyd-overview-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/btyd_overview.png" class="fig-md img-fluid figure-img" alt="BG/NBD는 P(alive)와 향후 거래 횟수를, 감마-감마는 주문 금액을 예측합니다. 둘을 결합해 CLV를 구합니다.">
+<img src="../images/part4/sec4.2/btyd_overview.png" class="fig-md img-fluid figure-img" alt="BTYD 틀: BG/NBD는 P(alive)와 향후 거래 횟수를 예측하고, 감마-감마는 주문 금액을 예측하며, 둘을 결합해 CLV를 구합니다.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-btyd-overview-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-그림&nbsp;8: BG/NBD와 감마-감마로 구성한 BTYD 틀.
+그림&nbsp;8: BTYD 틀: BG/NBD와 감마-감마.
 </figcaption>
 </figure>
 </div>
 <section id="bgnbd-model" class="level3">
 <h3 class="anchored" data-anchor-id="bgnbd-model">BG/NBD 모델</h3>
-<p>BG/NBD 모델 <span class="citation" data-cites="fader2005counting">(<a href="../appendix/further-reading.html#ref-fader2005counting" role="doc-biblioref">Fader 기타 2005년</a>)</span>은 고객의 생애 주기에 두 가지 잠재 과정이 있다고 가정합니다.</p>
-<ul>
-<li>구매 과정. 고객이 활성 상태인 동안 구매는 발생률 <span class="math inline">\(\lambda\)</span>의 포아송 과정을 따릅니다.</li>
-<li>이탈 과정. 구매할 때마다 고객이 영구 비활성 상태가 될 확률이 <span class="math inline">\(p\)</span>입니다.</li>
-</ul>
-<div id="fig-bgnbd-assumptions" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="BG/NBD는 관측된 구매를, 관측되지 않은 이탈 과정을 통해 고객이 비활성 상태가 될 때까지 계속되는 거래 과정으로 모델링합니다.">
+<p>BG/NBD 모델 <span class="citation" data-cites="fader2005counting">(<a href="../appendix/further-reading.html#ref-fader2005counting" role="doc-biblioref">Fader, Hardie, 와/과 Lee 2005</a>)</span>은 직접 관찰할 수 없는 두 과정으로 각 고객을 설명합니다. 첫 번째는 구매 과정입니다. 고객이 활성 상태인 동안 각자의 발생률 <span class="math inline">\(\lambda\)</span>로 구매하며, 구매는 포아송 과정을 따릅니다. 두 번째는 이탈 과정입니다. 구매할 때마다 확률 <span class="math inline">\(p\)</span>로 고객이 영구 비활성 상태가 됩니다.</p>
+<div id="fig-bgnbd-assumptions" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="BG/NBD는 관측된 구매를, 관측되지 않는 이탈 과정을 통해 고객이 비활성 상태가 될 때까지 이어지는 거래 과정으로 모델링합니다.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-bgnbd-assumptions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/bgnbd_assumptions.png" class="fig-md img-fluid figure-img" alt="BG/NBD는 관측된 구매를, 관측되지 않은 이탈 과정을 통해 고객이 비활성 상태가 될 때까지 계속되는 거래 과정으로 모델링합니다.">
+<img src="../images/part4/sec4.2/bgnbd_assumptions.png" class="fig-md img-fluid figure-img" alt="BG/NBD는 관측된 구매를, 관측되지 않는 이탈 과정을 통해 고객이 비활성 상태가 될 때까지 이어지는 거래 과정으로 모델링합니다.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bgnbd-assumptions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-그림&nbsp;9: 이탈이 포함된 BG/NBD 구매 과정.
+그림&nbsp;9: BG/NBD: 이탈이 있는 구매 과정.
 </figcaption>
 </figure>
 </div>
-<p><span class="math inline">\(\lambda\)</span>와 <span class="math inline">\(p\)</span>는 모두 고객마다 다릅니다. 베이즈 계층 구조로 이를 반영합니다. 전체 고객층의 <span class="math inline">\(\lambda\)</span> 값은 감마 분포를, <span class="math inline">\(p\)</span> 값은 베타 분포를 따릅니다. 모델은 전체 고객의 패턴을 학습하면서 고객별 추정치도 산출합니다.</p>
-<p>이 모델에서는 고객이 활성 상태일 확률이 시간에 따라 달라집니다. 마지막 구매로부터 시간이 흐르면 떨어지고, 새로 구매하는 순간 다시 올라갑니다.</p>
-<div id="fig-prob-alive-time" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="구매 없이 시간이 지나면 고객이 활성 상태일 확률이 내려가고, 다시 구매하면 가파르게 올라갑니다.">
+<p><span class="math inline">\(\lambda\)</span>와 <span class="math inline">\(p\)</span>는 모두 고객마다 다릅니다. 모델은 베이즈 계층 구조로 이를 다룹니다. 전체 고객층에서 <span class="math inline">\(\lambda\)</span>는 감마 분포를 따르고 <span class="math inline">\(p\)</span>는 베타 분포를 따릅니다. 이 방식으로 모델은 전체 고객층의 패턴을 학습하면서도, 구매 횟수가 몇 번밖에 되지 않는 고객에게도 합리적인 개별 추정치를 내놓습니다.</p>
+<p>이 두 과정으로부터 모델은 고객이 아직 활동 중일 확률을 계산하며, 이를 P(alive)라고 씁니다. 이 확률은 시간에 따라 변합니다(<a href="#fig-prob-alive-time" class="quarto-xref">그림&nbsp;<span>10</span></a>). 마지막 구매 이후 공백이 길어질수록 내려가고, 새 구매가 일어나면 다시 뛰어오릅니다.</p>
+<div id="fig-prob-alive-time" class="fig-md quarto-float quarto-figure quarto-figure-center anchored" alt="구매 없이 시간이 흐르면 고객이 활동 중일 확률이 내려가고, 다음 구매가 일어나면 가파르게 올라갑니다.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-prob-alive-time-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/prob_alive_time.png" class="fig-md img-fluid figure-img" alt="구매 없이 시간이 지나면 고객이 활성 상태일 확률이 내려가고, 다시 구매하면 가파르게 올라갑니다.">
+<img src="../images/part4/sec4.2/prob_alive_time.png" class="fig-md img-fluid figure-img" alt="구매 없이 시간이 흐르면 고객이 활동 중일 확률이 내려가고, 다음 구매가 일어나면 가파르게 올라갑니다.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prob-alive-time-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-그림&nbsp;10: 구매 사이에 감소하고 재구매 시 올라가는 P(alive).
+그림&nbsp;10: 구매 사이에 감소하다가 재구매 시 다시 올라가는 P(alive).
 </figcaption>
 </figure>
 </div>
 </section>
 <section id="gamma-gamma-model" class="level3">
 <h3 class="anchored" data-anchor-id="gamma-gamma-model">감마-감마 모델</h3>
-<p>감마-감마 모델 <span class="citation" data-cites="fader2013gammagamma">(<a href="../appendix/further-reading.html#ref-fader2013gammagamma" role="doc-biblioref">Fader 와/과 Hardie 2013년</a>)</span>은 평균 주문 금액을 추정합니다. 두 층의 베이즈 계층 구조를 씁니다. 하나는 각 고객의 지출 패턴을 나타내는 감마 분포이고, 다른 하나는 고객 간 차이를 나타내는 전체 고객층의 감마 분포입니다.</p>
+<p>감마-감마 모델 <span class="citation" data-cites="fader2013gammagamma">(<a href="../appendix/further-reading.html#ref-fader2013gammagamma" role="doc-biblioref">Fader 와/과 Hardie 2013</a>)</span>은 각 고객의 평균 주문 금액을 추정합니다. 이 모델도 두 층으로 이루어져 있습니다. 첫 번째 감마 분포는 한 고객의 주문 금액이 자신의 평균 주위에서 어떻게 달라지는지를 나타내고, 두 번째 감마 분포는 그 평균이 전체 고객층에서 어떻게 다른지를 나타냅니다.</p>
+<p><span id="sec-clv-routing"></span>두 모델에는 거래 로그만 있으면 되며, 이탈이 관찰되지 않는 소매업과 전자상거래에 적합합니다. 웹 활동이나 고객 인구통계 같은 특성도 포함하고 싶다면, 고정된 기간의 지출액을 목표값으로 삼는 LightGBM 같은 ML 회귀 모델이 대안입니다. 해지가 직접 관찰되는 구독 사업에서는 계약형 모델을 대신 사용하세요.</p>
 </section>
 </section>
-<section id="sec-clv-routing" class="level2">
-<h2 class="anchored" data-anchor-id="sec-clv-routing">BTYD가 적합하지 않은 경우</h2>
-<p>BTYD에서는 비계약형 사업을 가정합니다. 이탈을 직접 관찰하지 못하므로 구매 간격에서 이탈을 추론합니다. <a href="#tbl-clv-routing" class="quarto-xref">표&nbsp;<span>2</span></a> 은 다른 모델이 적합한 상황을 정리한 것입니다.</p>
-<div id="tbl-clv-routing" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-clv-routing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-표&nbsp;2: 상황별 생애 가치 모델.
-</figcaption>
-<div aria-describedby="tbl-clv-routing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th style="text-align: left;">상황</th>
-<th style="text-align: left;">이탈</th>
-<th style="text-align: left;">모델</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">소매 및 전자상거래(비계약형)</td>
-<td style="text-align: left;">구매 간격에서 추론</td>
-<td style="text-align: left;">BG/NBD와 감마-감마</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">SaaS와 구독(계약형)</td>
-<td style="text-align: left;">명시적인 해지 사건</td>
-<td style="text-align: left;">이동 베타-기하(sBG)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">시간에 따라 변하는 공변량으로 이탈 요인 설명</td>
-<td style="text-align: left;">관찰하거나 규칙으로 정의</td>
-<td style="text-align: left;">생존 분석(콕스 비례 위험)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">풍부한 행동 특성과 운영 중인 ML 파이프라인</td>
-<td style="text-align: left;">두 경우 모두</td>
-<td style="text-align: left;">고정 예측 기간의 목표값을 대상으로 ML 회귀(예를 들어 LightGBM)</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
-</section>
-<section id="sec-implementation" class="level2">
-<h2 class="anchored" data-anchor-id="sec-implementation">PyMC-Marketing으로 구현하기</h2>
-<p><a href="https://github.com/pymc-labs/pymc-marketing">PyMC-Marketing</a>은 <a href="https://www.pymc.io/">PyMC</a>를 기반으로 하며 현재 유지보수 모드인 <code>lifetimes</code> 라이브러리를 대체합니다. 모델의 사후 표본을 최고밀도구간(HDI)으로 요약하면 각 고객의 추정치에 불확실성이 얼마나 있는지 알 수 있습니다.</p>
+<section id="sample-code" class="level2">
+<h2 class="anchored" data-anchor-id="sample-code">예제 코드</h2>
+<p><span id="sec-implementation"></span><a href="https://github.com/pymc-labs/pymc-marketing">PyMC-Marketing</a>은 <a href="https://www.pymc.io/">PyMC</a>를 기반으로 구축되었으며 베이지안 CLV 모델링을 지원합니다. 여기서는 그중 BG/NBD와 감마-감마 모델을 사용합니다.</p>
 <section id="data-and-rfm-t-summary" class="level3">
 <h3 class="anchored" data-anchor-id="data-and-rfm-t-summary">데이터와 RFM-T 요약</h3>
-<p>전통적 세분화 노트북(<code>sec4.1_traditional_segmentation.ipynb</code>)에서와 같이 식료품 소매 데이터셋 <a href="https://www.kaggle.com/datasets/frtgnn/dunnhumby-the-complete-journey">Dunnhumby ‘The Complete Journey’</a>를 사용합니다. 따라서 전통적 세분화에 사용한 약 2,500가구에 그대로 CLV를 적용할 수 있습니다. 표준적인 데이터 정제(음수 거래 금액과 수량 0인 행 제거) 후 함께 볼 노트북에서 2,500가구 전체에 BG/NBD를 적합합니다. 감마-감마 지출 모델에는 재구매가 한 번 이상 있었던 2,497가구를 사용합니다.</p>
-<p>모델은 거래 기록을 직접 읽지 않습니다. 고객마다 네 지표를 담은 요약 표를 사용합니다. 최근성, 구매 빈도, 구매 금액, 경과 기간의 머리글자를 따 RFM-T라고 합니다(<a href="#tbl-rfmt" class="quarto-xref">표&nbsp;<span>3</span></a>).</p>
+<p>데이터는 <a href="https://www.kaggle.com/datasets/frtgnn/dunnhumby-the-complete-journey">Dunnhumby “The Complete Journey”</a> 데이터셋입니다. 2,500가구의 약 2년치 식료품 구매 기록이 담겨 있습니다.</p>
+<p>모델은 거래 로그를 직접 읽지 않습니다. 최근성(Recency), 구매 빈도(Frequency), 구매 금액(Monetary), 경과 기간(Tenure)의 네 지표를 고객마다 정리한 RFM-T 요약 표를 사용합니다(<a href="#tbl-rfmt" class="quarto-xref">표&nbsp;<span>2</span></a>).</p>
 <div id="tbl-rfmt" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-rfmt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-표&nbsp;3: BTYD 모델에서 사용하는 RFM-T 지표.
+표&nbsp;2: BTYD 모델에서 사용하는 RFM-T 지표.
 </figcaption>
 <div aria-describedby="tbl-rfmt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -966,11 +895,11 @@ window.Quarto = {
 </tr>
 <tr class="odd">
 <td style="text-align: center;">구매 금액(Monetary)</td>
-<td style="text-align: left;">고객의 평균 재구매 금액(첫 구매 제외)</td>
+<td style="text-align: left;">고객의 평균 재구매 금액(첫 구매는 제외)</td>
 </tr>
 <tr class="even">
 <td style="text-align: center;">경과 기간(Tenure)</td>
-<td style="text-align: left;">고객의 첫 구매부터 조사 기간 종료까지의 기간</td>
+<td style="text-align: left;">고객의 첫 구매부터 분석 기간 종료까지의 기간</td>
 </tr>
 </tbody>
 </table>
@@ -983,14 +912,14 @@ window.Quarto = {
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">노트</span>BTYD와 RFM에서 최근성의 차이
+<span class="screen-reader-only">노트</span>여기서의 최근성은 RFM의 최근성이 아닙니다
 </div>
 </div>
 <div class="callout-body-container callout-body">
 <p><a href="sec4.1-segmentation.html">4.1절</a>에서 최근성은 마지막 구매 이후 경과 일수를 뜻했습니다. PyMC-Marketing의 <code>rfm_summary</code>가 따르는 BTYD 관례에서는 첫 구매에서 가장 최근 구매까지의 기간입니다. 경과 기간이 같은 고객 사이에서는 BTYD 최근성이 높을수록 마지막 구매가 더 최근입니다.</p>
 </div>
 </div>
-<p><code>rfm_summary</code> 함수로 거래 기록에서 이 표를 만듭니다.</p>
+<p><code>rfm_summary</code> 함수로 거래 로그에서 이 표를 만듭니다.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pymc_marketing <span class="im">import</span> clv</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>data_summary <span class="op">=</span> clv.utils.rfm_summary(</span>
@@ -1001,150 +930,246 @@ window.Quarto = {
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    time_unit<span class="op">=</span><span class="st">"D"</span>,</span>
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="fitting-and-estimating-clv" class="level3">
-<h3 class="anchored" data-anchor-id="fitting-and-estimating-clv">모델 적합과 CLV 추정</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># BG/NBD: purchase frequency and P(alive)</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>bgm <span class="op">=</span> clv.BetaGeoModel()</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>bgm.fit(data<span class="op">=</span>data_summary)</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Gamma-Gamma: average order value, fit on repeat customers only</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>repeat <span class="op">=</span> data_summary.query(<span class="st">"frequency &gt; 0 and monetary_value &gt; 0"</span>)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>gg <span class="op">=</span> clv.GammaGammaModel()</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>gg.fit(data<span class="op">=</span>repeat)</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co"># CLV: expected purchases times expected spend, discounted at 1% a month</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>clv_estimate <span class="op">=</span> gg.expected_customer_lifetime_value(</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    transaction_model<span class="op">=</span>bgm,</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    data<span class="op">=</span>data_summary,</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    future_t<span class="op">=</span><span class="dv">120</span>,       <span class="co"># 120 months = 10 years</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    discount_rate<span class="op">=</span><span class="fl">0.01</span>,</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    time_unit<span class="op">=</span><span class="st">"D"</span>,</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
-<p>이 호출은 각 고객의 기대 CLV에 대한 사후 표본을 반환합니다. 함께 볼 노트북에서는 이 표본에서 평균과 HDI를 구합니다. 이 API에서 <code>future_t</code>는 개월로 측정하며, <code>time_unit="D"</code>는 RFM-T 입력값이 일 단위임을 모델에 알립니다. 구간 경계는 구매 시점의 불확실성만 정량화합니다. 지출 사후분포는 평균으로 요약한 뒤 할인합니다. 그래서 지출의 불확실성은 이 구간에 포함되지 않습니다.</p>
-<p>예측 기간을 명시적으로 선택하세요. <code>future_t=120</code>를 그대로 재사용하지 마세요. 이 데이터셋은 약 23개월에 걸쳐 있으므로 120개월 예측은 관측 기간의 약 다섯 배입니다. BG/NBD는 예측에 고객 이탈을 반영하므로 추정치가 끝없이 증가하지는 않습니다. 다만 이탈률 자체는 23개월의 기록으로 추정한 값입니다.</p>
-<p>함께 볼 노트북에서는 같은 사후분포를 3년, 5년, 10년 기간에 다시 할인합니다. 이 데이터에서 중요한 결과는 두 가지입니다. 먼저 세 기간에서 고객 순위가 거의 바뀌지 않아 순위 기반 타기팅은 시험한 예측 기간에 민감하지 않습니다. 둘째, 금액은 크게 달라집니다. 10년 추정치의 중앙값은 3년 추정치의 약 2.23배입니다. 따라서 CLV를 금액 상한으로 변환할 때는 어떤 예측 기간을 썼는지 밝혀야 합니다.</p>
-</section>
-<section id="probability-alive-matrix" class="level3">
-<h3 class="anchored" data-anchor-id="probability-alive-matrix">고객 활성 확률 행렬</h3>
-<p>BG/NBD 모델이 무엇을 학습했는지 간단히 보려면 고객 활성 확률 행렬을 보세요(<a href="#fig-prob-alive-matrix" class="quarto-xref">그림&nbsp;<span>11</span></a>). 가로축은 구매 빈도, 세로축은 최근성, 색은 P(alive)입니다. 여기서 최근성은 앞 표에 나온 BTYD의 정의를 따르며 첫 구매부터 마지막 구매까지의 기간입니다. 경과 기간이 같은 두 고객 사이에서는 BTYD 최근성이 높을수록 마지막 구매가 더 최근입니다. 경과 기간에서 BTYD 최근성을 빼면 마지막 구매 이후 경과 일수가 나옵니다.</p>
-<p>네 모서리를 각각 살펴봅시다. 충성 재구매 고객(높은 구매 빈도, 높은 최근성)은 자주 구매하고 여전히 활동 중입니다. 이탈 위험이 있는 충성 고객(높은 구매 빈도, 낮은 최근성)은 과거에 많이 구매했지만 최근에는 구매하지 않았습니다. 잠깐 들른 고객(낮은 구매 빈도, 낮은 최근성)은 획득 직후 한두 번 구매하고 멈췄습니다. 이력이 적은 고객(낮은 구매 빈도, 높은 최근성)은 구매 건수가 적어 확신하기 어렵지만 마지막 구매가 최근이므로 P(alive)가 높습니다. 그림에서는 이 모서리를 ‘신규 고객’이라고 표시합니다.</p>
-<div id="fig-prob-alive-matrix" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="가로축은 구매 빈도, 세로축은 최근성인 고객 활성 확률 행렬입니다. 색은 각 고객 위치의 P(alive)를 나타냅니다.">
+<section id="bgnbd-and-the-probability-alive-matrix" class="level3">
+<h3 class="anchored" data-anchor-id="bgnbd-and-the-probability-alive-matrix">BG/NBD와 고객 활성 확률 행렬</h3>
+<p>먼저 2,500가구 전체에 BG/NBD 모델을 적합합니다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>bgm <span class="op">=</span> clv.BetaGeoModel()</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>bgm.fit(data<span class="op">=</span>data_summary)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>p_alive <span class="op">=</span> bgm.expected_probability_alive(data<span class="op">=</span>data_summary)</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+<p>고객 활성 확률 행렬(<a href="#fig-prob-alive-matrix" class="quarto-xref">그림&nbsp;<span>11</span></a>)은 모델이 무엇을 학습했는지 보여 줍니다. 가로축은 구매 빈도이고, 색은 0(보라색)부터 1(노란색)까지의 P(alive)를 나타냅니다. 세로축은 일 단위의 BTYD 최근성으로, 위쪽 0에서 아래쪽 365로 내려가므로 아래쪽에 가까운 고객일수록 최근에 구매한 고객입니다.</p>
+<div id="fig-prob-alive-matrix" class="fig-lg quarto-float quarto-figure quarto-figure-center anchored" alt="구매 빈도(x)와 최근성(y)에 따른 고객 활성 확률 행렬로, 색은 각 고객 위치의 P(alive)를 나타냅니다.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-prob-alive-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="../images/part4/sec4.2/prob_alive_matrix.png" class="fig-lg img-fluid figure-img" alt="가로축은 구매 빈도, 세로축은 최근성인 고객 활성 확률 행렬입니다. 색은 각 고객 위치의 P(alive)를 나타냅니다.">
+<img src="../images/part4/sec4.2/prob_alive_matrix.png" class="fig-lg img-fluid figure-img" alt="구매 빈도(x)와 최근성(y)에 따른 고객 활성 확률 행렬로, 색은 각 고객 위치의 P(alive)를 나타냅니다.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prob-alive-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 그림&nbsp;11: 고객 활성 확률 행렬.
 </figcaption>
 </figure>
 </div>
-</section>
-<section id="revenue-clv-profit-clv" class="level3">
-<h3 class="anchored" data-anchor-id="revenue-clv-profit-clv">매출 기준 CLV를 이익 기준 CLV로 바꾸기</h3>
-<p>감마-감마 모델은 거래당 매출을 추정합니다. CLV를 예산 결정에 활용하려면 매출을 이익으로 환산하세요.</p>
-<p><span class="math display">\[
-\text{CLV}_{\text{profit}} = \text{CLV}_{\text{revenue}} \times \text{Gross Margin}
-\]</span></p>
-<p>상품군마다 이익률이 크게 다르면 획일적인 비율을 적용하는 대신 구매 이력으로 고객별 이익률을 계산합니다.</p>
-</section>
-<section id="combining-segments-and-clv" class="level3">
-<h3 class="anchored" data-anchor-id="combining-segments-and-clv">세그먼트와 CLV 결합하기</h3>
-<p>고객별 세그먼트 레이블을 그 고객의 CLV 추정치와 결합합니다. 그러면 어떤 고객인지, 얼마나 가치가 있는지, 그 고객에게 어떤 조치를 취해야 하는지에 답하는 표 하나가 만들어집니다.</p>
-<p><a href="#tbl-segment-clv" class="quarto-xref">표&nbsp;<span>4</span></a> 은 식료품을 구매한 가구에서 만든 표입니다. <a href="sec4.1-segmentation.html">4.1절</a>의 노트북 <code>sec4.1_traditional_segmentation.ipynb</code>에서는 K-평균으로 이 다섯 개의 행동 세그먼트를 만듭니다. 이 표는 CLV 노트북에서 가정한 매출총이익률 28%를 사용해 10년간의 이익 기준 CLV를 보여 줍니다. 보수적 추정 열은 가구별 신용구간 하한의 평균입니다.</p>
-<div id="tbl-segment-clv" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="tbl-prob-alive-areas" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-segment-clv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-표&nbsp;4: 함께 볼 노트북의 행동 세그먼트와 예측 가치의 교차표.
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-prob-alive-areas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+표&nbsp;3: 고객 활성 확률 행렬에 표시된 네 집단.
 </figcaption>
-<div aria-describedby="tbl-segment-clv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-prob-alive-areas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
 <thead>
 <tr class="header">
-<th style="text-align: left;">세그먼트</th>
-<th style="text-align: right;">고객 수</th>
-<th style="text-align: right;">평균 이익 기준 CLV</th>
-<th style="text-align: right;">보수적 이익 기준 CLV</th>
+<th style="text-align: left;">그림 속 집단</th>
+<th style="text-align: left;">구매 빈도</th>
+<th style="text-align: left;">최근성</th>
+<th style="text-align: left;">의미</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">구매 규모가 큰 충성 고객</td>
-<td style="text-align: right;">478</td>
-<td style="text-align: right;">$5,214</td>
-<td style="text-align: right;">$4,885</td>
+<td style="text-align: left;">충성 고객(Loyal Customers)</td>
+<td style="text-align: left;">높음</td>
+<td style="text-align: left;">높음(오른쪽 아래)</td>
+<td style="text-align: left;">자주 구매하고 최근에도 구매했으므로 P(alive)가 높음</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">꾸준히 구매하는 고액 고객</td>
-<td style="text-align: right;">540</td>
-<td style="text-align: right;">$4,164</td>
-<td style="text-align: right;">$4,046</td>
+<td style="text-align: left;">이탈 위험이 있는 충성 고객(Loyal but At Risk)</td>
+<td style="text-align: left;">높음</td>
+<td style="text-align: left;">낮음(오른쪽 위)</td>
+<td style="text-align: left;">예전에는 자주 구매했지만 오랫동안 구매를 멈췄으므로 P(alive)가 0에 가까움</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">자주 구매하는 소액 고객</td>
-<td style="text-align: right;">636</td>
-<td style="text-align: right;">$1,373</td>
-<td style="text-align: right;">$1,336</td>
+<td style="text-align: left;">신규 고객(New Customers)</td>
+<td style="text-align: left;">낮음</td>
+<td style="text-align: left;">높음(왼쪽 아래)</td>
+<td style="text-align: left;">지금까지 구매 횟수는 적지만 마지막 구매가 최근이므로 P(alive)가 높음</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">가끔 구매하는 고액 고객</td>
-<td style="text-align: right;">503</td>
-<td style="text-align: right;">$1,084</td>
-<td style="text-align: right;">$1,072</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">휴면 고객</td>
-<td style="text-align: right;">324</td>
-<td style="text-align: right;">$287</td>
-<td style="text-align: right;">$283</td>
+<td style="text-align: left;">잠깐 들른 고객(Passersby)</td>
+<td style="text-align: left;">낮음</td>
+<td style="text-align: left;">낮음(왼쪽 위)</td>
+<td style="text-align: left;">초기에 한두 번 구매한 뒤 구매가 없으므로 P(alive)가 낮음</td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>구매 규모가 큰 충성 고객은 휴면 가구의 약 18배 가치가 있습니다. 고객에게 동일한 지출 상한을 적용하면 아래쪽 행에서는 너무 높고 맨 위 행에서는 너무 낮습니다. 상한 내에서 얼마를 쓸지는 캠페인의 증분 효과에 달려 있습니다.</p>
-<p>얼마를 지출할지는 구매 행동과 예측 가치를 사용해 결정하세요. 광고 소재와 채널을 결정할 때는 소득 같은 인구통계 정보가 세그먼트의 특성을 설명하고 해당 고객에게 접근하는 데 도움이 됩니다. 함께 볼 노트북에서는 CLV 추정치를 Dunnhumby의 <code>hh_demographic.csv</code>에 있는 이런 정보와 결합합니다.</p>
+</section>
+<section id="gamma-gamma-and-estimating-clv" class="level3">
+<h3 class="anchored" data-anchor-id="gamma-gamma-and-estimating-clv">감마-감마와 CLV 추정</h3>
+<p>다음으로 재구매 고객에게 감마-감마 모델을 적합하고, 두 모델을 결합해 각 가구의 CLV를 추정합니다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Gamma-Gamma: average order value, fit on repeat customers only</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>repeat <span class="op">=</span> data_summary.query(<span class="st">"frequency &gt; 0 and monetary_value &gt; 0"</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>gg <span class="op">=</span> clv.GammaGammaModel()</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>gg.fit(data<span class="op">=</span>repeat)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co"># CLV: expected purchases times expected spend, discounted at 1% a month</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>clv_estimate <span class="op">=</span> gg.expected_customer_lifetime_value(</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    transaction_model<span class="op">=</span>bgm,</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    data<span class="op">=</span>data_summary,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    future_t<span class="op">=</span><span class="dv">120</span>,       <span class="co"># 120 months = 10 years</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    discount_rate<span class="op">=</span><span class="fl">0.01</span>,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    time_unit<span class="op">=</span><span class="st">"D"</span>,</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+<p>이 함수 호출에는 직접 정해야 하는 설정이 두 가지 있습니다. <code>future_t=120</code>은 개월 단위의 예측 기간이므로 앞으로 10년 동안 각 고객이 가져올 매출을 추정합니다. <code>discount_rate=0.01</code>은 현금흐름할인법(DCF) 계산처럼 미래 매출을 월 1%로 할인합니다. 월 1% 할인율에서는 다음 달의 $100가 오늘 가치로 약 $99입니다. <code>time_unit="D"</code>는 RFM-T 표가 일 단위임을 함수에 알려 줍니다.</p>
+<p>이 함수는 가구마다 CLV 분포를 반환합니다. <a href="#tbl-clv-output" class="quarto-xref">표&nbsp;<span>4</span></a> 은 2,500가구 출력 표의 첫 다섯 행으로, 각 가구의 RFM-T 입력값, P(alive), 예측 10년 CLV를 보여 줍니다.</p>
+<div id="tbl-clv-output" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-clv-output-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+표&nbsp;4: 첫 다섯 가구의 RFM-T 입력값, P(alive), 예측 10년 CLV.
+</figcaption>
+<div aria-describedby="tbl-clv-output-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">가구 ID</th>
+<th style="text-align: right;">구매 빈도</th>
+<th style="text-align: right;">최근성(일)</th>
+<th style="text-align: right;">경과 기간(일)</th>
+<th style="text-align: right;">구매 금액</th>
+<th style="text-align: right;">P(alive)</th>
+<th style="text-align: right;">10년 CLV</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1</td>
+<td style="text-align: right;">77</td>
+<td style="text-align: right;">655</td>
+<td style="text-align: right;">660</td>
+<td style="text-align: right;">$55</td>
+<td style="text-align: right;">1.00</td>
+<td style="text-align: right;">$12,768</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2</td>
+<td style="text-align: right;">44</td>
+<td style="text-align: right;">565</td>
+<td style="text-align: right;">608</td>
+<td style="text-align: right;">$44</td>
+<td style="text-align: right;">0.99</td>
+<td style="text-align: right;">$6,443</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">3</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">590</td>
+<td style="text-align: right;">598</td>
+<td style="text-align: right;">$58</td>
+<td style="text-align: right;">1.00</td>
+<td style="text-align: right;">$8,877</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">4</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">523</td>
+<td style="text-align: right;">607</td>
+<td style="text-align: right;">$37</td>
+<td style="text-align: right;">0.96</td>
+<td style="text-align: right;">$3,609</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">5</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">618</td>
+<td style="text-align: right;">626</td>
+<td style="text-align: right;">$24</td>
+<td style="text-align: right;">1.00</td>
+<td style="text-align: right;">$2,653</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+<td style="text-align: right;">…</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>모든 가구가 구매 빈도, 장바구니 금액, 최근 활동을 바탕으로 각자의 추정치를 얻습니다. 가구 1은 첫 주문 이후 한 번에 $55씩 77번 구매해 10년 CLV가 $12,768이며, 이는 가구 5($2,653)의 거의 5배입니다. 가구 2와 가구 3은 재구매 횟수가 거의 같지만(44번과 45번), 가구 3은 장바구니 금액이 $58로 더 커서 CLV가 $6,443에서 $8,877로 올라갑니다. 꾸준히 구매하던 고객의 공백이 길어지면 P(alive)는 급격히 떨어집니다. 가구 144도 77번 구매했지만, 62일 동안 구매가 없어 P(alive)는 0.39이고 10년 CLV는 $2,633로 내려갑니다.</p>
+<p>전체 가구에서 10년 CLV의 중앙값은 $6,214이고 평균은 $9,000입니다. 3년 예측 기간을 쓰면 중앙값이 $2,787이므로 10년 추정치가 2.23배 크지만, 고객 순위는 거의 그대로 유지됩니다. CLV를 달러 금액으로 보고할 때는 언제나 예측 기간을 함께 밝히세요.</p>
 </section>
 </section>
-<section id="sec-using-clv" class="level2">
-<h2 class="anchored" data-anchor-id="sec-using-clv">마케팅 의사결정에 CLV 활용하기</h2>
-<p>적합한 모델에서 고객마다 <code>clv_estimate</code>와 P(alive)를 얻습니다. CPA 상한을 정하려면 매출 기준 CLV를 이익 기준 CLV로 환산하고 예측 기간을 명시하세요. 이탈 경보에는 고객 ID를 CRM과 연결하고 P(alive)를 추적하세요. 코호트 예측에는 고객의 획득일과 재무팀의 계획 기간을 사용하세요.</p>
-<section id="cpa-ceilings-for-ad-bidding" class="level3">
-<h3 class="anchored" data-anchor-id="cpa-ceilings-for-ad-bidding">광고 입찰의 CPA 상한</h3>
-<p>최대 CPA를 예측 이익 기준 CLV의 일정 비율로 정합니다.</p>
-<p><span class="math display">\[
-\text{Allowable CPA} = \text{CLV}_{\text{profit}} \times \text{Target acquisition ratio}
-\]</span></p>
-<p>세그먼트의 예측 이익 기준 CLV가 $200이고 목표 획득 비용 비율이 33%라면 최대 CPA는 $66입니다. 불확실성이 있는 상황에서 입찰할 때는 예측 이익 기준 CLV의 평균 대신 보수적인 하한을 사용하세요. 많은 광고 플랫폼에서 가치 기반 입찰이나 잠재고객 규칙에 가치 신호를 입력할 수 있지만 구현 방식은 플랫폼마다 다릅니다.</p>
-</section>
-<section id="churn-alerts-for-crm" class="level3">
-<h3 class="anchored" data-anchor-id="churn-alerts-for-crm">CRM의 이탈 경보</h3>
-<p>30일 이내에 P(alive)가 30%포인트 넘게 낮아진 고객을 표시합니다. 신호는 절대 수준보다 변화율입니다. P(alive)가 한 달 만에 0.85에서 0.40으로 낮아진 고객은 6개월 동안 0.35에 머문 고객보다 훨씬 시급합니다. 전자는 이전에 높았던 참여도가 낮아지고 있습니다. 후자는 줄곧 구매 빈도가 낮았습니다.</p>
-</section>
-<section id="cohort-forecasts-for-finance" class="level3">
-<h3 class="anchored" data-anchor-id="cohort-forecasts-for-finance">재무팀을 위한 코호트 예측</h3>
-<p>재무팀은 고객 생애가 아니라 예산 주기에 맞춰 계획합니다. 개인 CLV 추정치를 획득 코호트별로 집계해 12개월, 24개월, 36개월 시점의 매출을 예측합니다. HDI 경계를 넣어 수치가 고정 목표가 아닌 확률적 추정치라는 점을 재무팀이 알게 하세요. 이렇게 하면 한 분기에 집행한 획득비로 얼마의 수익을 기대할 수 있는지 재무팀이 계획에 사용하는 단위와 기간에 맞춰 답할 수 있습니다.</p>
-</section>
-<section id="monitoring" class="level3">
-<h3 class="anchored" data-anchor-id="monitoring">모니터링</h3>
-<p>3개월, 6개월, 12개월 시점에 코호트별 예측 매출과 실제 매출을 비교합니다. 그 비율이 ±20%를 넘게 벗어나면 모델을 재학습합니다. 보호 대상 집단에 대한 CLV 예측 편향도 점검합니다. 충분한 서비스를 받지 못한 세그먼트로 학습한 모델은 CLV를 낮게 예측하고 획득 입찰가를 낮춰 그 편향을 이어 갈 수 있습니다.</p>
-</section>
+<section id="action-and-expected-impact" class="level2">
+<h2 class="anchored" data-anchor-id="action-and-expected-impact">실행과 기대 효과</h2>
+<p><span id="sec-using-clv"></span>모델은 각 가구에 예측 10년 매출 CLV와 P(alive) 점수를 부여하며, 이 두 값은 고객 획득(신규 고객 유치)과 고객 유지(기존 고객과의 관계 유지)라는 두 가지 의사결정의 기준이 됩니다. 점수가 매겨진 2,481가구를 네 개의 CLV 등급으로 묶으면 미래 매출이 얼마나 집중되어 있는지, 그리고 팀이 등급별로 지출을 어떻게 조정할 수 있는지 드러납니다(<a href="#tbl-segment-clv" class="quarto-xref">표&nbsp;<span>5</span></a>).</p>
+<div id="tbl-segment-clv" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-segment-clv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+표&nbsp;5: 예측 10년 CLV에 따른 고객 등급, CPA 상한, 실행 방안.
+</figcaption>
+<div aria-describedby="tbl-segment-clv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">예측 10년 CLV</th>
+<th style="text-align: right;">가구 수</th>
+<th style="text-align: right;">매출 비중</th>
+<th style="text-align: right;">평균 CLV</th>
+<th style="text-align: right;">CPA 상한</th>
+<th style="text-align: left;">실행</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">$20,000 이상</td>
+<td style="text-align: right;">264 (11%)</td>
+<td style="text-align: right;">35%</td>
+<td style="text-align: right;">$29,549</td>
+<td style="text-align: right;">$2,730</td>
+<td style="text-align: left;">상한 인상, 유사 타깃 시드로 활용</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">$10,000–$20,000</td>
+<td style="text-align: right;">519 (21%)</td>
+<td style="text-align: right;">33%</td>
+<td style="text-align: right;">$14,228</td>
+<td style="text-align: right;">$1,315</td>
+<td style="text-align: left;">평균보다 높게 입찰</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">$3,000–$10,000</td>
+<td style="text-align: right;">1,016 (41%)</td>
+<td style="text-align: right;">28%</td>
+<td style="text-align: right;">$6,067</td>
+<td style="text-align: right;">$561</td>
+<td style="text-align: left;">표준 상한 유지</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">$3,000 미만</td>
+<td style="text-align: right;">682 (27%)</td>
+<td style="text-align: right;">4%</td>
+<td style="text-align: right;">$1,437</td>
+<td style="text-align: right;">$133</td>
+<td style="text-align: left;">입찰 제한, 저비용 CRM만 사용</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>상위 두 등급은 가구의 32%를 차지하면서 예측 매출의 68%를 만들어 내고, 하위 27%는 4%를 만들어 냅니다. <a href="#tbl-segment-clv" class="quarto-xref">표&nbsp;<span>5</span></a> 에서 CPA 상한은 매출총이익률을 28%로 가정하고 매출총이익의 33%로 정했습니다. 이는 흔히 쓰는 생애 가치 대 획득 비용 비율인 3:1에 해당하며, 예측 매출의 약 9%입니다. 두 비율 모두 가정이므로 자사의 이익률을 대입하고, 비용을 더 빨리 회수해야 한다면 더 낮은 비율이나 더 짧은 CLV 예측 기간을 사용하세요.</p>
+<p>고객 획득에서는 신규 잠재고객에게 아직 구매 이력이 없으므로, 모델이 첫 주문 전에 개인의 점수를 매길 수 없습니다. 대신 캠페인, 채널, 지역별로 획득한 고객의 예측 CLV를 평균해 각각의 CPA 상한을 정하고, 최상위 등급은 유사 타깃의 시드나 가치 신호로 광고 플랫폼에 전달합니다. 비즈니스 배경에서 살펴본 패션 브랜드의 예처럼, 광고비 $10,000를 CLV가 $100인 대학생(CPA $10)에서 CLV가 $400인 직장인(CPA $20)으로 옮기면 생애 매출이 $100,000에서 $200,000로 두 배가 됩니다.</p>
+<p>고객 유지에서는 CRM팀이 평소 꾸준히 구매하다가 P(alive)가 내려가기 시작한 고객에게 예측 CLV가 높은 순서대로 연락합니다. Dunnhumby 데이터에서는 2,500가구 중 551가구가 앞으로 30일 동안 구매하지 않으면 P(alive)가 최소 0.30 떨어집니다. 그 집단에서 CLV가 가장 높은 가구를 우선순위에 두면 매출 비중이 크면서도 평소와 달리 조용한 고객에게 유지 혜택을 집중할 수 있습니다.</p>
 </section>
 <section id="key-takeaways" class="level2">
 <h2 class="anchored" data-anchor-id="key-takeaways">핵심 정리</h2>
 <ul>
-<li>CLV를 적용하면 하나의 CPA 목표를 모든 고객에게 적용하는 대신 고객의 가치에 비례해 지출합니다. 동일한 상한을 쓰면 가치가 낮은 고객에는 과도하게, 높은 고객에는 충분치 않게 지출합니다.</li>
-<li>비계약형 사업에서는 거래 데이터만으로 BG/NBD가 미래 구매를, 감마-감마가 지출을 모델링합니다. 고객마다 신용구간을 제공하므로 구간의 보수적인 하한을 입찰 기준으로 삼으세요.</li>
-<li>CPA 상한을 정하기 전에 매출 기준 CLV를 이익 기준으로 환산하고 예측 기간을 명시하세요. 순위는 거의 바뀌지 않지만 10년 추정치의 중앙값은 3년의 약 2.23배입니다.</li>
+<li>단일 CPA 상한을 쓰면 가치가 낮은 고객에게는 과도하게 지출하고 가치가 높은 고객에게는 충분히 지출하지 못합니다. 각 고객의 CLV를 추정하고 CLV가 높은 세그먼트 쪽으로 고객 획득 지출을 조정하세요.</li>
+<li>BG/NBD와 감마-감마에는 거래마다 고객 ID, 날짜, 금액만 있으면 됩니다. 두 모델을 함께 쓰면 각 고객의 미래 매출과 그 고객이 아직 활동 중일 확률을 예측할 수 있습니다.</li>
+<li>CLV를 달러 금액으로 보고할 때는 언제나 예측 기간을 함께 밝히세요. 이 장의 데이터에서 10년 추정치의 중앙값($6,214)은 3년 추정치($2,787)의 2.23배이지만, 고객 순위는 거의 바뀌지 않습니다.</li>
 </ul>
 
 
-<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">
 <div id="ref-fader2013gammagamma" class="csl-entry" role="listitem">
-Fader, Peter S, 와/과 Bruce GS Hardie. 2013년. <em>The Gamma-Gamma Model of Monetary Value</em>. Wharton School, University of Pennsylvania. <a href="https://www.brucehardie.com/notes/025/gamma_gamma.pdf">https://www.brucehardie.com/notes/025/gamma_gamma.pdf</a>.
+Fader, Peter S, 와/과 Bruce GS Hardie. 2013. <span>“The Gamma-Gamma Model of Monetary Value”</span>. Wharton School, University of Pennsylvania. <a href="https://www.brucehardie.com/notes/025/gamma_gamma.pdf">https://www.brucehardie.com/notes/025/gamma_gamma.pdf</a>.
 </div>
 <div id="ref-fader2005counting" class="csl-entry" role="listitem">
-Fader, Peter S, Bruce GS Hardie, 와/과 Ka Lok Lee. 2005년. <span>“Counting Your Customers the Easy Way: An Alternative to the Pareto/NBD Model”</span>. <em>Marketing Science</em> 24 (2): 275–84.
+Fader, Peter S, Bruce GS Hardie, 와/과 Ka Lok Lee. 2005. <span>“Counting Your Customers the Easy Way: An Alternative to the Pareto/NBD Model”</span>. <em>Marketing Science</em> 24 (2): 275–84.
 </div>
 </div>
 </section>
@@ -1177,50 +1202,15 @@ Fader, Peter S, Bruce GS Hardie, 와/과 Ka Lok Lee. 2005년. <span>“Counting 
   window.document.addEventListener("DOMContentLoaded", function (event) {
     // Ensure there is a toggle, if there isn't float one in the top right
     if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
-      const toggle = window.document.createElement('button');
-      toggle.type = "button";
-      toggle.setAttribute("role", "switch");
-      toggle.setAttribute("aria-checked", "false");
-      toggle.classList.add('top-right');
-      toggle.classList.add('quarto-color-scheme-toggle');
-      toggle.setAttribute("aria-label", "다크 모드 전환");
-      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
       const i = window.document.createElement("i");
       i.classList.add('bi');
-      toggle.appendChild(i);
-      // Put the toggle in a landmark of its own, so that landmark navigation
-      // can reach it.
-      //
-      // The container is always a fresh direct child of body, and the toggle is
-      // never moved into page furniture that the theme or the author controls.
-      // The toggle is positioned against the page, so any ancestor that
-      // establishes a containing block captures it: a positioned element or a
-      // grid for position: absolute, and transform, filter, will-change or
-      // contain for position: fixed. A direct child of body has none of these
-      // to inherit, and the shift when one appears is silent and visual.
-      //
-      // ARIA says a document should have at most one banner, and axe reports a
-      // duplicate whether or not the banners carry distinct labels. So use a
-      // header when the page has no banner yet, and a named region otherwise.
-      //
-      // A header is a banner wherever it sits, unless it is inside sectioning
-      // content, so this cannot just look at the children of body: a custom
-      // page layout wraps the title block header in a plain div. An explicit
-      // role="banner" always counts.
-      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
-      const hasBanner = Array.from(
-        window.document.querySelectorAll('header:not([role]), [role="banner"]')
-      ).some(function(el) {
-        return el.hasAttribute("role") || el.closest(sectioning) === null;
-      });
-      const container = window.document.createElement(hasBanner ? "div" : "header");
-      if (hasBanner) {
-        container.setAttribute("role", "region");
-        container.setAttribute("aria-label", "다크 모드 전환");
-      }
-      container.classList.add('quarto-color-scheme-toggle-container');
-      container.appendChild(toggle);
-      window.document.body.appendChild(container);
+      a.appendChild(i);
+      window.document.body.appendChild(a);
     }
     setColorSchemeToggle(hasAlternateSentinel())
     const icon = "";
@@ -1299,8 +1289,7 @@ Fader, Peter S, Bruce GS Hardie, 와/과 Ka Lok Lee. 2005년. <span>“Counting 
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -1309,69 +1298,8 @@ Fader, Peter S, Bruce GS Hardie, 와/과 Ka Lok Lee. 2005년. <span>“Counting 
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
-          if (!link.classList.contains('no-external-icon')) {
-          }
         }
       }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -1385,7 +1313,6 @@ Fader, Peter S, Bruce GS Hardie, 와/과 Ka Lok Lee. 2005년. <span>“Counting 
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -1548,54 +1475,44 @@ Fader, Peter S, Bruce GS Hardie, 와/과 Ka Lok Lee. 2005년. <span>“Counting 
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
+          let top = null;
+          let height = null;
+          let parent = null;
           if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
             }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
             }
-            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -1694,10 +1611,7 @@ Fader, Peter S, Bruce GS Hardie, 와/과 Ka Lok Lee. 2005년. <span>“Counting 
     }
   });
   </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"스크롤 가능한 코드","output":"스크롤 가능한 출력"};
-  </script>
-<nav class="page-navigation" aria-label="페이지">
+<nav class="page-navigation">
   <div class="nav-page nav-page-previous">
       <a href="../part4/sec4.1-segmentation.html" class="pagination-link" aria-label="4.1 고객 세분화">
         <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">4.1 고객 세분화</span></span>
